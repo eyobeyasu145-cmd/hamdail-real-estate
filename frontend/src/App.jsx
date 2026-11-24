@@ -1,4 +1,4 @@
-import { Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 
 // Components
 import Navbar from "./components/common/Navbar";
@@ -7,7 +7,10 @@ import Navbar from "./components/common/Navbar";
 import LandingPage from "./pages/shared/LandingPage";
 import Properties from "./pages/shared/Properties";
 import PropertyDetails from "./pages/shared/PropertyDetails";
+import PaymentCheckout from "./pages/shared/PaymentCheckout";
+import PaymentReturn from "./pages/shared/PaymentReturn";
 import Contact from "./pages/shared/Contact";
+import BuyerDashboard from "./pages/shared/BuyerDashboard";
 import SellerDashboard from "./pages/seller/SellerDashboard";
 import AddProperty from "./pages/seller/AddProperty";
 import EditProperty from "./pages/seller/EditProperty";
@@ -16,6 +19,7 @@ import AdminUsers from "./pages/admin/AdminUsers";
 import AdminContacts from "./pages/admin/AdminContacts";
 import Profile from "./pages/shared/Profile";
 import { useAuth } from "./context/AuthContext";
+import DashboardLayout from "./components/DashboardLayout";
 
 // Authentication
 import Login from "./pages/auth/Login";
@@ -35,6 +39,24 @@ function RequireRole({ roles, children }) {
 }
 
 function App() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const isDashboardUser = ["buyer", "seller", "agent", "admin"].includes(
+    user?.role,
+  );
+  const isDashboardPath =
+    /^\/(?:seller-dashboard|dashboard|my-properties|add-property|edit-property(?:\/.*)?|admin-dashboard|admin(?:\/.*)?|admin-users)\/?$/.test(
+      pathname,
+    ) ||
+    (isDashboardUser && ["/profile", "/contact"].includes(pathname)) ||
+    (user?.role === "buyer" &&
+      (pathname === "/buyer-dashboard" ||
+        pathname === "/properties" ||
+        /^\/property\/[^/]+\/?$/.test(pathname) ||
+        /^\/payment\/checkout\/[^/]+\/?$/.test(pathname) ||
+        pathname === "/payment/return"));
+  const withDashboard = (page) => <DashboardLayout>{page}</DashboardLayout>;
+
   return (
     <Routes>
       {/* Authentication pages - no Navbar */}
@@ -47,8 +69,10 @@ function App() {
       <Route
         path="/*"
         element={
-          <div className="d-flex flex-column min-vh-100">
-            <Navbar />
+          <div
+            className={`d-flex flex-column${isDashboardPath ? "" : " min-vh-100"}`}
+          >
+            {!isDashboardPath && <Navbar />}
 
             <main className="flex-grow-1">
               <Routes>
@@ -56,44 +80,99 @@ function App() {
                 <Route path="/" element={<LandingPage />} />
 
                 {/* Property listings */}
-                <Route path="/properties" element={<Properties />} />
+                <Route
+                  path="/properties"
+                  element={
+                    user?.role === "buyer" ? (
+                      withDashboard(<Properties />)
+                    ) : (
+                      <Properties />
+                    )
+                  }
+                />
+                <Route
+                  path="/buyer-dashboard"
+                  element={
+                    <RequireRole roles={["buyer"]}>
+                      {withDashboard(<BuyerDashboard />)}
+                    </RequireRole>
+                  }
+                />
                 <Route
                   path="/profile"
                   element={
                     <RequireRole roles={["buyer", "seller", "agent", "admin"]}>
-                      <Profile />
+                      {isDashboardUser ? (
+                        withDashboard(<Profile />)
+                      ) : (
+                        <Profile />
+                      )}
                     </RequireRole>
                   }
                 />
 
                 {/* Property details */}
-                <Route path="/property/:id" element={<PropertyDetails />} />
+                <Route
+                  path="/property/:id"
+                  element={
+                    user?.role === "buyer" ? (
+                      withDashboard(<PropertyDetails />)
+                    ) : (
+                      <PropertyDetails />
+                    )
+                  }
+                />
+                <Route
+                  path="/payment/return"
+                  element={
+                    <RequireRole roles={["buyer"]}>
+                      {withDashboard(<PaymentReturn />)}
+                    </RequireRole>
+                  }
+                />
+                <Route
+                  path="/payment/checkout/:id"
+                  element={
+                    <RequireRole roles={["buyer"]}>
+                      {withDashboard(<PaymentCheckout />)}
+                    </RequireRole>
+                  }
+                />
 
                 {/* Contact page */}
-                <Route path="/contact" element={<Contact />} />
+                <Route
+                  path="/contact"
+                  element={
+                    isDashboardUser ? withDashboard(<Contact />) : <Contact />
+                  }
+                />
 
                 {/* Seller dashboard */}
                 <Route
                   path="/seller-dashboard"
                   element={
                     <RequireRole roles={["seller", "agent", "admin"]}>
-                      <SellerDashboard />
+                      {withDashboard(<SellerDashboard />)}
                     </RequireRole>
                   }
                 />
                 <Route
                   path="/dashboard"
                   element={
-                    <RequireRole roles={["seller", "agent", "admin"]}>
-                      <SellerDashboard />
-                    </RequireRole>
+                    user?.role === "buyer" ? (
+                      withDashboard(<BuyerDashboard />)
+                    ) : (
+                      <RequireRole roles={["seller", "agent", "admin"]}>
+                        {withDashboard(<SellerDashboard />)}
+                      </RequireRole>
+                    )
                   }
                 />
                 <Route
                   path="/my-properties"
                   element={
                     <RequireRole roles={["seller", "agent", "admin"]}>
-                      <SellerDashboard />
+                      {withDashboard(<SellerDashboard />)}
                     </RequireRole>
                   }
                 />
@@ -101,7 +180,7 @@ function App() {
                   path="/admin/properties"
                   element={
                     <RequireRole roles={["admin"]}>
-                      <SellerDashboard isAdmin />
+                      {withDashboard(<SellerDashboard isAdmin />)}
                     </RequireRole>
                   }
                 />
@@ -109,7 +188,7 @@ function App() {
                   path="/add-property"
                   element={
                     <RequireRole roles={["seller", "agent", "admin"]}>
-                      <AddProperty />
+                      {withDashboard(<AddProperty />)}
                     </RequireRole>
                   }
                 />
@@ -117,7 +196,7 @@ function App() {
                   path="/edit-property/:id"
                   element={
                     <RequireRole roles={["seller", "agent", "admin"]}>
-                      <EditProperty />
+                      {withDashboard(<EditProperty />)}
                     </RequireRole>
                   }
                 />
@@ -127,7 +206,7 @@ function App() {
                   path="/admin-dashboard"
                   element={
                     <RequireRole roles={["admin"]}>
-                      <AdminDashboard />
+                      {withDashboard(<AdminDashboard />)}
                     </RequireRole>
                   }
                 />
@@ -135,7 +214,7 @@ function App() {
                   path="/admin/users"
                   element={
                     <RequireRole roles={["admin"]}>
-                      <AdminUsers />
+                      {withDashboard(<AdminUsers />)}
                     </RequireRole>
                   }
                 />
@@ -143,7 +222,7 @@ function App() {
                   path="/admin-users"
                   element={
                     <RequireRole roles={["admin"]}>
-                      <AdminUsers />
+                      {withDashboard(<AdminUsers />)}
                     </RequireRole>
                   }
                 />
@@ -151,7 +230,7 @@ function App() {
                   path="/admin/contacts"
                   element={
                     <RequireRole roles={["admin"]}>
-                      <AdminContacts />
+                      {withDashboard(<AdminContacts />)}
                     </RequireRole>
                   }
                 />
@@ -172,12 +251,14 @@ function App() {
               </Routes>
             </main>
 
-            <footer className="text-center py-3 border-top">
-              <small className="text-muted">
-                © {new Date().getFullYear()} Hamdail Real Estate. All rights
-                reserved.
-              </small>
-            </footer>
+            {!isDashboardPath && (
+              <footer className="text-center py-3 border-top">
+                <small className="text-muted">
+                  © {new Date().getFullYear()} Hamdail Real Estate. All rights
+                  reserved.
+                </small>
+              </footer>
+            )}
           </div>
         }
       />

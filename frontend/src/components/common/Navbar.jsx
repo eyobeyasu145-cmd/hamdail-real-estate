@@ -10,7 +10,9 @@ export default function Navbar() {
       ? "/admin-dashboard"
     : ["seller", "agent"].includes(user?.role)
         ? "/seller-dashboard"
-        : "/properties";
+        : user?.role === "buyer"
+          ? "/buyer-dashboard"
+          : "/properties";
 
   return (
     <nav
@@ -86,13 +88,11 @@ export default function Navbar() {
                     {user.name || "My profile"}
                   </Link>
                 </li>
-                {user.role !== "buyer" && (
-                  <li className="nav-item">
-                    <Link className="nav-link" to={dashboardPath}>
-                      Dashboard
-                    </Link>
-                  </li>
-                )}
+                <li className="nav-item">
+                  <Link className="nav-link" to={dashboardPath}>
+                    Dashboard
+                  </Link>
+                </li>
                 <li className="nav-item">
                   <button
                     className="btn btn-link nav-link"

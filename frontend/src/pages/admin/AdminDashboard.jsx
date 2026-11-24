@@ -11,7 +11,6 @@ import {
   HiOutlineGlobeAlt,
 } from "react-icons/hi2";
 import { API_URL } from "../../api";
-import AdminSidebar from "../../components/AdminSidebar";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -122,9 +121,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="container-fluid bg-light min-vh-100 py-4">
-      <div className="container mb-4">
-        <AdminSidebar />
-      </div>
       <div className="container">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div>

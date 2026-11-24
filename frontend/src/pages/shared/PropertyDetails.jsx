@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { HiArrowLeft, HiLocationMarker } from "react-icons/hi";
 import { API_URL } from "../../api";
+import { useAuth } from "../../context/AuthContext";
 
 const formatPrice = (price) =>
   `ETB ${Number(price || 0).toLocaleString("en-ET")}`;
@@ -9,6 +10,7 @@ const formatPrice = (price) =>
 const PropertyDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -59,6 +61,23 @@ const PropertyDetails = () => {
   const area = Number(property.areaSize || 0);
   const pricePerSquareMeter =
     area > 0 ? Math.round(Number(property.price || 0) / area) : null;
+  const contactLabel =
+    property.seller?.role === "agent" ? "Agent" : "Owner";
+  const propertyUrl = `${window.location.origin}/property/${encodeURIComponent(id)}`;
+  const questionEmail = property.seller?.email
+    ? `mailto:${property.seller.email}?subject=${encodeURIComponent(
+        `Question about ${property.title}`,
+      )}&body=${encodeURIComponent(
+        `Hello ${property.seller.name || contactLabel},\n\nI have a question about ${property.title}.\n\nProperty: ${propertyUrl}\n\n`,
+      )}`
+    : null;
+  const viewingEmail = property.seller?.email
+    ? `mailto:${property.seller.email}?subject=${encodeURIComponent(
+        `Viewing request: ${property.title}`,
+      )}&body=${encodeURIComponent(
+        `Hello ${property.seller.name || contactLabel},\n\nI would like to schedule a viewing for ${property.title}.\n\nProperty: ${propertyUrl}\nPreferred date:\nPreferred time:\nMy name:\nMy phone number:\n\n`,
+      )}`
+    : null;
 
   return (
     <div className="bg-light min-vh-100">
@@ -86,6 +105,40 @@ const PropertyDetails = () => {
         ) : (
           <div className="bg-secondary-subtle rounded p-5 text-center mb-4">
             No image available
+          </div>
+        )}
+
+        {property.isVerified && (
+          <div className="alert alert-success py-2">
+            <strong>Verified Property</strong>
+            <span className="ms-2 small">Hamdail Real Estate has reviewed the submitted property information and verification documents.</span>
+          </div>
+        )}
+
+        {property.media?.length > 0 && (
+          <div className="card border-0 shadow-sm mb-4">
+            <div className="card-body">
+              {["EXTERIOR", "INTERIOR", "FLOOR_PLAN", "ADDITIONAL"].map((category) => {
+                const items = property.media.filter((item) => item.category === category);
+                if (!items.length) return null;
+                return (
+                  <section className="mb-4" key={category}>
+                    <h2 className="h5 fw-bold">{category === "FLOOR_PLAN" ? "Floor Plans" : category.charAt(0) + category.slice(1).toLowerCase()}</h2>
+                    <div className="row g-3">
+                      {items.map((item) => (
+                        <div className="col-6 col-md-3" key={item.id}>
+                          {item.mediaType === "VIDEO" ? (
+                            <video src={item.fileUrl} controls className="w-100 rounded" />
+                          ) : (
+                            <img src={item.fileUrl} alt={`${item.floor || ""} ${item.room || category}`} className="img-fluid rounded w-100" style={{ height: 160, objectFit: "cover" }} />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -166,6 +219,36 @@ const PropertyDetails = () => {
                   {formatPrice(property.price)}
                 </div>
 
+                {["sale", "rent"].includes(property.status) && (
+                  <>
+                    <p className="text-secondary small">
+                      Secure {property.status === "rent" ? "monthly rent" : "payment"} with Chapa. 15% VAT applies.
+                    </p>
+                    {user?.role === "buyer" ? (
+                      <button
+                        type="button"
+                        className="btn btn-success w-100"
+                        onClick={() =>
+                          navigate(`/payment/checkout/${encodeURIComponent(id)}`)
+                        }
+                      >
+                        Continue to payment
+                      </button>
+                    ) : user ? (
+                      <p className="text-secondary small mb-0">
+                        Only buyer accounts can pay for this listing.
+                      </p>
+                    ) : (
+                      <Link
+                        to="/login"
+                        className="btn btn-success w-100"
+                      >
+                        Sign in to pay with Chapa
+                      </Link>
+                    )}
+                  </>
+                )}
+
                 {pricePerSquareMeter !== null && (
                   <p className="text-secondary small mb-0">
                     ETB {pricePerSquareMeter.toLocaleString("en-ET")} / m²
@@ -175,9 +258,7 @@ const PropertyDetails = () => {
 
                 <hr />
 
-                <h2 className="h6 fw-bold">
-                  Contact {property.seller?.role === "agent" ? "Agent" : "Owner"}
-                </h2>
+                <h2 className="h6 fw-bold">Contact {contactLabel}</h2>
                 <p className="mb-2">
                   {property.seller?.name || "Property representative"}
                 </p>
@@ -186,16 +267,29 @@ const PropertyDetails = () => {
                     className="btn btn-success w-100 mb-2"
                     href={`tel:${property.seller.phone}`}
                   >
-                    Call {property.seller?.role === "agent" ? "Agent" : "Owner"}
+                    Call {contactLabel}
                   </a>
                 )}
-                {property.seller?.email && (
+                {questionEmail && (
+                  <a
+                    className="btn btn-outline-success w-100 mb-2"
+                    href={questionEmail}
+                  >
+                    Ask a Question
+                  </a>
+                )}
+                {viewingEmail && (
                   <a
                     className="btn btn-outline-success w-100"
-                    href={`mailto:${property.seller.email}`}
+                    href={viewingEmail}
                   >
-                    Email {property.seller?.role === "agent" ? "Agent" : "Owner"}
+                    Schedule a Viewing
                   </a>
+                )}
+                {!property.seller?.phone && !property.seller?.email && (
+                  <p className="text-secondary small mb-0">
+                    Contact details are not available for this listing.
+                  </p>
                 )}
               </div>
             </div>

@@ -1,400 +1,249 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { API_URL } from "../../api";
 
-const commonAmenities = [
-  "Parking",
-  "Pool",
-  "Gym",
-  "Security",
-  "Water Supply",
-  "Electricity",
-  "Wifi",
-  "Power Backup",
-  "Club House",
-  "Garden",
-];
+const steps = ["Basic Information", "Location", "Features", "Photos & Media", "Ownership", "Review"];
 
-function AddProperties() {
+const initialForm = {
+  title: "", description: "", price: "", status: "sale", propertyType: "house",
+  bhk: "", bathrooms: "", areaSize: "", yearBuilt: "", city: "Dire Dawa",
+  subcity: "", area: "", locality: "", streetAddress: "", fullAddress: "", pincode: "",
+  latitude: "", longitude: "", floors: 1, buildingStructure: "Ground Floor",
+  parking: false, garden: false, compound: false, balcony: false, kitchen: false,
+  livingRoom: false, waterAvailable: false, electricityAvailable: false,
+  securityDeposit: "", maintenance: "", amenities: [],
+};
+
+export default function AddProperty() {
   const navigate = useNavigate();
   const { token } = useAuth();
-
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState(initialForm);
+  const [mainPhoto, setMainPhoto] = useState(null);
+  const [exteriorPhotos, setExteriorPhotos] = useState([]);
+  const [floorPhotos, setFloorPhotos] = useState([]);
+  const [floorPlans, setFloorPlans] = useState([]);
+  const [additionalPhotos, setAdditionalPhotos] = useState([]);
+  const [video, setVideo] = useState(null);
+  const [ownership, setOwnership] = useState({
+    fullName: "", phone: "", email: "", idType: "National ID", idNumber: "",
+    ownershipType: "Property Owner", propertyReferenceNumber: "",
+    documentReferenceNumber: "", companyName: "", companyRegistrationNumber: "",
+  });
+  const [identityDocument, setIdentityDocument] = useState(null);
+  const [ownershipDocument, setOwnershipDocument] = useState(null);
+  const [authorizationDocument, setAuthorizationDocument] = useState(null);
+  const [companyDocument, setCompanyDocument] = useState(null);
+  const [declarations, setDeclarations] = useState([false, false, false, false]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [images, setImages] = useState([]);
-  const [imagePreviews, setImagePreviews] = useState([]);
 
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    price: "",
-    city: "Dire Dawa",
-    area: "",
-    pincode: "",
-    propertyType: "flat",
-    bhk: "",
-    bathrooms: "",
-    areaSize: "",
-    furnishing: "unfurnished",
-    status: "sale",
-    amenities: [],
-    securityDeposit: "",
-    maintenance: "",
-  });
+  const floors = useMemo(() => {
+    const count = Math.max(1, Number(form.floors) || 1);
+    return ["Ground Floor", ...Array.from({ length: count - 1 }, (_, i) => `${i + 1}${i === 0 ? "st" : i === 1 ? "nd" : i === 2 ? "rd" : "th"} Floor`)];
+  }, [form.floors]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const change = ({ target: { name, value, type, checked } }) =>
+    setForm((previous) => ({ ...previous, [name]: type === "checkbox" ? checked : value }));
+  const changeOwnership = ({ target: { name, value } }) =>
+    setOwnership((previous) => ({ ...previous, [name]: value }));
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+  const validateStep = () => {
+    if (step === 0 && (!form.title.trim() || !form.description.trim() || !form.price || !form.propertyType)) {
+      return "Complete the required basic information.";
+    }
+    if (step === 1 && (!form.city.trim() || !form.area.trim() || !form.pincode.trim())) {
+      return "City, area/neighborhood, and postal code are required.";
+    }
+    if (step === 3 && !mainPhoto) return "A main property photo is required.";
+    if (step === 4) {
+      if (!ownership.fullName.trim() || !ownership.phone.trim() || !ownership.ownershipType) return "Complete the required owner information.";
+      if (!ownershipDocument) return "An ownership document is required.";
+      if (ownership.ownershipType !== "Property Owner" && !authorizationDocument) return "An authorization document is required.";
+      if (ownership.ownershipType === "Company / Organization" && (!ownership.companyName.trim() || !companyDocument)) return "Company name and company document are required.";
+      if (!declarations.every(Boolean)) return "All owner declarations must be checked.";
+    }
+    return "";
   };
 
-  const handleAmenityChange = (amenity) => {
-    setFormData((prev) => ({
-      ...prev,
-      amenities: prev.amenities.includes(amenity)
-        ? prev.amenities.filter((item) => item !== amenity)
-        : [...prev.amenities, amenity],
-    }));
-  };
-
-  const handleImageChange = (e) => {
-    const selectedImages = Array.from(e.target.files || []);
-
-    imagePreviews.forEach((url) => URL.revokeObjectURL(url));
-
-    setImages(selectedImages);
-    setImagePreviews(selectedImages.map((image) => URL.createObjectURL(image)));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const next = () => {
+    const message = validateStep();
+    if (message) { setError(message); return; }
     setError("");
-
-    if (!token) {
-      setError("Please log in before adding a property.");
-      return;
-    }
-
-    if (images.length === 0) {
-      setError("Please select at least one property image.");
-      return;
-    }
-
-    try {
-      setLoading(true);
-
-      const data = new FormData();
-
-      Object.entries(formData).forEach(([key, value]) => {
-        data.append(key, Array.isArray(value) ? JSON.stringify(value) : value);
-      });
-
-      images.forEach((image) => {
-        data.append("images", image);
-      });
-
-      const response = await fetch(`${API_URL}/api/properties`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: data,
-      });
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to add property.");
-      }
-
-      alert("Property submitted for admin review. It will appear publicly after approval.");
-      navigate("/seller-dashboard");
-    } catch (err) {
-      setError(err.message || "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
+    setStep((value) => Math.min(value + 1, steps.length - 1));
   };
+
+  const appendFiles = (body) => {
+    if (mainPhoto) body.append("images", mainPhoto);
+    exteriorPhotos.forEach((file) => body.append("images", file));
+  };
+
+  const createDraft = async () => {
+    if (!mainPhoto) { setError("A main property photo is required."); return null; }
+    setLoading(true); setError("");
+    try {
+      const body = new FormData();
+      Object.entries(form).forEach(([key, value]) => body.append(key, Array.isArray(value) ? JSON.stringify(value) : value));
+      appendFiles(body);
+      const response = await fetch(`${API_URL}/api/properties`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "Could not save the draft.");
+      return result.property;
+    } catch (err) { setError(err.message); return null; } finally { setLoading(false); }
+  };
+
+  const saveDraft = async () => {
+    const property = await createDraft();
+    if (property) { alert("Draft saved."); navigate("/my-properties"); }
+  };
+
+  const submitProperty = async () => {
+    const message = validateStep();
+    if (message) { setError(message); return; }
+    const property = await createDraft();
+    if (!property) return;
+    setLoading(true); setError("");
+    try {
+      const body = new FormData();
+      body.append("ownershipInfo", JSON.stringify(ownership));
+      declarations.forEach((value, index) => body.append([
+        "declarationAccurate", "declarationAuthorized", "declarationDocuments", "declarationReview",
+      ][index], String(value)));
+      if (identityDocument) body.append("identityDocument", identityDocument);
+      if (ownershipDocument) body.append("ownershipDocument", ownershipDocument);
+      if (authorizationDocument) body.append("authorizationDocument", authorizationDocument);
+      if (companyDocument) body.append("companyDocument", companyDocument);
+      exteriorPhotos.forEach((file) => body.append("exteriorPhotos", file));
+      if (mainPhoto) body.append("mainPhoto", mainPhoto);
+      floorPhotos.forEach((file) => body.append("floorPhotos", file));
+      floorPlans.forEach((file) => body.append("floorPlans", file));
+      additionalPhotos.forEach((file) => body.append("additionalPhotos", file));
+      if (video) body.append("propertyVideo", video);
+
+      const floorPhotosMeta = floorPhotos.map((_, index) => ({
+        floor: floors[Math.min(index, floors.length - 1)],
+        room: "Other",
+      }));
+      body.append("floorPhotosMeta", JSON.stringify(floorPhotosMeta));
+
+      const response = await fetch(`${API_URL}/api/properties/${property.id}/submit`, {
+        method: "POST", headers: { Authorization: `Bearer ${token}` }, body,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "Could not submit the property.");
+      alert("Property submitted for Hamdail verification.");
+      navigate("/my-properties");
+    } catch (err) { setError(err.message); } finally { setLoading(false); }
+  };
+
+  const fileButton = (label, accept, multiple, setter) => (
+    <input className="form-control" type="file" accept={accept} multiple={multiple}
+      onChange={(event) => setter(multiple ? Array.from(event.target.files || []) : event.target.files?.[0] || null)} />
+  );
 
   return (
-    <div className="container py-4">
-      <h2>Add Property</h2>
-      <p>List your property in Dire Dawa, Ethiopia.</p>
-
+    <div className="container py-4" style={{ maxWidth: 1000 }}>
+      <h1 className="h3 fw-bold">Add Property</h1>
+      <div className="progress mb-4" style={{ height: 8 }}>
+        <div className="progress-bar bg-success" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+      </div>
+      <div className="d-flex flex-wrap gap-2 mb-4">
+        {steps.map((label, index) => (
+          <button type="button" key={label} className={`btn btn-sm ${index === step ? "btn-success" : "btn-outline-secondary"}`} onClick={() => index < step && setStep(index)}>{index + 1}. {label}</button>
+        ))}
+      </div>
       {error && <div className="alert alert-danger">{error}</div>}
 
-      <form onSubmit={handleSubmit}>
-        <div className="mb-3">
-          <label className="form-label">Property Title *</label>
-          <input
-            className="form-control"
-            name="title"
-            value={formData.title}
-            onChange={handleChange}
-            required
-          />
-        </div>
+      {step === 0 && (
+        <div className="card"><div className="card-body row g-3">
+          <div className="col-md-8"><label className="form-label">Property Title *</label><input className="form-control" name="title" value={form.title} onChange={change} /></div>
+          <div className="col-md-4"><label className="form-label">Listing Status *</label><select className="form-select" name="status" value={form.status} onChange={change}><option value="sale">For Sale</option><option value="rent">For Rent</option></select></div>
+          <div className="col-md-6"><label className="form-label">Property Type *</label><select className="form-select" name="propertyType" value={form.propertyType} onChange={change}><option value="house">House</option><option value="apartment">Apartment</option><option value="villa">Villa</option><option value="land">Land</option><option value="commercial">Commercial Property</option><option value="office">Office</option><option value="shop">Shop</option><option value="other">Other</option></select></div>
+          <div className="col-md-6"><label className="form-label">{form.status === "rent" ? "Monthly Rent *" : "Price *"}</label><input type="number" min="1" className="form-control" name="price" value={form.price} onChange={change} /></div>
+          {form.status === "rent" && <><div className="col-md-6"><label className="form-label">Rental Deposit</label><input type="number" min="0" className="form-control" name="securityDeposit" value={form.securityDeposit} onChange={change} /></div><div className="col-md-6"><label className="form-label">Maintenance Fee</label><input type="number" min="0" className="form-control" name="maintenance" value={form.maintenance} onChange={change} /></div></>}
+          <div className="col-12"><label className="form-label">Description *</label><textarea className="form-control" rows="4" name="description" value={form.description} onChange={change} /></div>
+        </div></div>
+      )}
 
-        <div className="mb-3">
-          <label className="form-label">Description *</label>
-          <textarea
-            className="form-control"
-            name="description"
-            value={formData.description}
-            onChange={handleChange}
-            rows="3"
-            required
-          />
-        </div>
+      {step === 1 && (
+        <div className="card"><div className="card-body row g-3">
+          <div className="col-md-6"><label className="form-label">City *</label><input className="form-control" name="city" value={form.city} onChange={change} /></div>
+          <div className="col-md-6"><label className="form-label">Sub-city / District</label><input className="form-control" name="subcity" value={form.subcity} onChange={change} /></div>
+          <div className="col-md-6"><label className="form-label">Locality / Area *</label><input className="form-control" name="area" value={form.area} onChange={change} /></div>
+          <div className="col-md-6"><label className="form-label">Postal Code *</label><input className="form-control" name="pincode" value={form.pincode} onChange={change} /></div>
+          <div className="col-md-6"><label className="form-label">Street / Address</label><input className="form-control" name="streetAddress" value={form.streetAddress} onChange={change} /></div>
+          <div className="col-md-6"><label className="form-label">Full Property Address</label><input className="form-control" name="fullAddress" value={form.fullAddress} onChange={change} /></div>
+          <div className="col-md-6"><label className="form-label">Latitude</label><input type="number" step="any" className="form-control" name="latitude" value={form.latitude} onChange={change} /></div>
+          <div className="col-md-6"><label className="form-label">Longitude</label><input type="number" step="any" className="form-control" name="longitude" value={form.longitude} onChange={change} /></div>
+        </div></div>
+      )}
 
-        <div className="mb-3">
-          <label className="form-label">Price (ETB) *</label>
-          <input
-            className="form-control"
-            type="number"
-            name="price"
-            min="1"
-            value={formData.price}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="row">
-          <div className="col-md-6 mb-3">
-            <label className="form-label">City *</label>
-            <input
-              className="form-control"
-              name="city"
-              value={formData.city}
-              onChange={handleChange}
-              readOnly
-              required
-            />
+      {step === 2 && (
+        <div className="card"><div className="card-body">
+          <div className="row g-3">
+            {[["bhk","Bedrooms"],["bathrooms","Bathrooms"],["floors","Number of Floors"],["yearBuilt","Year Built"]].map(([name,label]) => <div className="col-md-3" key={name}><label className="form-label">{label}</label><input type="number" min="0" className="form-control" name={name} value={form[name]} onChange={change} /></div>)}
+            <div className="col-md-6"><label className="form-label">Building Structure</label><select className="form-select" name="buildingStructure" value={form.buildingStructure} onChange={change}><option>Ground Floor</option><option>G+1</option><option>G+2</option><option>G+3</option><option>Other</option></select></div>
           </div>
-
-          <div className="col-md-6 mb-3">
-            <label className="form-label">Neighborhood *</label>
-            <select
-              className="form-select"
-              name="area"
-              value={formData.area}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Select neighborhood</option>
-              <option value="Kezira">Kezira</option>
-              <option value="Sabian">Sabian</option>
-              <option value="Gendekore">Gendekore</option>
-              <option value="Legehare">Legehare</option>
-              <option value="Melka Jebdu">Melka Jebdu</option>
-              <option value="City Center">City Center</option>
-              <option value="Other">Other</option>
-            </select>
+          <hr />
+          <div className="row g-2">
+            {[["parking","Parking"],["garden","Garden"],["compound","Compound"],["balcony","Balcony"],["kitchen","Kitchen"],["livingRoom","Living Room"],["waterAvailable","Water Availability"],["electricityAvailable","Electricity Availability"]].map(([name,label]) => <div className="col-md-3" key={name}><label className="form-check"><input type="checkbox" className="form-check-input" name={name} checked={form[name]} onChange={change} /> <span className="form-check-label">{label}</span></label></div>)}
           </div>
-        </div>
+          <div className="mt-3"><label className="form-label">Floor sections</label><div className="d-flex flex-wrap gap-2">{floors.map((floor) => <span className="badge text-bg-light border" key={floor}>{floor}</span>)}</div></div>
+        </div></div>
+      )}
 
-        <div className="mb-3">
-          <label className="form-label" htmlFor="property-pincode">Postal / ZIP code *</label>
-          <input
-            id="property-pincode"
-            className="form-control"
-            name="pincode"
-            value={formData.pincode}
-            onChange={handleChange}
-            autoComplete="postal-code"
-            placeholder="Enter the property's postal code"
-            required
-          />
-        </div>
+      {step === 3 && (
+        <div className="card"><div className="card-body">
+          <h2 className="h5">Main Property Photo *</h2>{fileButton("Main photo", "image/jpeg,image/png,image/webp", false, setMainPhoto)}
+          {mainPhoto && <p className="small text-success mt-2">{mainPhoto.name}</p>}
+          <hr /><h2 className="h5">Exterior Photos</h2><p className="small text-muted">Use clear horizontal photos and try to capture as much of the property as possible.</p>{fileButton("Exterior", "image/jpeg,image/png,image/webp", true, setExteriorPhotos)}
+          <hr /><h2 className="h5">Floor Photos</h2><p className="small text-muted">Select photos for the property floors. {floors.join(", ")}</p>{fileButton("Floor photos", "image/jpeg,image/png,image/webp", true, setFloorPhotos)}
+          <hr /><h2 className="h5">Floor Plans</h2>{fileButton("Floor plans", "image/jpeg,image/png,.pdf", true, setFloorPlans)}
+          <hr /><h2 className="h5">Property Video <span className="text-muted">(optional)</span></h2>{fileButton("Video", "video/mp4,video/webm,video/quicktime", false, setVideo)}
+          <hr /><h2 className="h5">Additional Photos</h2>{fileButton("Additional", "image/jpeg,image/png,image/webp", true, setAdditionalPhotos)}
+        </div></div>
+      )}
 
-        {formData.area === "Other" && (
-          <div className="mb-3">
-            <label className="form-label">Enter Neighborhood *</label>
-            <input
-              className="form-control"
-              value={formData.customArea || ""}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  customArea: e.target.value,
-                }))
-              }
-              required
-            />
+      {step === 4 && (
+        <div className="card"><div className="card-body">
+          <h2 className="h5">Ownership Verification</h2><p className="text-muted">Your property will be reviewed by Hamdail Real Estate before it is published.</p>
+          <div className="row g-3">
+            <div className="col-md-6"><label className="form-label">Full Name *</label><input className="form-control" name="fullName" value={ownership.fullName} onChange={changeOwnership} /></div>
+            <div className="col-md-3"><label className="form-label">Phone *</label><input className="form-control" name="phone" value={ownership.phone} onChange={changeOwnership} /></div>
+            <div className="col-md-3"><label className="form-label">Email</label><input type="email" className="form-control" name="email" value={ownership.email} onChange={changeOwnership} /></div>
+            <div className="col-md-4"><label className="form-label">Ownership Type *</label><select className="form-select" name="ownershipType" value={ownership.ownershipType} onChange={changeOwnership}><option>Property Owner</option><option>Authorized Representative</option><option>Company / Organization</option></select></div>
+            <div className="col-md-4"><label className="form-label">ID Type</label><select className="form-select" name="idType" value={ownership.idType} onChange={changeOwnership}><option>National ID</option><option>Passport</option><option>Other Government-issued ID</option></select></div>
+            <div className="col-md-4"><label className="form-label">ID Number</label><input className="form-control" name="idNumber" value={ownership.idNumber} onChange={changeOwnership} /></div>
+            <div className="col-md-6"><label className="form-label">Identity Document</label>{fileButton("Identity", "image/jpeg,image/png,.pdf", false, setIdentityDocument)}</div>
+            <div className="col-md-6"><label className="form-label">Ownership Document *</label>{fileButton("Ownership", "image/jpeg,image/png,.pdf", false, setOwnershipDocument)}</div>
+            <div className="col-md-6"><label className="form-label">Property Reference Number</label><input className="form-control" name="propertyReferenceNumber" value={ownership.propertyReferenceNumber} onChange={changeOwnership} /></div>
+            <div className="col-md-6"><label className="form-label">Title / Document Reference</label><input className="form-control" name="documentReferenceNumber" value={ownership.documentReferenceNumber} onChange={changeOwnership} /></div>
           </div>
-        )}
+          {ownership.ownershipType !== "Property Owner" && <div className="mt-3"><label className="form-label">Authorization Document *</label>{fileButton("Authorization", "image/jpeg,image/png,.pdf", false, setAuthorizationDocument)}</div>}
+          {ownership.ownershipType === "Company / Organization" && <div className="row g-3 mt-1"><div className="col-md-6"><label className="form-label">Company Name *</label><input className="form-control" name="companyName" value={ownership.companyName} onChange={changeOwnership} /></div><div className="col-md-6"><label className="form-label">Registration Number</label><input className="form-control" name="companyRegistrationNumber" value={ownership.companyRegistrationNumber} onChange={changeOwnership} /></div><div className="col-12"><label className="form-label">Company Document *</label>{fileButton("Company", "image/jpeg,image/png,.pdf", false, setCompanyDocument)}</div></div>}
+          <hr /><h2 className="h6">Owner Declaration</h2>
+          {["I confirm that the information provided about this property is accurate.","I confirm that I am the property owner or have legal authorization to list this property.","I confirm that I have the right to submit the documents provided for verification.","I understand that Hamdail Real Estate may review the submitted information before the property is published."].map((text,index) => <label className="form-check mb-2" key={text}><input type="checkbox" className="form-check-input" checked={declarations[index]} onChange={() => setDeclarations((previous) => previous.map((value,i) => i === index ? !value : value))} /> <span className="form-check-label">{text}</span></label>)}
+        </div></div>
+      )}
 
-        <div className="mb-3">
-          <label className="form-label">Property Type *</label>
-          <select
-            className="form-select"
-            name="propertyType"
-            value={formData.propertyType}
-            onChange={handleChange}
-            required
-          >
-            <option value="flat">Flat / Apartment</option>
-            <option value="villa">House / Villa</option>
-            <option value="penthouse">Penthouse</option>
-            <option value="commercial">Commercial</option>
-          </select>
+      {step === 5 && (
+        <div className="card"><div className="card-body">
+          <h2 className="h5">Review & Submit</h2>
+          <dl className="row"><dt className="col-sm-3">Property</dt><dd className="col-sm-9">{form.title}</dd><dt className="col-sm-3">Type / Status</dt><dd className="col-sm-9">{form.propertyType} / {form.status}</dd><dt className="col-sm-3">Price</dt><dd className="col-sm-9">ETB {Number(form.price || 0).toLocaleString()}</dd><dt className="col-sm-3">Location</dt><dd className="col-sm-9">{form.fullAddress || form.streetAddress || form.area}, {form.city}</dd><dt className="col-sm-3">Features</dt><dd className="col-sm-9">{form.bedrooms || form.bhk || "—"} bedrooms, {form.bathrooms || "—"} bathrooms, {form.floors} floor(s)</dd><dt className="col-sm-3">Photos</dt><dd className="col-sm-9">{mainPhoto?.name || "Main photo missing"}; {exteriorPhotos.length} exterior; {additionalPhotos.length} additional</dd><dt className="col-sm-3">Ownership</dt><dd className="col-sm-9">{ownership.fullName || "Not provided"} — {ownership.ownershipType}</dd></dl>
+          <button type="button" className="btn btn-outline-secondary me-2" onClick={() => setStep(0)}>Edit Property</button>
+          <button type="button" className="btn btn-outline-secondary me-2" onClick={() => setStep(3)}>Edit Photos</button>
+          <button type="button" className="btn btn-outline-secondary me-2" onClick={() => setStep(4)}>Edit Ownership</button>
+        </div></div>
+      )}
+
+      <div className="d-flex justify-content-between mt-4">
+        <button type="button" className="btn btn-outline-secondary" disabled={step === 0} onClick={() => setStep((value) => value - 1)}>Previous</button>
+        <div className="d-flex gap-2">
+          <button type="button" className="btn btn-outline-success" disabled={loading} onClick={saveDraft}>Save Draft</button>
+          {step < steps.length - 1 ? <button type="button" className="btn btn-success" onClick={next}>Next</button> : <button type="button" className="btn btn-success" disabled={loading} onClick={submitProperty}>{loading ? "Submitting..." : "Submit for Verification"}</button>}
         </div>
-
-        <div className="row">
-          <div className="col-md-4 mb-3">
-            <label className="form-label">Bedrooms</label>
-            <input
-              className="form-control"
-              type="number"
-              name="bhk"
-              min="0"
-              value={formData.bhk}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className="col-md-4 mb-3">
-            <label className="form-label">Bathrooms</label>
-            <input
-              className="form-control"
-              type="number"
-              name="bathrooms"
-              min="0"
-              value={formData.bathrooms}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className="col-md-4 mb-3">
-            <label className="form-label">Area Size (m²)</label>
-            <input
-              className="form-control"
-              type="number"
-              name="areaSize"
-              min="1"
-              value={formData.areaSize}
-              onChange={handleChange}
-            />
-          </div>
-        </div>
-
-        <div className="mb-3">
-          <label className="form-label">Furnishing</label>
-          <select
-            className="form-select"
-            name="furnishing"
-            value={formData.furnishing}
-            onChange={handleChange}
-          >
-            <option value="unfurnished">Unfurnished</option>
-            <option value="semi-furnished">Semi-Furnished</option>
-            <option value="furnished">Fully Furnished</option>
-          </select>
-        </div>
-
-        <div className="mb-3">
-          <label className="form-label">Listing Type *</label>
-          <select
-            className="form-select"
-            name="status"
-            value={formData.status}
-            onChange={handleChange}
-            required
-          >
-            <option value="sale">For Sale</option>
-            <option value="rent">For Rent</option>
-          </select>
-        </div>
-
-        {formData.status === "rent" && (
-          <>
-            <div className="mb-3">
-              <label className="form-label">Security Deposit (ETB)</label>
-              <input
-                className="form-control"
-                type="number"
-                name="securityDeposit"
-                min="0"
-                value={formData.securityDeposit}
-                onChange={handleChange}
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Maintenance Fee (ETB)</label>
-              <input
-                className="form-control"
-                type="number"
-                name="maintenance"
-                min="0"
-                value={formData.maintenance}
-                onChange={handleChange}
-              />
-            </div>
-          </>
-        )}
-
-        <div className="mb-3">
-          <label className="form-label">Amenities</label>
-          <div className="row">
-            {commonAmenities.map((amenity) => (
-              <div className="col-md-4 col-6" key={amenity}>
-                <label className="form-check">
-                  <input
-                    className="form-check-input"
-                    type="checkbox"
-                    checked={formData.amenities.includes(amenity)}
-                    onChange={() => handleAmenityChange(amenity)}
-                  />
-                  <span className="form-check-label">{amenity}</span>
-                </label>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="mb-3">
-          <label className="form-label">Property Images *</label>
-          <input
-            className="form-control"
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleImageChange}
-            required
-          />
-        </div>
-
-        {imagePreviews.length > 0 && (
-          <div className="row mb-3">
-            {imagePreviews.map((src, index) => (
-              <div className="col-md-3 col-6 mb-2" key={src}>
-                <img
-                  src={src}
-                  alt={`Property preview ${index + 1}`}
-                  className="img-fluid rounded"
-                  style={{
-                    width: "100%",
-                    height: "150px",
-                    objectFit: "cover",
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-
-        <button className="btn btn-success" type="submit" disabled={loading}>
-          {loading ? "Submitting..." : "Add Property"}
-        </button>
-      </form>
+      </div>
     </div>
   );
 }
-
-export default AddProperties;

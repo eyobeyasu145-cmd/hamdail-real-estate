@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { API_URL } from "../../api";
-import SellerSidebar from "../../components/SellerSidebar";
 import { useAuth } from "../../context/AuthContext";
 import {
   HiOutlineEye,
@@ -264,7 +263,10 @@ export default function SellerDashboard({ isAdmin = false }) {
         {
           method: "PATCH",
           headers: getHeaders(),
-          body: JSON.stringify({ isVerified: !property.isVerified }),
+          body: JSON.stringify({
+            decision: property.isVerified ? "reject" : "verify",
+            reason: property.isVerified ? "Admin unpublished this listing." : "Verified through Hamdail review.",
+          }),
         },
       );
       const result = await response.json();
@@ -277,7 +279,7 @@ export default function SellerDashboard({ isAdmin = false }) {
           (item._id || item.id) === id ? result.property : item,
         ),
       );
-      setNotice(result.property.isVerified ? "Listing approved and published." : "Listing unpublished.");
+      setNotice(property.isVerified ? "Listing rejected/unpublished." : "Listing verified.");
     } catch (verificationError) {
       setError(verificationError.message || "Unable to update listing approval.");
     }
@@ -319,9 +321,6 @@ export default function SellerDashboard({ isAdmin = false }) {
 
   return (
     <div className="container-fluid bg-light min-vh-100 py-4">
-      <div className="container mb-4">
-        <SellerSidebar />
-      </div>
       <div className="container">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div>

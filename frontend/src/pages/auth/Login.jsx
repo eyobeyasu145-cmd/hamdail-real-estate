@@ -26,9 +26,10 @@ function loadGoogleIdentityServices() {
 
 export default function Auth() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { login } = useAuth();
   const googleButtonRef = useRef(null);
+  const processedVerificationLink = useRef("");
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const [page, setPage] = useState(
     pathname === "/register"
@@ -69,6 +70,42 @@ export default function Auth() {
     }
     return result;
   };
+
+  useEffect(() => {
+    if (pathname !== "/verify-email") return;
+
+    const params = new URLSearchParams(search);
+    const token = params.get("token");
+    const userId = params.get("userId");
+    if (!token && !userId) return;
+    const linkKey = `${userId}:${token}`;
+    if (processedVerificationLink.current === linkKey) return;
+    processedVerificationLink.current = linkKey;
+
+    window.history.replaceState(window.history.state, "", "/verify-email");
+    setLoading(true);
+    setMessage("");
+    fetch(`${API_URL}/api/auth/verify-email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, token }),
+    })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(
+            result.message || "Verification link is invalid or expired.",
+          );
+        }
+        setMessage(result.message);
+        setPage("login");
+        navigate("/login", { replace: true });
+      })
+      .catch((error) => {
+        setMessage(error.message || "Verification link is invalid or expired.");
+      })
+      .finally(() => setLoading(false));
+  }, [navigate, pathname, search]);
 
   useEffect(() => {
     if (page !== "login" && page !== "register") return undefined;
@@ -155,7 +192,7 @@ export default function Auth() {
       if (["seller", "agent"].includes(result.user.role)) {
         navigate("/seller-dashboard");
       } else if (result.user.role === "buyer") {
-        navigate("/properties");
+        navigate("/buyer-dashboard");
       } else if (result.user.role === "admin") {
         navigate("/admin-dashboard");
       } else {
@@ -206,23 +243,6 @@ export default function Auth() {
     }
   };
 
-  const handleVerifyEmail = async (event) => {
-    event.preventDefault();
-    setLoading(true);
-    setMessage("");
-    try {
-      const result = await postAuth("verify-email", { email, code });
-      setPage("login");
-      setPassword("");
-      setCode("");
-      setMessage(result.message);
-    } catch (error) {
-      setMessage(error.message || "Unable to verify your email.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleResendVerification = async () => {
     setLoading(true);
     setMessage("");
@@ -230,7 +250,7 @@ export default function Auth() {
       const result = await postAuth("resend-verification", { email });
       setMessage(result.message);
     } catch (error) {
-      setMessage(error.message || "Unable to request a verification code.");
+      setMessage(error.message || "Unable to request a verification link.");
     } finally {
       setLoading(false);
     }
@@ -440,8 +460,12 @@ export default function Auth() {
         )}
 
         {page === "verify" && (
-          <form onSubmit={handleVerifyEmail}>
-            <p>Enter the six-digit code sent to your email address.</p>
+          <div>
+            <p>
+              {email
+                ? "Check your inbox and open the verification link we sent you."
+                : "Open the verification link sent to your email address."}
+            </p>
             <label className="form-label">Email address</label>
             <input
               type="email"
@@ -450,29 +474,15 @@ export default function Auth() {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-            <label className="form-label">Verification code</label>
-            <input
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              className="form-control mb-3"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              required
-            />
-            <button className="btn btn-success w-100" type="submit" disabled={loading}>
-              {loading ? "Verifying..." : "Verify Email"}
-            </button>
             <button
               type="button"
-              className="btn btn-link w-100 mt-2"
+              className="btn btn-outline-success w-100 mt-2"
               onClick={handleResendVerification}
               disabled={loading}
             >
-              Resend verification code
+              {loading ? "Sending..." : "Resend verification link"}
             </button>
-          </form>
+          </div>
         )}
 
         {/* this is for reset password */}
