@@ -32,22 +32,35 @@ function createTransporter() {
   };
 }
 
-export async function sendAuthCodeEmail({ email, code, purpose }) {
+export async function sendAuthCodeEmail({ email, code }) {
   if (!transporter) transporter = createTransporter();
 
-  const isVerification = purpose === "email_verification";
-  const action = isVerification ? "verify your email address" : "reset your password";
   await transporter.client.sendMail({
     from: transporter.from,
     to: email,
-    subject: isVerification
-      ? "Verify your Hamdail Real Estate email"
-      : "Your Hamdail Real Estate password reset code",
+    subject: "Your Hamdail Real Estate password reset code",
     text: [
-      `Use this code to ${action}: ${code}`,
+      `Use this code to reset your password: ${code}`,
       "",
       "This code expires in 10 minutes and can only be used once.",
       "If you did not request this, you can ignore this email.",
+    ].join("\n"),
+  });
+}
+
+export async function sendVerificationEmail({ email, verificationUrl }) {
+  if (!transporter) transporter = createTransporter();
+
+  await transporter.client.sendMail({
+    from: transporter.from,
+    to: email,
+    subject: "Verify your Hamdail Real Estate email",
+    text: [
+      "Verify your email address by opening this link:",
+      verificationUrl,
+      "",
+      "This link expires in 10 minutes and can only be used once.",
+      "If you did not create this account, you can ignore this email.",
     ].join("\n"),
   });
 }

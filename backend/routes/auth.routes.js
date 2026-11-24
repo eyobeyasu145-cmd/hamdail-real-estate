@@ -7,13 +7,14 @@ import { OAuth2Client } from "google-auth-library";
 import { prisma } from "../db.js";
 import { optionalAuth, requireAuth } from "../middleware/auth.js";
 import { normalizePhoneNumber, normalizeUsername, publicUser } from "../middleware/validation.js";
-import { sendAuthCodeEmail } from "../utils/email.js";
+import { sendAuthCodeEmail, sendVerificationEmail } from "../utils/email.js";
 import {
   AUTH_CODE_MAX_ATTEMPTS,
   AUTH_CODE_RESEND_MS,
   AUTH_CODE_TTL_MS,
   authCodeMatches,
   generateAuthCode,
+  generateEmailVerificationToken,
   hashAuthCode,
   passwordPolicyError,
 } from "../utils/authSecurity.js";
@@ -52,10 +53,10 @@ function signToken(user) {
   });
 }
 
-async function requestAuthCode(user, purpose) {
+async function requestAuthCredential(user, purpose) {
   const now = new Date();
   const where = { userId_purpose: { userId: user.id, purpose } };
-  const code = await prisma.$transaction(async (transaction) => {
+  const credential = await prisma.$transaction(async (transaction) => {
     await transaction.$executeRaw`
       SELECT pg_advisory_xact_lock(hashtextextended(${`${user.id}:${purpose}`}, 0))
     `;
@@ -64,35 +65,53 @@ async function requestAuthCode(user, purpose) {
       return null;
     }
 
-    const generatedCode = generateAuthCode();
+    const generatedCredential =
+      purpose === "email_verification"
+        ? generateEmailVerificationToken()
+        : generateAuthCode();
     await transaction.authCode.upsert({
       where,
       create: {
         userId: user.id,
         purpose,
-        codeHash: hashAuthCode(user.id, purpose, generatedCode),
+        codeHash: hashAuthCode(user.id, purpose, generatedCredential),
         expiresAt: new Date(now.getTime() + AUTH_CODE_TTL_MS),
         createdAt: now,
       },
       update: {
-        codeHash: hashAuthCode(user.id, purpose, generatedCode),
+        codeHash: hashAuthCode(user.id, purpose, generatedCredential),
         expiresAt: new Date(now.getTime() + AUTH_CODE_TTL_MS),
         attempts: 0,
         createdAt: now,
       },
     });
-    return generatedCode;
+    return generatedCredential;
   });
-  if (!code) return false;
+  if (!credential) return false;
   try {
-    await sendAuthCodeEmail({ email: user.email, code, purpose });
+    if (purpose === "email_verification") {
+      const frontendUrl = (
+        process.env.FRONTEND_URL || "http://localhost:5173"
+      )
+        .split(",")[0]
+        .trim();
+      const verificationUrl = new URL("/verify-email", frontendUrl);
+      verificationUrl.searchParams.set("userId", user.id);
+      verificationUrl.searchParams.set("token", credential);
+      await sendVerificationEmail({
+        email: user.email,
+        verificationUrl: verificationUrl.toString(),
+      });
+    } else {
+      await sendAuthCodeEmail({ email: user.email, code: credential });
+    }
   } catch (error) {
     throw new AuthEmailDeliveryError(error);
   }
   return true;
 }
 
-async function consumeAuthCode({ user, purpose, code, passwordHash }) {
+async function consumeAuthCredential({ user, purpose, credential, passwordHash }) {
   const where = { userId_purpose: { userId: user.id, purpose } };
   const authCode = await prisma.authCode.findUnique({ where });
   const now = new Date();
@@ -101,7 +120,7 @@ async function consumeAuthCode({ user, purpose, code, passwordHash }) {
     return false;
   }
 
-  if (!authCodeMatches(authCode.codeHash, user.id, purpose, code)) {
+  if (!authCodeMatches(authCode.codeHash, user.id, purpose, credential)) {
     await prisma.authCode.updateMany({
       where: { id: authCode.id, attempts: { lt: AUTH_CODE_MAX_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
@@ -183,21 +202,29 @@ router.post("/register", registerLimiter, async (req, res) => {
   const passwordHash = await bcrypt.hash(password, 12);
   try {
     const user = await prisma.user.create({
-      data: { name, username, email, phone, passwordHash, role },
+      data: {
+        name,
+        username,
+        email,
+        phone,
+        passwordHash,
+        role,
+        emailVerified: false,
+      },
     });
     try {
-      await requestAuthCode(user, "email_verification");
+      await requestAuthCredential(user, "email_verification");
     } catch (error) {
       if (!(error instanceof AuthEmailDeliveryError)) throw error;
       logEmailFailure(error);
       return res.status(503).json({
-        message: "Your account was created, but the verification email could not be sent. Configure email delivery and request another code.",
+        message: "Your account was created, but the verification email could not be sent. Configure email delivery and request another verification link.",
         email: user.email,
       });
     }
     return res.status(201).json({
       success: true,
-      message: "Account created. Enter the verification code sent to your email.",
+      message: "Registration successful. Please check your email to verify your account.",
       email: user.email,
     });
   } catch (error) {
@@ -225,7 +252,7 @@ router.post("/login", loginLimiter, async (req, res) => {
   }
   if (!user.emailVerified) {
     return res.status(403).json({
-      message: "Verify your email before signing in. You can request a new code.",
+      message: "Please verify your email before logging in.",
       code: "EMAIL_NOT_VERIFIED",
       email: user.email,
     });
@@ -294,22 +321,37 @@ router.post("/google", googleLoginLimiter, async (req, res) => {
 
 router.post("/verify-email", codeCheckLimiter, async (req, res) => {
   const body = requestBody(req);
-  const email = String(body.email || "").trim().toLowerCase();
-  const code = String(body.code || "").trim();
-  if (!validEmail(email) || !/^\d{6}$/.test(code)) {
-    return res.status(400).json({ message: "Enter a valid email and six-digit code." });
+  const userId = String(body.userId || "").trim();
+  const token = String(body.token || "").trim();
+  if (
+    !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(userId) ||
+    !/^[\da-f]{64}$/i.test(token)
+  ) {
+    return res.status(400).json({
+      message: "Verification link is invalid or expired.",
+    });
   }
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || user.emailVerified) {
-    return res.status(400).json({ message: "The code is invalid or expired. Request a new code and try again." });
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    return res.status(400).json({
+      message: "Verification link is invalid or expired.",
+    });
   }
-  const verified = await consumeAuthCode({
+  if (user.emailVerified) {
+    return res.json({
+      success: true,
+      message: "Your email is already verified.",
+    });
+  }
+  const verified = await consumeAuthCredential({
     user,
     purpose: "email_verification",
-    code,
+    credential: token,
   });
   if (!verified) {
-    return res.status(400).json({ message: "The code is invalid or expired. Request a new code and try again." });
+    return res.status(400).json({
+      message: "Verification link is invalid or expired.",
+    });
   }
   return res.json({ success: true, message: "Email verified. You can now sign in." });
 });
@@ -320,7 +362,7 @@ router.post("/resend-verification", codeRequestLimiter, async (req, res) => {
     const user = await prisma.user.findUnique({ where: { email } });
     if (user && !user.emailVerified) {
       try {
-        await requestAuthCode(user, "email_verification");
+        await requestAuthCredential(user, "email_verification");
       } catch (error) {
         if (!(error instanceof AuthEmailDeliveryError)) throw error;
         logEmailFailure(error);
@@ -329,7 +371,7 @@ router.post("/resend-verification", codeRequestLimiter, async (req, res) => {
   }
   return res.json({
     success: true,
-    message: "If an unverified account matches that email, a verification code will be sent.",
+    message: "If an unverified account matches that email, a verification link will be sent.",
   });
 });
 
@@ -339,7 +381,7 @@ router.post("/forgot-password", codeRequestLimiter, async (req, res) => {
     const user = await prisma.user.findUnique({ where: { email } });
     if (user?.emailVerified && user.status === "active") {
       try {
-        await requestAuthCode(user, "password_reset");
+        await requestAuthCredential(user, "password_reset");
       } catch (error) {
         if (!(error instanceof AuthEmailDeliveryError)) throw error;
         logEmailFailure(error);
@@ -368,10 +410,10 @@ router.post("/reset-password", codeCheckLimiter, async (req, res) => {
     return res.status(400).json({ message: "The code is invalid or expired. Request a new code and try again." });
   }
   const passwordHash = await bcrypt.hash(password, 12);
-  const reset = await consumeAuthCode({
+  const reset = await consumeAuthCredential({
     user,
     purpose: "password_reset",
-    code,
+    credential: code,
     passwordHash,
   });
   if (!reset) {

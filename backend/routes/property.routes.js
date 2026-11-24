@@ -1,7 +1,8 @@
 import { Router } from "express";
+import path from "node:path";
 import { prisma } from "../db.js";
 import { optionalAuth, requireAuth, requireRole } from "../middleware/auth.js";
-import { propertyImages } from "../middleware/uploads.js";
+import { privateUploadRoot, propertyImages, propertySubmissionFiles } from "../middleware/uploads.js";
 import {
   parseOptionalNumber,
   parseStringArray,
@@ -29,6 +30,12 @@ function uploadedImageUrls(req) {
   return (req.files || []).map(
     (file) => `${req.protocol}://${req.get("host")}/uploads/properties/${file.filename}`,
   );
+}
+
+function fileUrl(req, file, privateFile = false) {
+  if (!file) return null;
+  if (privateFile) return null;
+  return `${req.protocol}://${req.get("host")}/uploads/properties/${file.filename}`;
 }
 
 function parsePropertyBody(body, { create = false } = {}) {
@@ -71,6 +78,20 @@ function parsePropertyBody(body, { create = false } = {}) {
   }
   for (const field of ["bhk", "furnishing"]) {
     if (body[field] !== undefined) data[field] = String(body[field]).trim() || null;
+  }
+  for (const field of ["subcity", "locality", "streetAddress", "fullAddress", "buildingStructure"]) {
+    if (body[field] !== undefined) data[field] = String(body[field]).trim() || null;
+  }
+  for (const field of ["bedrooms", "floors", "yearBuilt"]) {
+    if (body[field] !== undefined) {
+      data[field] = parseOptionalNumber(body[field], field, { integer: true });
+    }
+  }
+  for (const field of ["latitude", "longitude"]) {
+    if (body[field] !== undefined) data[field] = parseOptionalNumber(body[field], field);
+  }
+  for (const field of ["parking", "garden", "compound", "balcony", "kitchen", "livingRoom", "waterAvailable", "electricityAvailable"]) {
+    if (body[field] !== undefined) data[field] = String(body[field]).toLowerCase() === "true";
   }
   if (body.amenities !== undefined) {
     data.amenities = parseStringArray(body.amenities, "amenities");
@@ -195,9 +216,162 @@ router.post("/", requireAuth, requireRole("seller", "agent", "admin"), propertyI
   return res.status(201).json({ success: true, property: publicProperty(property) });
 });
 
+router.post("/:id/submit", requireAuth, requireRole("seller", "agent", "admin"), requirePropertyOwner, propertySubmissionFiles, async (req, res) => {
+  const declarations = [
+    req.body.declarationAccurate,
+    req.body.declarationAuthorized,
+    req.body.declarationDocuments,
+    req.body.declarationReview,
+  ].every((value) => String(value).toLowerCase() === "true");
+  if (!declarations) {
+    return res.status(400).json({ message: "All ownership declarations are required." });
+  }
+
+  const ownershipInfo = req.body.ownershipInfo
+    ? (() => {
+        try { return JSON.parse(req.body.ownershipInfo); } catch { return null; }
+      })()
+    : null;
+  if (!ownershipInfo || !String(ownershipInfo.fullName || "").trim()) {
+    return res.status(400).json({ message: "Owner full name is required." });
+  }
+  if (!req.files?.ownershipDocument) {
+    return res.status(400).json({ message: "An ownership document is required." });
+  }
+
+  let floorPhotosMeta = [];
+  try {
+    floorPhotosMeta = req.body.floorPhotosMeta ? JSON.parse(req.body.floorPhotosMeta) : [];
+  } catch {
+    return res.status(400).json({ message: "Invalid floor photo metadata." });
+  }
+
+  const publicFileUrl = (file) =>
+    `${req.protocol}://${req.get("host")}/uploads/properties/${file.filename}`;
+  const privateFileUrl = (file) => `private:${file.filename}`;
+
+  try {
+    const result = await prisma.$transaction(async (transaction) => {
+      await transaction.property.update({
+        where: { id: req.params.id },
+        data: {
+          verificationStatus: "SUBMITTED",
+          isVerified: false,
+          declarationsAccepted: true,
+          ownershipInfo,
+        },
+      });
+
+      await transaction.propertyVerification.upsert({
+        where: { propertyId: req.params.id },
+        create: { propertyId: req.params.id, status: "SUBMITTED", submittedAt: new Date() },
+        update: { status: "SUBMITTED", reason: null, decision: null, reviewerId: null, decidedAt: null, submittedAt: new Date() },
+      });
+
+      const mediaRows = [];
+      const addMedia = (file, mediaType, category, floor = null, room = null, isPrimary = false) => {
+        if (file) mediaRows.push({
+          propertyId: req.params.id,
+          uploadedById: req.user.id,
+          mediaType,
+          category,
+          floor,
+          room,
+          fileUrl: publicFileUrl(file),
+          fileName: file.originalname,
+          displayOrder: mediaRows.length,
+          isPrimary,
+        });
+      };
+
+      addMedia(req.files.mainPhoto?.[0], "IMAGE", "MAIN", null, null, true);
+      for (const file of req.files.exteriorPhotos || []) addMedia(file, "IMAGE", "EXTERIOR");
+      for (const file of req.files.additionalPhotos || []) addMedia(file, "IMAGE", "ADDITIONAL");
+      for (const file of req.files.floorPlans || []) {
+        const index = (req.files.floorPlans || []).indexOf(file);
+        addMedia(file, "FLOOR_PLAN", "FLOOR_PLAN", floorPhotosMeta.floorPlans?.[index]?.floor || null);
+      }
+      addMedia(req.files.propertyVideo?.[0], "VIDEO", "ADDITIONAL");
+
+      const floorFiles = req.files.floorPhotos || [];
+      floorFiles.forEach((file, index) => {
+        const meta = floorPhotosMeta[index] || {};
+        addMedia(file, "IMAGE", "INTERIOR", meta.floor || null, meta.room || null);
+      });
+
+      if (mediaRows.length) await transaction.propertyMedia.createMany({ data: mediaRows });
+
+      const documentRows = [];
+      const addDocument = (file, documentType, referenceNumber = null) => {
+        if (file) documentRows.push({
+          propertyId: req.params.id,
+          uploadedById: req.user.id,
+          documentType,
+          fileUrl: privateFileUrl(file),
+          fileName: file.originalname,
+          referenceNumber,
+        });
+      };
+      addDocument(req.files.identityDocument?.[0], "IDENTITY", ownershipInfo.idNumber || null);
+      addDocument(req.files.ownershipDocument?.[0], "OWNERSHIP", ownershipInfo.propertyReferenceNumber || ownershipInfo.documentReferenceNumber || null);
+      addDocument(req.files.authorizationDocument?.[0], "AUTHORIZATION");
+      addDocument(req.files.companyDocument?.[0], "COMPANY", ownershipInfo.companyRegistrationNumber || null);
+      if (documentRows.length) await transaction.propertyDocument.createMany({ data: documentRows });
+
+      return transaction.property.findUnique({
+        where: { id: req.params.id },
+        include: {
+          ...propertyWithSeller,
+          media: true,
+          rooms: true,
+          documents: true,
+          verification: true,
+        },
+      });
+    });
+
+    return res.json({ success: true, property: publicProperty(result) });
+  } catch (error) {
+    console.error("Property submission failed:", error);
+    return res.status(500).json({ message: "Could not submit the property for verification." });
+  }
+});
+
+router.get("/verification/queue", requireAuth, requireRole("admin"), async (req, res) => {
+  const status = String(req.query.status || "").toUpperCase();
+  const statuses = ["SUBMITTED", "UNDER_REVIEW", "NEEDS_REVISION", "VERIFIED", "REJECTED", "PUBLISHED"];
+  const where = status && statuses.includes(status) ? { verificationStatus: status } : {
+    verificationStatus: { in: ["SUBMITTED", "UNDER_REVIEW", "NEEDS_REVISION", "VERIFIED", "REJECTED", "PUBLISHED"] },
+  };
+  const rows = await prisma.property.findMany({
+    where,
+    include: { ...propertyWithSeller, media: true, rooms: true, documents: true, verification: true },
+    orderBy: { updatedAt: "desc" },
+    take: 500,
+  });
+  return res.json({ success: true, properties: rows.map(publicProperty) });
+});
+
+router.get("/:id/documents/:documentId", requireAuth, requireRole("admin"), async (req, res) => {
+  const document = await prisma.propertyDocument.findFirst({
+    where: { id: req.params.documentId, propertyId: req.params.id },
+  });
+  if (!document) return res.status(404).json({ message: "Verification document not found." });
+  const filename = String(document.fileUrl || "").replace(/^private:/, "");
+  if (!filename || filename.includes("/") || filename.includes("\\")) {
+    return res.status(404).json({ message: "Verification document not found." });
+  }
+  return res.sendFile(path.join(privateUploadRoot, filename));
+});
+
 router.patch("/:id/verification", requireAuth, requireRole("admin"), async (req, res) => {
-  if (typeof req.body.isVerified !== "boolean") {
-    return res.status(400).json({ message: "isVerified must be true or false." });
+  const decision = String(req.body.decision || "").toLowerCase();
+  if (!["approve", "verify", "request-more-information", "needs_revision", "reject", "publish"].includes(decision)) {
+    return res.status(400).json({ message: "A valid verification decision is required." });
+  }
+  const reason = String(req.body.reason || "").trim();
+  if (["request-more-information", "needs_revision", "reject"].includes(decision) && !reason) {
+    return res.status(400).json({ message: "A reason is required for this decision." });
   }
   const existing = await prisma.property.findUnique({
     where: { id: req.params.id },
@@ -205,18 +379,49 @@ router.patch("/:id/verification", requireAuth, requireRole("admin"), async (req,
   });
   if (!existing) return res.status(404).json({ message: "Property not found." });
 
-  const property = await prisma.property.update({
-    where: { id: existing.id },
-    data: { isVerified: req.body.isVerified },
-    include: propertyWithSeller,
+  const updates = {
+    approve: { isVerified: true, verificationStatus: "VERIFIED" },
+    verify: { isVerified: true, verificationStatus: "VERIFIED" },
+    publish: { isVerified: true, verificationStatus: "PUBLISHED", status: "active" },
+    "request-more-information": { isVerified: false, verificationStatus: "NEEDS_REVISION" },
+    needs_revision: { isVerified: false, verificationStatus: "NEEDS_REVISION" },
+    reject: { isVerified: false, verificationStatus: "REJECTED" },
+  }[decision];
+  const [property] = await prisma.$transaction([
+    prisma.property.update({
+      where: { id: existing.id },
+      data: updates,
+    }),
+    prisma.propertyVerification.upsert({
+      where: { propertyId: existing.id },
+      create: {
+        propertyId: existing.id,
+        status: updates.verificationStatus,
+        reviewerId: req.user.id,
+        decision,
+        reason: reason || null,
+        decidedAt: new Date(),
+      },
+      update: {
+        status: updates.verificationStatus,
+        reviewerId: req.user.id,
+        decision,
+        reason: reason || null,
+        decidedAt: new Date(),
+      },
+    }),
+  ]);
+  const updated = await prisma.property.findUnique({
+    where: { id: property.id },
+    include: { ...propertyWithSeller, media: true, rooms: true, documents: true, verification: true },
   });
-  return res.json({ success: true, property: publicProperty(property) });
+  return res.json({ success: true, property: publicProperty(updated) });
 });
 
 router.get("/:id", optionalAuth, async (req, res) => {
   const row = await prisma.property.findUnique({
     where: { id: req.params.id },
-    include: propertyWithSeller,
+    include: { ...propertyWithSeller, media: true, rooms: true, documents: true, verification: true },
   });
   if (!row) return res.status(404).json({ message: "Property not found." });
 
@@ -229,7 +434,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
     const updated = await prisma.property.update({
       where: { id: row.id },
       data: { views: { increment: 1 } },
-      include: propertyWithSeller,
+      include: { ...propertyWithSeller, media: true, rooms: true, verification: true },
     });
     return res.json({ success: true, property: publicProperty(updated) });
   }

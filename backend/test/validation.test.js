@@ -11,6 +11,7 @@ import {
 import {
   authCodeMatches,
   generateAuthCode,
+  generateEmailVerificationToken,
   hashAuthCode,
   passwordPolicyError,
 } from "../utils/authSecurity.js";
@@ -96,6 +97,22 @@ test("generated authentication codes are six digits", () => {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     assert.match(generateAuthCode(), /^\d{6}$/);
   }
+});
+
+test("email verification tokens are high-entropy hex values usable as auth credentials", () => {
+  const token = generateEmailVerificationToken();
+  assert.match(token, /^[\da-f]{64}$/);
+
+  const secret = "test-only-secret-for-auth-code-unit-tests-123456";
+  const hash = hashAuthCode("user-id", "email_verification", token, secret);
+  assert.equal(
+    authCodeMatches(hash, "user-id", "email_verification", token, secret),
+    true,
+  );
+  assert.equal(
+    authCodeMatches(hash, "user-id", "email_verification", `${token}0`, secret),
+    false,
+  );
 });
 
 test("publicProperty translates PostgreSQL columns into frontend fields", () => {

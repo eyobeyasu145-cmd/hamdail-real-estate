@@ -26,7 +26,7 @@ Content-Type: application/json
   "password": "YourStrongPassword123!",
   "role": "buyer"
 }
-
+post {}
 
 
 ### Log in

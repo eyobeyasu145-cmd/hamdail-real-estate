@@ -1,0 +1,143 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  ChapaApiError,
+  initializeChapaPayment,
+  verifyChapaPayment,
+} from "../services/chapa.js";
+
+function mockChapaResponse(t, responseBody, checkRequest) {
+  const originalFetch = globalThis.fetch;
+  const originalSecret = process.env.CHAPA_SECRET_KEY;
+  process.env.CHAPA_SECRET_KEY = "test-chapa-secret";
+  globalThis.fetch = async (url, options) => {
+    checkRequest(url, options);
+    return {
+      ok: true,
+      json: async () => responseBody,
+    };
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalSecret === undefined) {
+      delete process.env.CHAPA_SECRET_KEY;
+    } else {
+      process.env.CHAPA_SECRET_KEY = originalSecret;
+    }
+  });
+}
+
+test("initializes Chapa checkout with the server-side secret", async (t) => {
+  mockChapaResponse(
+    t,
+    {
+      status: "success",
+      data: { checkout_url: "https://checkout.chapa.co/checkout/test" },
+    },
+    (url, options) => {
+      assert.equal(url, "https://api.chapa.co/v1/transaction/initialize");
+      assert.equal(options.method, "POST");
+      assert.equal(options.headers.Authorization, "Bearer test-chapa-secret");
+      assert.deepEqual(JSON.parse(options.body), {
+        amount: "500.00",
+        currency: "ETB",
+        tx_ref: "property-test-reference",
+      });
+    },
+  );
+
+  const checkoutUrl = await initializeChapaPayment({
+    amount: "500.00",
+    currency: "ETB",
+    tx_ref: "property-test-reference",
+  });
+  assert.equal(checkoutUrl, "https://checkout.chapa.co/checkout/test");
+});
+
+test("rejects checkout links outside Chapa's HTTPS domain", async (t) => {
+  mockChapaResponse(
+    t,
+    { status: "success", data: { checkout_url: "https://attacker.example/pay" } },
+    () => {},
+  );
+
+  await assert.rejects(
+    initializeChapaPayment({ amount: "500.00", currency: "ETB" }),
+    (error) =>
+      error instanceof ChapaApiError &&
+      error.message === "Chapa returned an invalid checkout link.",
+  );
+});
+
+test("verifies the transaction using the server-side secret", async (t) => {
+  mockChapaResponse(
+    t,
+    {
+      status: "success",
+      data: {
+        tx_ref: "property-test-reference",
+        status: "success",
+        amount: "500.00",
+        currency: "ETB",
+      },
+    },
+    (url, options) => {
+      assert.equal(
+        url,
+        "https://api.chapa.co/v1/transaction/verify/property-test-reference",
+      );
+      assert.equal(options.headers.Authorization, "Bearer test-chapa-secret");
+      assert.equal(options.method, undefined);
+    },
+  );
+
+  const verified = await verifyChapaPayment("property-test-reference");
+  assert.equal(verified.status, "success");
+  assert.equal(verified.tx_ref, "property-test-reference");
+});
+
+test("returns an actionable error for a rejected Chapa API key", async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalSecret = process.env.CHAPA_SECRET_KEY;
+  process.env.CHAPA_SECRET_KEY = "invalid-chapa-secret";
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({
+      message: "Invalid API Key",
+      status: "failed",
+      data: null,
+    }),
+  });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalSecret === undefined) {
+      delete process.env.CHAPA_SECRET_KEY;
+    } else {
+      process.env.CHAPA_SECRET_KEY = originalSecret;
+    }
+  });
+
+  await assert.rejects(
+    initializeChapaPayment({ amount: "500.00", currency: "ETB" }),
+    (error) =>
+      error instanceof ChapaApiError &&
+      error.status === 502 &&
+      error.message.includes("Replace CHAPA_SECRET_KEY"),
+  );
+});
+
+test("returns a service-unavailable error when the secret is not configured", async (t) => {
+  const originalSecret = process.env.CHAPA_SECRET_KEY;
+  delete process.env.CHAPA_SECRET_KEY;
+  t.after(() => {
+    if (originalSecret !== undefined) {
+      process.env.CHAPA_SECRET_KEY = originalSecret;
+    }
+  });
+
+  await assert.rejects(
+    verifyChapaPayment("property-test-reference"),
+    (error) => error instanceof ChapaApiError && error.status === 503,
+  );
+});

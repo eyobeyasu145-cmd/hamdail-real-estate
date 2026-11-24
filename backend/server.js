@@ -4,8 +4,15 @@ import { normalizePhoneNumber, normalizeUsername } from "./middleware/validation
 
 dotenv.config();
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is required. Configure it in backend/.env.");
+if (!process.env.DATABASE_URL?.trim() && !process.env.DIRECT_URL?.trim()) {
+  throw new Error(
+    "DATABASE_URL or DIRECT_URL is required. Configure a Neon connection URL in backend/.env.",
+  );
+}
+if (!process.env.DATABASE_URL?.trim() && process.env.DIRECT_URL?.trim()) {
+  console.warn(
+    "DATABASE_URL is not set; using DIRECT_URL for runtime. A pooled DATABASE_URL is recommended.",
+  );
 }
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error("JWT_SECRET must be configured with at least 32 characters.");
@@ -18,6 +25,7 @@ const [
   authMiddleware,
   authRoutes,
   propertyRoutes,
+  paymentRoutes,
   userRoutes,
   adminRoutes,
   contactRoutes,
@@ -29,6 +37,7 @@ const [
   import("./middleware/auth.js"),
   import("./routes/auth.routes.js"),
   import("./routes/property.routes.js"),
+  import("./routes/payment.routes.js"),
   import("./routes/user.routes.js"),
   import("./routes/admin.routes.js"),
   import("./routes/contact.routes.js"),
@@ -59,6 +68,7 @@ app.use("/uploads", express.static(uploads.uploadRoot, { maxAge: "1d" }));
 app.use("/api", authMiddleware.optionalAuth);
 app.use("/api/auth", authRoutes.default);
 app.use("/api/properties", propertyRoutes.default);
+app.use("/api/payments", paymentRoutes.default);
 app.use("/api/users", userRoutes.default);
 app.use(
   "/api/admin",

@@ -5,8 +5,15 @@ import { PrismaPg } from "@prisma/adapter-pg";
 net.setDefaultAutoSelectFamily(false);
 
 const globalForPrisma = globalThis;
+const connectionString =
+  process.env.DATABASE_URL?.trim() || process.env.DIRECT_URL?.trim();
+
+if (!connectionString) {
+  throw new Error("DATABASE_URL or DIRECT_URL is required to connect to PostgreSQL.");
+}
+
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
+  connectionString,
 });
 
 export const prisma =

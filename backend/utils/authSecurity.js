@@ -1,4 +1,4 @@
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 export const AUTH_CODE_TTL_MS = 10 * 60 * 1000;
 export const AUTH_CODE_RESEND_MS = 60 * 1000;
@@ -20,6 +20,10 @@ export function passwordPolicyError(password) {
 
 export function generateAuthCode() {
   return String(randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+export function generateEmailVerificationToken() {
+  return randomBytes(32).toString("hex");
 }
 
 export function hashAuthCode(userId, purpose, code, secret = process.env.JWT_SECRET) {

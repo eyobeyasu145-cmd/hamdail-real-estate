@@ -40,11 +40,58 @@ enum ContactStatus {
   @@map("contact_status")
 }
 
+enum PaymentStatus {
+  pending
+  succeeded
+  failed
+
+  @@map("payment_status")
+}
+
 enum AuthCodePurpose {
   email_verification
   password_reset
 
   @@map("auth_code_purpose")
+}
+
+enum VerificationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  NEEDS_REVISION
+  VERIFIED
+  REJECTED
+  PUBLISHED
+
+  @@map("verification_status")
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  FLOOR_PLAN
+
+  @@map("property_media_type")
+}
+
+enum MediaCategory {
+  MAIN
+  EXTERIOR
+  INTERIOR
+  FLOOR_PLAN
+  ADDITIONAL
+
+  @@map("property_media_category")
+}
+
+enum PropertyDocumentType {
+  IDENTITY
+  OWNERSHIP
+  AUTHORIZATION
+  COMPANY
+
+  @@map("property_document_type")
 }
 
 model User {
@@ -64,6 +111,11 @@ model User {
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz
   properties    Property[]
   authCodes     AuthCode[]
+  payments      Payment[]
+  reviewedVerifications PropertyVerification[] @relation("VerificationReviewer")
+  propertyDocuments PropertyDocument[]
+  propertyRooms PropertyRoom[]
+  propertyMedia PropertyMedia[]
 
   @@map("users")
 }
@@ -102,9 +154,36 @@ model Property {
   status          PropertyStatus @default(sale)
   images          String[]       @default([])
   isVerified      Boolean        @default(false) @map("is_verified")
+  verificationStatus VerificationStatus @default(DRAFT) @map("verification_status")
+  subcity         String?
+  locality        String?
+  streetAddress   String?        @map("street_address")
+  fullAddress     String?        @map("full_address")
+  latitude        Decimal?       @db.Decimal(10, 7)
+  longitude       Decimal?       @db.Decimal(10, 7)
+  bedrooms        Int?
+  floors          Int?
+  buildingStructure String?      @map("building_structure")
+  yearBuilt       Int?           @map("year_built")
+  parking         Boolean        @default(false)
+  garden          Boolean        @default(false)
+  compound        Boolean        @default(false)
+  balcony         Boolean        @default(false)
+  kitchen         Boolean        @default(false)
+  livingRoom      Boolean        @default(false) @map("living_room")
+  waterAvailable  Boolean        @default(false) @map("water_available")
+  electricityAvailable Boolean   @default(false) @map("electricity_available")
+  monthlyRent     Decimal?       @map("monthly_rent") @db.Decimal(15, 2)
+  ownershipInfo   Json?          @map("ownership_info")
+  declarationsAccepted Boolean   @default(false) @map("declarations_accepted")
   views           Int            @default(0)
   sellerId        String         @map("seller_id") @db.Uuid
   seller          User           @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  payments        Payment[]
+  media           PropertyMedia[]
+  rooms           PropertyRoom[]
+  documents       PropertyDocument[]
+  verification    PropertyVerification?
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -112,6 +191,95 @@ model Property {
   @@index([status, createdAt(sort: Desc)])
   @@index([city])
   @@map("properties")
+}
+
+model PropertyMedia {
+  id         String          @id @default(uuid()) @db.Uuid
+  propertyId String          @map("property_id") @db.Uuid
+  property   Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  uploadedById String        @map("uploaded_by_id") @db.Uuid
+  uploadedBy User            @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  mediaType  MediaType       @map("media_type")
+  category   MediaCategory
+  floor      String?
+  room       String?
+  fileUrl    String          @map("file_url")
+  fileName   String          @map("file_name")
+  displayOrder Int           @default(0) @map("display_order")
+  isPrimary  Boolean         @default(false) @map("is_primary")
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([propertyId, category, displayOrder])
+  @@map("property_media")
+}
+
+model PropertyRoom {
+  id         String   @id @default(uuid()) @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdById String  @map("created_by_id") @db.Uuid
+  createdBy  User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  floor      String
+  roomType   String   @map("room_type")
+  roomName   String   @map("room_name")
+  displayOrder Int    @default(0) @map("display_order")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([propertyId, floor])
+  @@map("property_rooms")
+}
+
+model PropertyDocument {
+  id         String               @id @default(uuid()) @db.Uuid
+  propertyId String               @map("property_id") @db.Uuid
+  property   Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  uploadedById String             @map("uploaded_by_id") @db.Uuid
+  uploadedBy User                 @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  documentType PropertyDocumentType @map("document_type")
+  fileUrl    String               @map("file_url")
+  fileName   String               @map("file_name")
+  referenceNumber String?         @map("reference_number")
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([propertyId, documentType])
+  @@map("property_documents")
+}
+
+model PropertyVerification {
+  id         String             @id @default(uuid()) @db.Uuid
+  propertyId String             @unique @map("property_id") @db.Uuid
+  property   Property           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  status     VerificationStatus @default(SUBMITTED)
+  reviewerId String?            @map("reviewer_id") @db.Uuid
+  reviewer   User?              @relation("VerificationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  decision   String?
+  reason     String?
+  submittedAt DateTime          @default(now()) @map("submitted_at") @db.Timestamptz
+  decidedAt  DateTime?          @map("decided_at") @db.Timestamptz
+  updatedAt  DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, submittedAt(sort: Desc)])
+  @@map("property_verifications")
+}
+
+model Payment {
+  id         String        @id @default(uuid()) @db.Uuid
+  txRef      String        @unique @map("tx_ref")
+  userId     String        @map("user_id") @db.Uuid
+  propertyId String        @map("property_id") @db.Uuid
+  subtotal   Decimal       @db.Decimal(15, 2)
+  vatAmount  Decimal       @map("vat_amount") @db.Decimal(15, 2)
+  amount     Decimal       @db.Decimal(15, 2)
+  currency   String        @default("ETB") @db.VarChar(3)
+  status     PaymentStatus @default(pending)
+  user       User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  property   Property      @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([propertyId, status])
+  @@map("payments")
 }
 
 model ContactMessage {
