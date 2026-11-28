@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { API_URL } from "../../api";
+import "./AddProperty.css";
 
 const steps = ["Basic Information", "Location", "Features", "Photos & Media", "Ownership", "Review"];
 
@@ -143,12 +144,19 @@ export default function AddProperty() {
   );
 
   return (
-    <div className="container py-4" style={{ maxWidth: 1000 }}>
-      <h1 className="h3 fw-bold">Add Property</h1>
-      <div className="progress mb-4" style={{ height: 8 }}>
+    <div className="container add-property-page">
+      <header className="add-property-heading">
+        <p className="eyebrow">Share a home with the community</p>
+        <h1>Add a property</h1>
+        <p>
+          Create a clear, compelling listing. Your progress is saved as a draft
+          whenever you are ready.
+        </p>
+      </header>
+      <div className="progress mb-4" role="progressbar" aria-label="Listing completion" aria-valuenow={Math.round(((step + 1) / steps.length) * 100)} aria-valuemin={0} aria-valuemax={100}>
         <div className="progress-bar bg-success" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
       </div>
-      <div className="d-flex flex-wrap gap-2 mb-4">
+      <div className="d-flex flex-wrap property-step-list">
         {steps.map((label, index) => (
           <button type="button" key={label} className={`btn btn-sm ${index === step ? "btn-success" : "btn-outline-secondary"}`} onClick={() => index < step && setStep(index)}>{index + 1}. {label}</button>
         ))}

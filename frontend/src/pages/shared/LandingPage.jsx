@@ -47,6 +47,7 @@ const features = [
 function LandingPage() {
   const navigate = useNavigate();
   const [location, setLocation] = useState("");
+  const [listingStatus, setListingStatus] = useState("sale");
   const [properties, setProperties] = useState([]);
   const [error, setError] = useState("");
 
@@ -72,7 +73,10 @@ function LandingPage() {
   const search = (e) => {
     e.preventDefault();
     navigate(
-      `/properties${location.trim() ? `?location=${encodeURIComponent(location.trim())}` : ""}`,
+      `/properties?${new URLSearchParams({
+        status: listingStatus,
+        ...(location.trim() ? { location: location.trim() } : {}),
+      }).toString()}`,
     );
   };
 
@@ -81,15 +85,32 @@ function LandingPage() {
       {/* Hero */}
       <section className="hero text-white text-center">
         <div className="container py-5">
-          <h1 className="display-4 fw-bold mb-4">Find Your Home in Dire Dawa</h1>
-          <p className="lead mb-5">
+          <p className="hero-eyebrow motion">A better way to find your place</p>
+          <h1 className="display-4 fw-bold mb-4 motion delay-1">Find Your Home in Dire Dawa</h1>
+          <p className="lead mb-5 motion delay-2">
             Browse homes for sale and rent across Dire Dawa, all in one place.
           </p>
 
           <form
-            className="search-box d-flex gap-2 p-2 mx-auto"
+            className="search-box d-flex gap-2 p-2 mx-auto motion delay-3"
             onSubmit={search}
           >
+            <div className="search-mode" role="group" aria-label="Listing type">
+              {[
+                ["sale", "Buy"],
+                ["rent", "Rent"],
+              ].map(([status, label]) => (
+                <button
+                  type="button"
+                  key={status}
+                  className={`btn${listingStatus === status ? " active" : ""}`}
+                  aria-pressed={listingStatus === status}
+                  onClick={() => setListingStatus(status)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <input
               className="form-control border-0"
               placeholder="Search by neighborhood in Dire Dawa"
@@ -99,7 +120,7 @@ function LandingPage() {
             <button className="btn btn-brand px-4">Search</button>
           </form>
 
-          <div className="row justify-content-center g-4 mt-4">
+          <div className="row justify-content-center g-4 mt-4 motion delay-4">
             {[
               [properties.length, "Properties Listed"],
               [areaCount, "Neighborhoods"],

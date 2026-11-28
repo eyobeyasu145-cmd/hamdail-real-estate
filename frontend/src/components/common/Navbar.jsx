@@ -15,16 +15,7 @@ export default function Navbar() {
           : "/properties";
 
   return (
-    <nav
-      className=" navbar navbar-expand-lg navbar-light shadow-sm sticky-top "
-      style={{
-        backgroundImage:
-          "linear-gradient(rgba(6, 78, 59, 0.50), rgba(6, 78, 59, 0.40)), url('/real-estate/nav-barss.png')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backdropFilter: "blur(10px)",
-      }}
-    >
+    <nav className="navbar navbar-expand-lg navbar-dark shadow-sm sticky-top site-navbar">
       <div className="container-fluid px-3">
         <Link
           className="navbar-brand d-flex align-items-center me-auto gap-2"
@@ -33,12 +24,7 @@ export default function Navbar() {
           <img
             src="/real-estate/hamdail-icon.png"
             alt="Hamdail Real Estate logo"
-            style={{
-              width: "30px",
-              height: "30px",
-              objectFit: "cover",
-              borderRadius: "32px",
-            }}
+            className="site-navbar-logo"
           />
 
           <span className="fw-bold fs-5">Hamdail Real Estate</span>
@@ -111,7 +97,6 @@ export default function Navbar() {
                 <Link
                   className="nav-link d-flex align-items-center gap-2"
                   to="/login"
-                  style={{ color: "#0d9488" }}
                 >
                   <HiUserCircle className="fs-4" />
                   Login

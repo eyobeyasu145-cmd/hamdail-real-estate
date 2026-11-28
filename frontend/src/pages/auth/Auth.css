@@ -1,47 +1,142 @@
-/* Shared styles for Login, Register, and Reset Password */
 .auth-page {
-  background: #064e3b;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.25rem, 4vw, 3rem) !important;
+  background:
+    linear-gradient(125deg, rgb(8 35 29 / 91%), rgb(18 61 50 / 79%)),
+    url('/hero-image.png') center / cover fixed,
+    #123d32;
+}
+
+.auth-page::before,
+.auth-page::after {
+  position: absolute;
+  z-index: -1;
+  width: 31rem;
+  height: 31rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.auth-page::before {
+  top: -19rem;
+  right: -9rem;
+  box-shadow: 0 0 0 3rem rgb(255 255 255 / 3%), 0 0 0 7rem rgb(255 255 255 / 2%);
+}
+
+.auth-page::after {
+  bottom: -22rem;
+  left: -13rem;
+  width: 37rem;
+  height: 37rem;
 }
 
 .auth-card {
   width: 100%;
-  max-width: 430px;
-  border: 0;
-  border-radius: 12px;
+  max-width: 470px;
+  padding: clamp(1.5rem, 4vw, 2.4rem) !important;
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: 1.4rem;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 28px 90px rgb(3 23 19 / 32%) !important;
+  animation: rise-in 550ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .auth-brand {
-  color: #d8c49a;
-  font-family: Georgia, serif;
-  font-size: 1.5rem;
-  font-weight: bold;
+  display: block;
+  color: var(--forest);
+  font-family: 'Manrope', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
 }
 
 .auth-brand:hover {
-  color: #043b2e;
+  color: var(--forest-dark);
+}
+
+.auth-card h1 {
+  margin-bottom: 0.9rem;
+  color: var(--ink);
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.auth-card .btn-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0.25rem;
+  border-radius: 0.9rem;
+  background: #f0f3f0;
+}
+
+.auth-card .btn-group .btn {
+  border: 0;
+  border-radius: 0.7rem !important;
+  color: #64716b;
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-card .btn-group .btn-success {
+  color: var(--forest);
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(22 43 34 / 9%);
+}
+
+.auth-card form .form-control,
+.auth-card form .input-group .form-control,
+.auth-card > div > .form-control {
+  min-height: 48px;
+  border-color: #e2e8e3;
+  background: #fbfcfb;
+}
+
+.auth-card .input-group .btn {
+  border-color: #e2e8e3;
+  border-radius: 0 0.75rem 0.75rem 0;
+  background: #fbfcfb;
+}
+
+.auth-card .input-group .form-control {
+  border-radius: 0.75rem 0 0 0.75rem;
+}
+
+.auth-card form > .btn-success {
+  min-height: 49px;
+  margin-top: 0.25rem;
+  font-weight: 700;
+}
+
+.auth-card .form-text {
+  color: var(--muted);
+  line-height: 1.55;
 }
 
 .auth-divider {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin: 1rem 0;
-  color: #6c757d;
-  font-size: 0.875rem;
+  margin: 1.2rem 0;
+  color: #89948e;
+  font-size: 0.82rem;
 }
 
 .auth-divider::before,
 .auth-divider::after {
   flex: 1;
   height: 1px;
-  background: #dee2e6;
-  content: "";
+  background: #e6eae6;
+  content: '';
 }
 
 .google-sign-in-button {
   display: flex;
+  min-height: 42px;
   justify-content: center;
-  min-height: 40px;
 }
 
 .google-sign-in-fallback {
@@ -51,17 +146,25 @@
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  border: 1px solid #ced4da;
-  border-radius: 0.5rem;
+  border: 1px solid #e0e6e1;
+  border-radius: 0.75rem;
+  color: #27342e;
   background: #fff;
-  color: #212529;
   font-weight: 600;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .google-sign-in-fallback:hover {
-  background: #f8f9fa;
+  border-color: #cbd6cd;
+  background: #f8faf8;
 }
 
 .google-sign-in-fallback svg {
   font-size: 1.25rem;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 1.35rem !important;
+  }
 }

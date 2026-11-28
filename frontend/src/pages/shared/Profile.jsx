@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { HiOutlineCamera } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
 import { API_URL } from "../../api";
+import "./Profile.css";
 
 const MAX_PROFILE_IMAGE_SIZE = 5 * 1024 * 1024;
 const PROFILE_IMAGE_TYPES = new Set([
@@ -141,147 +143,192 @@ function Profile() {
   };
 
   const profileImage = imagePreview || user?.profilePic || "";
+  const initials = (user?.name || "U")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 
   return (
-    <div className="container py-5">
-      <div className="row justify-content-center">
-        <div className="col-md-8 col-lg-6">
-          <div className="card shadow-sm">
-            <div className="card-header bg-white py-3">
-              <h4 className="mb-0">My Profile</h4>
-            </div>
-
-            <div className="card-body p-4">
-              {error && <div className="alert alert-danger">{error}</div>}
-
-              <div className="text-center mb-4">
-                {profileImage && !removeProfilePic ? (
-                  <img
-                    src={profileImage}
-                    alt="Profile"
-                    className="rounded-circle mb-3"
-                    width="120"
-                    height="120"
-                  />
-                ) : (
-                  <div
-                    className="rounded-circle bg-light border d-flex align-items-center justify-content-center mx-auto mb-3"
-                    style={{ width: 120, height: 120 }}
-                  >
-                    <span className="fs-1 text-secondary">
-                      {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                    </span>
-                  </div>
-                )}
-
-                {isEditing && (
-                  <>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      className="form-control"
-                      onChange={handleImageChange}
-                    />
-                    <div className="form-text text-start">
-                      JPEG, PNG, WebP, or GIF. Maximum size: 5 MB.
-                    </div>
-
-                    {(profileImage || imageFile) && (
-                      <button
-                        type="button"
-                        className="btn btn-link text-danger"
-                        onClick={handleRemoveImage}
-                      >
-                        Remove profile picture
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {!isEditing ? (
-                <>
-                  <p>
-                    <strong>Name:</strong> {user?.name || "Not provided"}
-                  </p>
-                  <p>
-                    <strong>Email:</strong> {user?.email || "Not provided"}
-                  </p>
-                  <p>
-                    <strong>Phone:</strong> {user?.phone || "Not provided"}
-                  </p>
-                  <p>
-                    <strong>Address:</strong> {user?.address || "Not provided"}
-                  </p>
-
-                  <button
-                    className="btn btn-primary w-100"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    Edit Profile
-                  </button>
-                </>
+    <main className="profile-page">
+      <section className="profile-card" aria-labelledby="profile-title">
+        <div className="profile-cover" />
+        <header className="profile-heading">
+          <div className="profile-avatar-container">
+            <div className="profile-avatar">
+              {profileImage && !removeProfilePic ? (
+                <img src={profileImage} alt={`${user?.name || "Your"} profile`} />
               ) : (
-                <form onSubmit={handleSubmit}>
-                  <div className="mb-3">
-                    <label className="form-label">Full Name</label>
-                    <input
-                      type="text"
-                      name="name"
-                      className="form-control"
-                      value={formData.name}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label">Phone</label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      className="form-control"
-                      value={formData.phone}
-                      onChange={handleChange}
-                    />
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label">Address</label>
-                    <input
-                      type="text"
-                      name="address"
-                      className="form-control"
-                      value={formData.address}
-                      onChange={handleChange}
-                    />
-                  </div>
-
-                  <div className="d-flex gap-2">
-                    <button
-                      type="submit"
-                      className="btn btn-success flex-grow-1"
-                      disabled={loading}
-                    >
-                      {loading ? "Saving..." : "Save Changes"}
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={handleCancel}
-                      disabled={loading}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
+                <span aria-hidden="true">{initials}</span>
               )}
             </div>
+            {isEditing && (
+              <label
+                className="profile-avatar-edit"
+                htmlFor="profile-photo-upload"
+                aria-label="Choose profile photo"
+                title="Choose profile photo"
+              >
+                <HiOutlineCamera size={18} />
+              </label>
+            )}
           </div>
+          <div className="profile-heading-copy">
+            <h1 id="profile-title">{isEditing ? "Edit profile" : "My profile"}</h1>
+            <p>
+              {isEditing
+                ? "Update your details and photo."
+                : "Manage your personal details and profile photo."}
+            </p>
+          </div>
+        </header>
+
+        {isEditing && (
+          <input
+            id="profile-photo-upload"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="visually-hidden"
+            onChange={handleImageChange}
+          />
+        )}
+
+        <div className="profile-content">
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
+
+          {isEditing ? (
+            <form onSubmit={handleSubmit}>
+              <div className="profile-fields">
+                <div className="profile-field">
+                  <label className="form-label" htmlFor="profile-name">Full name</label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    name="name"
+                    className="form-control"
+                    value={formData.name}
+                    onChange={handleChange}
+                    autoComplete="name"
+                    maxLength={120}
+                    required
+                  />
+                </div>
+
+                <div className="profile-field">
+                  <label className="form-label" htmlFor="profile-email">Email</label>
+                  <input
+                    id="profile-email"
+                    type="email"
+                    className="form-control"
+                    value={user?.email || ""}
+                    readOnly
+                    aria-describedby="profile-email-note"
+                  />
+                  <div id="profile-email-note" className="form-text">
+                    Email address cannot be changed here.
+                  </div>
+                </div>
+
+                <div className="profile-field">
+                  <label className="form-label" htmlFor="profile-phone">Phone</label>
+                  <input
+                    id="profile-phone"
+                    type="tel"
+                    name="phone"
+                    className="form-control"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    autoComplete="tel"
+                  />
+                </div>
+
+                <div className="profile-field">
+                  <label className="form-label" htmlFor="profile-address">Address</label>
+                  <input
+                    id="profile-address"
+                    type="text"
+                    name="address"
+                    className="form-control"
+                    value={formData.address}
+                    onChange={handleChange}
+                    autoComplete="street-address"
+                  />
+                </div>
+              </div>
+
+              <p className="profile-image-note">
+                JPEG, PNG, WebP, or GIF. Maximum size: 5 MB.
+              </p>
+              {profileImage && !removeProfilePic && (
+                <button
+                  type="button"
+                  className="profile-remove-photo"
+                  onClick={handleRemoveImage}
+                >
+                  Remove profile photo
+                </button>
+              )}
+
+              <div className="profile-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={handleCancel}
+                  disabled={loading}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-success"
+                  disabled={loading}
+                >
+                  {loading ? "Saving..." : "Save changes"}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <dl className="profile-details">
+                <div className="profile-detail">
+                  <dt>Full name</dt>
+                  <dd>{user?.name || "Not provided"}</dd>
+                </div>
+                <div className="profile-detail">
+                  <dt>Email</dt>
+                  <dd>{user?.email || "Not provided"}</dd>
+                </div>
+                <div className="profile-detail">
+                  <dt>Phone</dt>
+                  <dd>{user?.phone || "Not provided"}</dd>
+                </div>
+                <div className="profile-detail">
+                  <dt>Address</dt>
+                  <dd>{user?.address || "Not provided"}</dd>
+                </div>
+              </dl>
+              <div className="profile-footer">
+                <button
+                  type="button"
+                  className="btn btn-success"
+                  onClick={() => {
+                    setError("");
+                    setIsEditing(true);
+                  }}
+                >
+                  Edit profile
+                </button>
+              </div>
+            </>
+          )}
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
 

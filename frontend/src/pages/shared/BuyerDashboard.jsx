@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   HiOutlineArrowRight,
@@ -6,6 +7,8 @@ import {
   HiOutlineMagnifyingGlass,
 } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
+import { API_URL } from "../../api";
+import PropertyCard from "../../components/common/PropertyCard";
 
 const discoveryLinks = [
   {
@@ -33,9 +36,31 @@ const discoveryLinks = [
 
 export default function BuyerDashboard() {
   const { user } = useAuth();
+  const [properties, setProperties] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    const loadFeatured = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/properties`);
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to load available homes.");
+        }
+        setProperties((result.properties || []).slice(0, 3));
+      } catch (error) {
+        setLoadError(error.message || "Unable to load available homes.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadFeatured();
+  }, []);
 
   return (
-    <div className="container-fluid min-vh-100 bg-light py-4 py-lg-5">
+    <div className="container-fluid min-vh-100 bg-light py-4 py-lg-5 page-enter">
       <div className="container">
         <section className="rounded-4 bg-success text-white p-4 p-lg-5 mb-4 shadow-sm">
           <p className="text-uppercase small fw-semibold mb-2 opacity-75">
@@ -94,6 +119,45 @@ export default function BuyerDashboard() {
             );
           })}
         </div>
+
+        <section className="buyer-featured mt-5">
+          <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+            <div>
+              <p className="buyer-section-eyebrow mb-2">Handpicked for you</p>
+              <h2 className="h4 fw-bold mb-1">Explore available homes</h2>
+              <p className="text-secondary mb-0">
+                Start with a few of the latest places listed in Dire Dawa.
+              </p>
+            </div>
+            <Link to="/properties" className="btn btn-outline-success">
+              See all properties
+              <HiOutlineArrowRight className="ms-2" />
+            </Link>
+          </div>
+
+          {loadError && <div className="alert alert-warning">{loadError}</div>}
+          {loading && (
+            <div className="buyer-empty-state" role="status">
+              <span className="spinner-border spinner-border-sm text-success" aria-hidden="true" />
+              <span>Finding a few homes for you...</span>
+            </div>
+          )}
+          {!loading && !loadError && properties.length > 0 && (
+            <div className="row g-4">
+              {properties.map((property) => (
+                <div className="col-12 col-md-6 col-xl-4" key={property._id || property.id}>
+                  <PropertyCard property={property} />
+                </div>
+              ))}
+            </div>
+          )}
+          {!loading && !loadError && properties.length === 0 && (
+            <div className="buyer-empty-state">
+              <HiOutlineBuildingOffice2 size={26} />
+              <span>New property listings will appear here as they become available.</span>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
