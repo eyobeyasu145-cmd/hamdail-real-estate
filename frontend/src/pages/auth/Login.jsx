@@ -24,6 +24,28 @@ function loadGoogleIdentityServices() {
   return googleIdentityScriptPromise;
 }
 
+function PasswordRequirements({ password, id }) {
+  const passwordBytes = new TextEncoder().encode(password).length;
+  const requirements = [
+    { label: "At least 8 characters", met: password.length >= 8 },
+    { label: "A lowercase letter", met: /[a-z]/.test(password) },
+    { label: "An uppercase letter", met: /[A-Z]/.test(password) },
+    { label: "A number", met: /[0-9]/.test(password) },
+    { label: "A special character", met: /[^A-Za-z0-9]/.test(password) },
+    { label: "No more than 72 UTF-8 bytes", met: password.length > 0 && passwordBytes <= 72 },
+  ];
+
+  return (
+    <ul id={id} className="list-unstyled small mb-3" aria-label="Password requirements" aria-live="polite">
+      {requirements.map(({ label, met }) => (
+        <li key={label} className={met ? "text-success" : password ? "text-danger" : "text-muted"}>
+          <span aria-hidden="true">{met ? "✓" : "○"}</span> {label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Auth() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -418,6 +440,7 @@ export default function Auth() {
                 className="form-control"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-describedby="registration-password-requirements"
                 minLength={8}
                 maxLength={72}
                 required
@@ -431,7 +454,7 @@ export default function Auth() {
                 {showPassword ? <HiEyeOff /> : <HiEye />}
               </button>
             </div>
-            <p className="form-text">At least 8 characters with uppercase and lowercase letters, a number, and a symbol. Maximum 72 UTF-8 bytes.</p>
+            <PasswordRequirements password={password} id="registration-password-requirements" />
 
             <label className="form-label">Confirm password</label>
             <div className="input-group mb-3">
@@ -532,11 +555,12 @@ export default function Auth() {
                   className="form-control mb-3"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby="reset-password-requirements"
                   minLength={8}
                   maxLength={72}
                   required
                 />
-                <p className="form-text">At least 8 characters with uppercase and lowercase letters, a number, and a symbol. Maximum 72 UTF-8 bytes.</p>
+                <PasswordRequirements password={password} id="reset-password-requirements" />
                 <label className="form-label">Confirm new password</label>
                 <input
                   type={showConfirmPassword ? "text" : "password"}
