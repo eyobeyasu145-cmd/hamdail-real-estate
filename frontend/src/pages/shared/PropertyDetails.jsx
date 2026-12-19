@@ -10,10 +10,12 @@ const formatPrice = (price) =>
 const PropertyDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [applicationMessage, setApplicationMessage] = useState("");
+  const [applicationError, setApplicationError] = useState("");
 
   useEffect(() => {
     const loadProperty = async () => {
@@ -59,6 +61,7 @@ const PropertyDetails = () => {
   }
 
   const area = Number(property.areaSize || 0);
+  const listingIntent = property.listingIntent || property.status;
   const pricePerSquareMeter =
     area > 0 ? Math.round(Number(property.price || 0) / area) : null;
   const contactLabel =
@@ -78,6 +81,28 @@ const PropertyDetails = () => {
         `Hello ${property.seller.name || contactLabel},\n\nI would like to schedule a viewing for ${property.title}.\n\nProperty: ${propertyUrl}\nPreferred date:\nPreferred time:\nMy name:\nMy phone number:\n\n`,
       )}`
     : null;
+
+  async function applyForRental() {
+      setApplicationError("");
+      setApplicationMessage("");
+      try {
+        const response = await fetch(`${API_URL}/api/tenants/applications`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ propertyId: property.id || property._id }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to submit your rental application.");
+        }
+        setApplicationMessage("Rental application submitted. You can track its status from your tenant dashboard.");
+      } catch (applicationSubmitError) {
+        setApplicationError(applicationSubmitError.message || "Unable to submit your rental application.");
+      }
+  }
 
   return (
     <div className="bg-light min-vh-100">
@@ -148,7 +173,7 @@ const PropertyDetails = () => {
               <div className="card-body p-4">
                 <div className="d-flex flex-wrap gap-2 mb-3">
                   <span className="badge text-bg-success">
-                    For {property.status || "sale"}
+                    For {listingIntent || "sale"}
                   </span>
                   {property.propertyType && (
                     <span className="badge text-bg-secondary text-capitalize">
@@ -213,37 +238,56 @@ const PropertyDetails = () => {
             <div className="card border-0 shadow-sm">
               <div className="card-body p-4">
                 <div className="text-secondary small mb-2">
-                  {property.status === "rent" ? "Monthly Rent" : "Price"}
+                  {listingIntent === "rent" ? "Monthly Rent" : "Price"}
                 </div>
                 <div className="h3 fw-bold text-success">
                   {formatPrice(property.price)}
                 </div>
 
-                {["sale", "rent"].includes(property.status) && (
+                {["sale", "rent"].includes(listingIntent) &&
+                  ["sale", "rent", "active"].includes(property.status) && (
                   <>
                     <p className="text-secondary small">
-                      Secure {property.status === "rent" ? "monthly rent" : "payment"} with Chapa. 15% VAT applies.
+                      {listingIntent === "rent"
+                        ? "Apply for this rental. The admin will review your application."
+                        : "Send a demo purchase request to the admin for approval. No money is charged."}
                     </p>
+                    {applicationMessage && (
+                      <div className="alert alert-success py-2" role="status">{applicationMessage}</div>
+                    )}
+                    {applicationError && (
+                      <div className="alert alert-warning py-2" role="alert">{applicationError}</div>
+                    )}
                     {user?.role === "buyer" ? (
-                      <button
-                        type="button"
-                        className="btn btn-success w-100"
-                        onClick={() =>
-                          navigate(`/payment/checkout/${encodeURIComponent(id)}`)
-                        }
-                      >
-                        Continue to payment
-                      </button>
+                      listingIntent === "rent" ? (
+                        <button
+                          type="button"
+                          className="btn btn-success w-100"
+                          onClick={applyForRental}
+                        >
+                          Apply for rental
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-success w-100"
+                          onClick={() =>
+                            navigate(`/payment/checkout/${encodeURIComponent(id)}`)
+                          }
+                        >
+                          Request approval
+                        </button>
+                      )
                     ) : user ? (
                       <p className="text-secondary small mb-0">
-                        Only buyer accounts can pay for this listing.
+                        Only buyer accounts can request this listing.
                       </p>
                     ) : (
                       <Link
                         to="/login"
                         className="btn btn-success w-100"
                       >
-                        Sign in to pay with Chapa
+                        Sign in to request approval
                       </Link>
                     )}
                   </>
@@ -252,7 +296,7 @@ const PropertyDetails = () => {
                 {pricePerSquareMeter !== null && (
                   <p className="text-secondary small mb-0">
                     ETB {pricePerSquareMeter.toLocaleString("en-ET")} / m²
-                    {property.status === "rent" ? " / month" : ""}
+                    {listingIntent === "rent" ? " / month" : ""}
                   </p>
                 )}
 

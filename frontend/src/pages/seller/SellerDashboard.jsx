@@ -492,6 +492,9 @@ export default function SellerDashboard({ isAdmin = false }) {
                       const image = Array.isArray(property.images)
                         ? property.images[0]
                         : property.images;
+                      const isClosedListing = ["sold", "rented"].includes(
+                        String(property.status || "").toLowerCase(),
+                      );
 
                       return (
                         <tr key={id || property.title}>
@@ -566,23 +569,32 @@ export default function SellerDashboard({ isAdmin = false }) {
                                   {property.isVerified ? "Unpublish" : "Approve"}
                                 </button>
                               )}
-                              <Link
-                                to={id ? `/edit-property/${id}` : "#"}
-                                className={`btn btn-sm btn-outline-success ${id ? "" : "disabled"}`}
-                                aria-label={`Edit ${property.title || "property"}`}
-                                title="Edit property"
-                              >
-                                <HiOutlinePencilSquare />
-                              </Link>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-danger"
-                                onClick={() => handleDelete(property)}
-                                aria-label={`Delete ${property.title || "property"}`}
-                                title="Delete property"
-                              >
-                                <HiOutlineTrash />
-                              </button>
+                              {!isClosedListing && (
+                                <>
+                                  <Link
+                                    to={id ? `/edit-property/${id}` : "#"}
+                                    className={`btn btn-sm btn-outline-success ${id ? "" : "disabled"}`}
+                                    aria-label={`Edit ${property.title || "property"}`}
+                                    title="Edit property"
+                                  >
+                                    <HiOutlinePencilSquare />
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-danger"
+                                    onClick={() => handleDelete(property)}
+                                    aria-label={`Delete ${property.title || "property"}`}
+                                    title="Delete property"
+                                  >
+                                    <HiOutlineTrash />
+                                  </button>
+                                </>
+                              )}
+                              {isClosedListing && (
+                                <span className="small text-secondary align-self-center">
+                                  History
+                                </span>
+                              )}
                             </div>
                           </td>
                         </tr>

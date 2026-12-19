@@ -1,5 +1,11 @@
-import { useEffect, useState } from "react";
-import { HiOutlineCamera } from "react-icons/hi2";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  HiOutlineEnvelope,
+  HiOutlineMapPin,
+  HiOutlinePhone,
+  HiOutlineUser,
+} from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
 import { API_URL } from "../../api";
 import "./Profile.css";
@@ -21,6 +27,7 @@ function Profile() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [removeProfilePic, setRemoveProfilePic] = useState(false);
+  const profilePhotoInput = useRef(null);
 
   const [formData, setFormData] = useState({
     name: user?.name || "",
@@ -72,6 +79,7 @@ function Profile() {
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
     setRemoveProfilePic(false);
+    setIsEditing(true);
     setError("");
   };
 
@@ -149,50 +157,77 @@ function Profile() {
     .map((part) => part[0])
     .join("")
     .toUpperCase();
+  const roleLabel = user?.role === "buyer"
+    ? "Tenant"
+    : user?.role
+      ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
+      : "Member";
+
+  const profileDetails = [
+    { label: "Full name", value: user?.name, icon: HiOutlineUser },
+    { label: "Email", value: user?.email, icon: HiOutlineEnvelope },
+    { label: "Phone", value: user?.phone, icon: HiOutlinePhone },
+    { label: "Address", value: user?.address, icon: HiOutlineMapPin },
+  ];
 
   return (
     <main className="profile-page">
-      <section className="profile-card" aria-labelledby="profile-title">
+      <header className="profile-page-heading">
+        <h1 id="profile-title">My profile</h1>
+        <p>Manage your personal details and profile photo.</p>
+      </header>
+
+      <section className="profile-hero-card" aria-labelledby="profile-name">
         <div className="profile-cover" />
-        <header className="profile-heading">
-          <div className="profile-avatar-container">
-            <div className="profile-avatar">
-              {profileImage && !removeProfilePic ? (
-                <img src={profileImage} alt={`${user?.name || "Your"} profile`} />
-              ) : (
-                <span aria-hidden="true">{initials}</span>
-              )}
-            </div>
-            {isEditing && (
-              <label
-                className="profile-avatar-edit"
-                htmlFor="profile-photo-upload"
-                aria-label="Choose profile photo"
-                title="Choose profile photo"
-              >
-                <HiOutlineCamera size={18} />
-              </label>
+        <div className="profile-identity">
+          <div className="profile-avatar">
+            {profileImage && !removeProfilePic ? (
+              <img src={profileImage} alt={`${user?.name || "Your"} profile`} />
+            ) : (
+              <span aria-hidden="true">{initials}</span>
             )}
           </div>
-          <div className="profile-heading-copy">
-            <h1 id="profile-title">{isEditing ? "Edit profile" : "My profile"}</h1>
-            <p>
-              {isEditing
-                ? "Update your details and photo."
-                : "Manage your personal details and profile photo."}
-            </p>
+          <div className="profile-identity-copy">
+            <div className="profile-name-line">
+              <h2 id="profile-name">{user?.name || "Your profile"}</h2>
+              <span className="profile-role-badge">{roleLabel}</span>
+            </div>
+            <p>{user?.email || "Email not provided"}</p>
           </div>
-        </header>
-
-        {isEditing && (
+          <button
+            type="button"
+            className="profile-change-photo"
+            onClick={() => profilePhotoInput.current?.click()}
+          >
+            Change photo
+          </button>
           <input
+            ref={profilePhotoInput}
             id="profile-photo-upload"
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
             className="visually-hidden"
             onChange={handleImageChange}
           />
-        )}
+        </div>
+      </section>
+
+      <section className="profile-section-card" aria-labelledby="profile-details-title">
+        <header className="profile-section-heading">
+          <h2 id="profile-details-title">Personal details</h2>
+          {!isEditing && (
+            <button
+              type="button"
+              className="profile-edit-button"
+              onClick={() => {
+                setError("");
+                setIsEditing(true);
+              }}
+            >
+              Edit profile
+            </button>
+          )}
+        </header>
 
         <div className="profile-content">
           {error && (
@@ -293,40 +328,31 @@ function Profile() {
               </div>
             </form>
           ) : (
-            <>
-              <dl className="profile-details">
-                <div className="profile-detail">
-                  <dt>Full name</dt>
-                  <dd>{user?.name || "Not provided"}</dd>
+            <dl className="profile-details">
+              {profileDetails.map(({ label, value, icon: Icon }) => (
+                <div className="profile-detail" key={label}>
+                  <span className="profile-detail-icon" aria-hidden="true">
+                    <Icon size={17} />
+                  </span>
+                  <div>
+                    <dt>{label}</dt>
+                    <dd>{value || "Not provided"}</dd>
+                  </div>
                 </div>
-                <div className="profile-detail">
-                  <dt>Email</dt>
-                  <dd>{user?.email || "Not provided"}</dd>
-                </div>
-                <div className="profile-detail">
-                  <dt>Phone</dt>
-                  <dd>{user?.phone || "Not provided"}</dd>
-                </div>
-                <div className="profile-detail">
-                  <dt>Address</dt>
-                  <dd>{user?.address || "Not provided"}</dd>
-                </div>
-              </dl>
-              <div className="profile-footer">
-                <button
-                  type="button"
-                  className="btn btn-success"
-                  onClick={() => {
-                    setError("");
-                    setIsEditing(true);
-                  }}
-                >
-                  Edit profile
-                </button>
-              </div>
-            </>
+              ))}
+            </dl>
           )}
         </div>
+      </section>
+
+      <section className="profile-security-card" aria-labelledby="profile-security-title">
+        <div>
+          <h2 id="profile-security-title">Password &amp; security</h2>
+          <p>Use a strong password you don't use on other sites.</p>
+        </div>
+        <Link to="/reset-password" className="profile-change-password">
+          Change password
+        </Link>
       </section>
     </main>
   );

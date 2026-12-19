@@ -4,12 +4,16 @@ import {
   HiOutlineUsers,
   HiOutlineLibrary,
   HiOutlineMail,
+  HiOutlineCurrencyDollar,
+  HiOutlineDocumentText,
 } from "react-icons/hi";
 
 const navItems = [
   { name: "Overview", icon: HiOutlineViewGrid, path: "/admin-dashboard" },
   { name: "Users", icon: HiOutlineUsers, path: "/admin/users" },
   { name: "Properties", icon: HiOutlineLibrary, path: "/admin/properties" },
+  { name: "Payment Requests", icon: HiOutlineCurrencyDollar, path: "/admin/payments" },
+  { name: "Tenant Requests", icon: HiOutlineDocumentText, path: "/admin/tenant-requests" },
   { name: "Contact Inbox", icon: HiOutlineMail, path: "/admin/contacts" },
 ];
 

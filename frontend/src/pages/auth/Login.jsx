@@ -1,28 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { HiEye, HiEyeOff } from "react-icons/hi";
-import { FcGoogle } from "react-icons/fc";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
+import ThemeToggle from "../../components/common/ThemeToggle";
 import { API_URL } from "../../api";
 import "./Auth.css";
-
-let googleIdentityScriptPromise;
-
-function loadGoogleIdentityServices() {
-  if (window.google?.accounts?.id) return Promise.resolve();
-  if (!googleIdentityScriptPromise) {
-    googleIdentityScriptPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.defer = true;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("Google sign-in could not be loaded."));
-      document.head.appendChild(script);
-    });
-  }
-  return googleIdentityScriptPromise;
-}
 
 function PasswordRequirements({ password, id }) {
   const passwordBytes = new TextEncoder().encode(password).length;
@@ -50,9 +33,8 @@ export default function Auth() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { login } = useAuth();
-  const googleButtonRef = useRef(null);
+  const { language, setLanguage } = useLanguage();
   const processedVerificationLink = useRef("");
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const [page, setPage] = useState(
     pathname === "/register"
       ? "register"
@@ -74,8 +56,14 @@ export default function Auth() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState("");
-  const [googleError, setGoogleError] = useState("");
   const [loading, setLoading] = useState(false);
+  const amharic = language === "am";
+
+  useEffect(() => {
+    if (page === "login") {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }
+  }, [page]);
 
   const postAuth = async (endpoint, body) => {
     const response = await fetch(`${API_URL}/api/auth/${endpoint}`, {
@@ -128,61 +116,6 @@ export default function Auth() {
       })
       .finally(() => setLoading(false));
   }, [navigate, pathname, search]);
-
-  useEffect(() => {
-    if (page !== "login" && page !== "register") return undefined;
-
-    if (!googleClientId) {
-      setGoogleError("");
-      return undefined;
-    }
-
-    let active = true;
-    setGoogleError("");
-    loadGoogleIdentityServices()
-      .then(() => {
-        if (!active || !googleButtonRef.current) return;
-
-        window.google.accounts.id.initialize({
-          client_id: googleClientId,
-          callback: async ({ credential }) => {
-            setLoading(true);
-            setMessage("");
-            try {
-              const result = await postAuth("google", { credential, role });
-              login(result.user, result.token);
-              if (["seller", "agent"].includes(result.user.role)) {
-                navigate("/seller-dashboard");
-              } else if (result.user.role === "admin") {
-                navigate("/admin-dashboard");
-              } else {
-                navigate("/properties");
-              }
-            } catch (error) {
-              setMessage(error.message || "Unable to sign in with Google.");
-            } finally {
-              setLoading(false);
-            }
-          },
-        });
-        window.google.accounts.id.renderButton(googleButtonRef.current, {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          text: "continue_with",
-          shape: "rectangular",
-          width: Math.floor(googleButtonRef.current.getBoundingClientRect().width),
-        });
-      })
-      .catch((error) => {
-        if (active) setGoogleError(error.message);
-      });
-
-    return () => {
-      active = false;
-      if (googleButtonRef.current) googleButtonRef.current.replaceChildren();
-    };
-  }, [googleClientId, login, navigate, page, role]);
 
   const checkPasswordStrength = (candidate) => {
     if (candidate.length < 8) {
@@ -339,42 +272,72 @@ export default function Auth() {
   };
 
   return (
-    <main className="auth-page container-fluid min-vh-100 d-flex align-items-center justify-content-center p-3">
+    <main className={`auth-page container-fluid min-vh-100 d-flex align-items-center justify-content-center p-3 ${page === "login" ? "login-auth-page" : ""}`}>
+      {page !== "login" && <ThemeToggle className="auth-theme-toggle" />}
+      {page === "login" && (
+        <header className="login-topbar">
+          <Link to="/" className="login-wordmark">
+            <img src="/real-estate/hamdail-icon.png" alt="" />
+            <span>Hamdail Real Estate</span>
+          </Link>
+          <nav className="login-topbar-actions" aria-label="Page actions">
+            <Link to="/" className="login-back-home">
+              {amharic ? "← ወደ መነሻ" : "← Back to home"}
+            </Link>
+            <label className="navbar-language login-language">
+              <span className="visually-hidden">Language</span>
+              <select
+                value={language}
+                onChange={(event) => setLanguage(event.target.value)}
+                aria-label="Language"
+              >
+                <option value="en">EN</option>
+                <option value="am">አማርኛ</option>
+              </select>
+            </label>
+            <ThemeToggle className="auth-header-theme" />
+          </nav>
+        </header>
+      )}
       <section className="card auth-card shadow p-4">
-        <Link
-          to="/"
-          className="auth-brand text-center text-decoration-none mb-4"
-        >
-          Hamdail Real Estate
-        </Link>
+        {page !== "login" ? (
+          <Link
+            to="/"
+            className="auth-brand text-center text-decoration-none mb-4"
+          >
+            Hamdail Real Estate
+          </Link>
+        ) : null}
 
         {/* Page selection */}
-        <div className="btn-group mb-4" role="group">
-          <button
-            type="button"
-            className={`btn ${page === "login" ? "btn-success" : "btn-outline-success"}`}
-            onClick={() => changePage("login")}
-          >
-            Login
-          </button>
-          <button
-            type="button"
-            className={`btn ${page === "register" ? "btn-success" : "btn-outline-success"}`}
-            onClick={() => changePage("register")}
-          >
-            Register
-          </button>
-          <button
-            type="button"
-            className={`btn ${page === "reset" ? "btn-success" : "btn-outline-success"}`}
-            onClick={() => changePage("reset")}
-          >
-            Reset
-          </button>
-        </div>
+        {page !== "login" && (
+          <div className="btn-group mb-4" role="group">
+            <button
+              type="button"
+              className={`btn ${page === "login" ? "btn-success" : "btn-outline-success"}`}
+              onClick={() => changePage("login")}
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              className={`btn ${page === "register" ? "btn-success" : "btn-outline-success"}`}
+              onClick={() => changePage("register")}
+            >
+              Register
+            </button>
+            <button
+              type="button"
+              className={`btn ${page === "reset" ? "btn-success" : "btn-outline-success"}`}
+              onClick={() => changePage("reset")}
+            >
+              Reset
+            </button>
+          </div>
+        )}
 
-        <h1 className="h4 mb-3">
-          {page === "login" && "Welcome back"}
+        <h1 className={page === "login" ? "login-title" : "h4 mb-3"}>
+          {page === "login" && (amharic ? "እንኳን ደህና መጡ" : "Welcome back")}
           {page === "register" && "Create an account"}
           {page === "verify" && "Verify your email"}
           {page === "reset" && "Reset password"}
@@ -591,71 +554,89 @@ export default function Auth() {
         {/* this is for login */}
         {page === "login" && (
           <form onSubmit={handleLogin}>
-            <label className="form-label">Username or email address</label>
-            <input
-              type="text"
-              className="form-control mb-3"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
-              placeholder="Enter your username or email"
-              required
-            />
-
-            <label className="form-label">Password</label>
-            <div className="input-group mb-3">
+            <p className="login-subtitle">
+              {amharic
+                ? "ቤቶችን ለማስቀመጥ እና ባለቤቶችን ለማግኘት ይግቡ።"
+                : "Log in to save homes and contact owners."}
+            </p>
+            <label className="form-label login-label" htmlFor="login-email">
+              {amharic ? "የተጠቃሚ ስም ወይም ኢሜይል" : "Username or email"}
+            </label>
+            <div className="login-input-wrap">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m4 7 8 6 8-6" />
+              </svg>
               <input
+                id="login-email"
+                type="text"
+                className="form-control"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                placeholder={amharic ? "የተጠቃሚ ስም ወይም ኢሜይል ያስገቡ" : "you@example.com"}
+                required
+              />
+            </div>
+
+            <div className="login-password-heading">
+              <label className="form-label login-label" htmlFor="login-password">
+                {amharic ? "የይለፍ ቃል" : "Password"}
+              </label>
+              <button type="button" onClick={() => changePage("reset")}>
+                {amharic ? "የይለፍ ቃል ረሱ?" : "Forgot password?"}
+              </button>
+            </div>
+            <div className="login-input-wrap">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="10" width="14" height="10" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+              </svg>
+              <input
+                id="login-password"
                 type={showPassword ? "text" : "password"}
                 className="form-control"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder={amharic ? "የይለፍ ቃልዎን ያስገቡ" : "Enter your password"}
                 required
               />
               <button
                 type="button"
-                className="btn btn-outline-secondary"
+                className="login-password-toggle"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label="Toggle password visibility"
               >
                 {showPassword ? <HiEyeOff /> : <HiEye />}
               </button>
             </div>
-            <button className="btn btn-success w-100" type="submit" disabled={loading}>
-              {loading ? "Signing in..." : "Sign In"}
+            <button className="btn btn-success w-100 login-submit" type="submit" disabled={loading}>
+              {loading
+                ? amharic ? "በመግባት ላይ..." : "Logging in..."
+                : amharic ? "ግባ" : "Login"}
             </button>
-            <button
-              type="button"
-              className="btn btn-link w-100 mt-2"
-              onClick={() => changePage("reset")}
-            >
-              Forgot password?
-            </button>
+            <div className="login-links">
+              <span>
+                {amharic ? "አዲስ ነዎት?" : "New here?"}{" "}
+                <button type="button" onClick={() => changePage("register")}>
+                  {amharic ? "መለያ ይፍጠሩ" : "Create an account"}
+                </button>
+              </span>
+            </div>
           </form>
         )}
 
-        {(page === "login" || page === "register") && (
-          <div className="mt-3">
-            <div className="auth-divider"><span>or</span></div>
-            {googleClientId ? (
-              <div className="google-sign-in-button" ref={googleButtonRef} />
-            ) : (
-              <button
-                type="button"
-                className="google-sign-in-fallback"
-                onClick={() => setMessage("Google sign-in is not configured. Set VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID to enable it.")}
-              >
-                <FcGoogle aria-hidden="true" />
-                <span>Continue with Google</span>
-              </button>
-            )}
-            {googleError && <p className="small text-danger text-center mt-2 mb-0">{googleError}</p>}
-          </div>
+        {page !== "login" && (
+          <p className="small text-center text-secondary mt-4 mb-0">
+            Find your place with Hamdail Real Estate.
+          </p>
         )}
-
-        <p className="small text-center text-secondary mt-4 mb-0">
-          Find your place with Hamdail Real Estate.
-        </p>
       </section>
+      {page === "login" && (
+        <footer className="login-footer">
+          © 2026 Dire Dawa University - Department of Computer Science
+        </footer>
+      )}
     </main>
   );
 }

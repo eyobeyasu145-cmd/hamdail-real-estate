@@ -5,8 +5,10 @@
   "main": "server.js",
   "scripts": {
     "postinstall": "prisma generate",
+    "prestart": "prisma migrate deploy",
     "start": "node server.js",
-    "dev": "node --watch server.js",
+    "predev": "prisma migrate deploy",
+    "dev": "nodemon server.js",
     "migrate": "prisma migrate deploy",
     "test": "node --test",
     "db:generate": "prisma generate",
@@ -31,5 +33,8 @@
     "nodemailer": "^10.1.2",
     "pg": "^8.23.1",
     "prisma": "^7.10.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { API_URL } from "../../api";
 import { useAuth } from "../../context/AuthContext";
 import "./PaymentCheckout.css";
@@ -10,15 +10,9 @@ const formatPrice = (amount) =>
     maximumFractionDigits: 2,
   })}`;
 
-const paymentMethods = [
-  { id: "cbe", name: "CBE", description: "Commercial Bank", className: "cbe" },
-  { id: "telebirr", name: "telebirr", description: "Telebirr", className: "telebirr" },
-  { id: "boa", name: "BoA", description: "Bank of Abyssinia", className: "boa" },
-  { id: "chapa", name: "Chapa", description: "Chapa", className: "chapa" },
-];
-
 export default function PaymentCheckout() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { token } = useAuth();
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -63,7 +57,7 @@ export default function PaymentCheckout() {
     setPaying(true);
     setPaymentError("");
     try {
-      const response = await fetch(`${API_URL}/api/payments/initialize`, {
+      const response = await fetch(`${API_URL}/api/payments/request`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -75,10 +69,10 @@ export default function PaymentCheckout() {
       if (!response.ok) {
         throw new Error(result.message || "Unable to start payment.");
       }
-      if (typeof result.checkoutUrl !== "string") {
-        throw new Error("Chapa did not provide a checkout link.");
+      if (typeof result.payment?.txRef !== "string") {
+        throw new Error("The demo request did not return a reference.");
       }
-      window.location.assign(result.checkoutUrl);
+      navigate(`/payment/return?tx_ref=${encodeURIComponent(result.payment.txRef)}`);
     } catch (paymentError) {
       setPaymentError(
         paymentError.message || "Unable to connect to the payment service.",
@@ -111,50 +105,20 @@ export default function PaymentCheckout() {
         <section className="payment-checkout-card payment-checkout-main">
           <header className="payment-checkout-header">
             <div>
-              <div className="payment-checkout-step">Step 2 of 2</div>
-              <h1>Payment method</h1>
-              <p>Choose how you&apos;d like to pay in Ethiopian birr.</p>
+              <div className="payment-checkout-step">Demo process</div>
+              <h1>Request admin approval</h1>
+              <p>Submit a demo request for this property.</p>
             </div>
             <span className="payment-checkout-secure">
-              <span aria-hidden="true">✓</span> Encrypted &amp; secure
+              <span aria-hidden="true">✓</span> No money charged
             </span>
           </header>
 
-          <div className="payment-method-grid" aria-label="Payment methods">
-            {paymentMethods.map((method) => {
-              const isAvailable = method.id === "chapa";
-              return (
-                <button
-                  type="button"
-                  className={`payment-method-card payment-method-${method.className}${isAvailable ? " is-selected" : ""}`}
-                  aria-pressed={isAvailable}
-                  aria-disabled={!isAvailable}
-                  disabled={!isAvailable}
-                  title={isAvailable ? "Available" : "Coming soon"}
-                  key={method.id}
-                >
-                  {isAvailable && (
-                    <span className="payment-method-check" aria-hidden="true">
-                      ✓
-                    </span>
-                  )}
-                  <span className="payment-method-logo">{method.name}</span>
-                  <span className="payment-method-description">
-                    {method.description}
-                    {!isAvailable && (
-                      <span className="payment-method-coming">Coming soon</span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="payment-provider-note">
-            <strong>Pay securely with Chapa</strong>
+          <div className="payment-provider-note" role="note">
+            <strong>Demo only — this does not collect money</strong>
             <p>
-              You&apos;ll continue to Chapa&apos;s secure checkout to choose an
-              available payment option and complete your payment.
+              Submitting sends a request to the admin for review. The listing
+              will be held while it is reviewed. This is not a real payment.
             </p>
           </div>
 
@@ -170,7 +134,7 @@ export default function PaymentCheckout() {
               onClick={startPayment}
               disabled={paying}
             >
-              {paying ? "Connecting to Chapa..." : `Pay ${formatPrice(total)}`}
+              {paying ? "Sending request..." : "Send request to admin"}
               <span aria-hidden="true">→</span>
             </button>
             <Link className="payment-back-link" to={propertyLink}>
@@ -195,8 +159,8 @@ export default function PaymentCheckout() {
             <strong>{formatPrice(total)}</strong>
           </p>
           <div className="payment-summary-note">
-            Paying for <strong>{property.title}</strong> with Chapa. Your total
-            includes 15% VAT.
+            Demo request for <strong>{property.title}</strong>. Amount shown
+            includes 15% VAT; no money will be charged.
           </div>
         </aside>
       </div>

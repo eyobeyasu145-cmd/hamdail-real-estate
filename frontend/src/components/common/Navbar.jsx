@@ -1,10 +1,34 @@
 import { Link, useNavigate } from "react-router-dom";
 import { HiUserCircle } from "react-icons/hi";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { language, setLanguage } = useLanguage();
   const navigate = useNavigate();
+  const copy = language === "am"
+    ? {
+        home: "መነሻ",
+        properties: "ንብረቶች",
+        contact: "አግኙን",
+        list: "ንብረትዎን ያስመዝግቡ",
+        login: "ግባ",
+        profile: "መገለጫ",
+        dashboard: "ዳሽቦርድ",
+        signOut: "ውጣ",
+      }
+    : {
+        home: "Home",
+        properties: "Properties",
+        contact: "Contact",
+        list: "List your property",
+        login: "Login",
+        profile: "My profile",
+        dashboard: "Dashboard",
+        signOut: "Sign out",
+      };
   const dashboardPath =
     user?.role === "admin"
       ? "/admin-dashboard"
@@ -50,20 +74,46 @@ export default function Navbar() {
         >
           <ul className="navbar-nav align-items-lg-center gap-lg-3 ">
             <li className="nav-item">
+              <ThemeToggle className="site-theme-toggle" />
+            </li>
+            <li className="nav-item">
               <Link className="nav-link" to="/">
-                Home
+                {copy.home}
               </Link>
             </li>
 
             <li className="nav-item">
               <Link className="nav-link" to="/properties">
-                Properties
+                {copy.properties}
               </Link>
             </li>
 
             <li className="nav-item">
               <Link className="nav-link" to="/contact">
-                Contact
+                {copy.contact}
+              </Link>
+            </li>
+
+            <li className="nav-item">
+              <label className="navbar-language">
+                <span className="visually-hidden">Language</span>
+                <select
+                  value={language}
+                  onChange={(event) => setLanguage(event.target.value)}
+                  aria-label="Language"
+                >
+                  <option value="en">EN</option>
+                  <option value="am">አማርኛ</option>
+                </select>
+              </label>
+            </li>
+
+            <li className="nav-item">
+              <Link
+                className="btn navbar-list-property"
+                to="/add-property"
+              >
+                {copy.list}
               </Link>
             </li>
 
@@ -71,12 +121,12 @@ export default function Navbar() {
               <>
                 <li className="nav-item">
                   <Link className="nav-link" to="/profile">
-                    {user.name || "My profile"}
+                    {user.name || copy.profile}
                   </Link>
                 </li>
                 <li className="nav-item">
                   <Link className="nav-link" to={dashboardPath}>
-                    Dashboard
+                    {copy.dashboard}
                   </Link>
                 </li>
                 <li className="nav-item">
@@ -88,7 +138,7 @@ export default function Navbar() {
                       navigate("/");
                     }}
                   >
-                    Sign out
+                    {copy.signOut}
                   </button>
                 </li>
               </>
@@ -99,7 +149,7 @@ export default function Navbar() {
                   to="/login"
                 >
                   <HiUserCircle className="fs-4" />
-                  Login
+                  {copy.login}
                 </Link>
               </li>
             )}

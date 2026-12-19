@@ -3,162 +3,267 @@ import { Link } from "react-router-dom";
 import {
   HiOutlineArrowRight,
   HiOutlineBuildingOffice2,
+  HiOutlineClipboardDocumentList,
   HiOutlineKey,
   HiOutlineMagnifyingGlass,
 } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { API_URL } from "../../api";
 import PropertyCard from "../../components/common/PropertyCard";
+import TenantWorkflowPanel from "../../components/TenantWorkflowPanel";
+import "./BuyerDashboard.css";
 
-const discoveryLinks = [
+const quickActions = [
   {
-    title: "Browse all properties",
-    description: "Explore available homes and properties in Dire Dawa.",
+    title: "Find a property",
     icon: HiOutlineMagnifyingGlass,
     path: "/properties",
-    action: "View all listings",
   },
   {
-    title: "Properties for sale",
-    description: "Find a property to make your own.",
-    icon: HiOutlineBuildingOffice2,
-    path: "/properties?status=sale",
-    action: "Explore properties for sale",
-  },
-  {
-    title: "Properties for rent",
-    description: "Look for a place that fits your next move.",
+    title: "Browse rentals",
     icon: HiOutlineKey,
     path: "/properties?status=rent",
-    action: "Explore rentals",
+  },
+  {
+    title: "Payment requests",
+    icon: HiOutlineClipboardDocumentList,
+    path: "/payment-history",
+  },
+  {
+    title: "Contact support",
+    icon: HiOutlineArrowRight,
+    path: "/contact",
   },
 ];
 
+const getRentalListings = (properties) =>
+  properties.filter((property) => {
+    const listingIntent = String(
+      property.listingIntent || property.status || "",
+    ).toLowerCase();
+    return listingIntent === "rent" && property.status !== "rented";
+  });
+
 export default function BuyerDashboard() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const { language } = useLanguage();
   const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const [payments, setPayments] = useState([]);
+  const [loadingProperties, setLoadingProperties] = useState(true);
+  const [loadingPayments, setLoadingPayments] = useState(true);
+  const [propertyError, setPropertyError] = useState("");
+  const [paymentError, setPaymentError] = useState("");
+  const amharic = language === "am";
 
   useEffect(() => {
-    const loadFeatured = async () => {
+    const controller = new AbortController();
+    async function loadProperties() {
       try {
-        const response = await fetch(`${API_URL}/api/properties`);
+        const response = await fetch(`${API_URL}/api/properties`, {
+          signal: controller.signal,
+        });
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.message || "Unable to load available homes.");
         }
-        setProperties((result.properties || []).slice(0, 3));
+        setProperties(result.properties || []);
       } catch (error) {
-        setLoadError(error.message || "Unable to load available homes.");
+        if (error.name !== "AbortError") {
+          setPropertyError(error.message || "Unable to load available homes.");
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoadingProperties(false);
       }
-    };
+    }
 
-    loadFeatured();
+    loadProperties();
+    return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPaymentRequests() {
+      try {
+        const response = await fetch(`${API_URL}/api/payments/history`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to load payment requests.");
+        }
+        setPayments(result.payments || []);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setPaymentError(error.message || "Unable to load payment requests.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoadingPayments(false);
+      }
+    }
+
+    loadPaymentRequests();
+    return () => controller.abort();
+  }, [token]);
+
+  const rentals = getRentalListings(properties);
+  const copy = amharic
+    ? {
+        welcome: "እንኳን ደህና መጡ",
+        subtitle: "የሚከራዩ ቤቶችን ያስሱ፣ የክፍያ ጥያቄዎችን ይከታተሉ እና ባለቤቶችን ያግኙ።",
+        available: "የሚገኙ ንብረቶች",
+        rentals: "የሚከራዩ ቤቶች",
+        paymentRequests: "የክፍያ ጥያቄዎች",
+        viewRentals: "ኪራዮችን ይመልከቱ",
+        viewRequests: "ጥያቄዎችን ይመልከቱ",
+        quickActions: "ፈጣን እርምጃዎች",
+        rentalListings: "የሚከራዩ ንብረቶች",
+        browseAll: "ሁሉንም ይመልከቱ",
+        noRentals: "በአሁኑ ጊዜ የሚከራዩ ንብረቶች የሉም።",
+        loading: "እየጫነ ነው...",
+        availableSuffix: "የሚገኙ",
+        requestsSuffix: "ጥያቄዎች",
+      }
+    : {
+        welcome: "Welcome back",
+        subtitle:
+          "Manage your property search and payment requests in one place.",
+        available: "Available properties",
+        rentals: "Rental listings",
+        paymentRequests: "Payment requests",
+        viewRentals: "View rentals",
+        viewRequests: "View requests",
+        quickActions: "Quick actions",
+        rentalListings: "Available rental listings",
+        browseAll: "Browse all properties",
+        noRentals: "There are no rental listings available right now.",
+        loading: "Loading...",
+        availableSuffix: "available",
+        requestsSuffix: "requests",
+      };
+
+  const rentalActionTitles = amharic
+    ? ["ንብረት ይፈልጉ", "ኪራይ ያስሱ", "የክፍያ ጥያቄዎች", "ድጋፍ ያግኙ"]
+    : quickActions.map((action) => action.title);
+
   return (
-    <div className="container-fluid min-vh-100 bg-light py-4 py-lg-5 page-enter">
-      <div className="container">
-        <section className="rounded-4 bg-success text-white p-4 p-lg-5 mb-4 shadow-sm">
-          <p className="text-uppercase small fw-semibold mb-2 opacity-75">
-            Buyer dashboard
-          </p>
-          <h1 className="h2 fw-bold mb-2">
-            Welcome{user?.name ? `, ${user.name}` : " back"}
-          </h1>
-          <p className="mb-4 text-white-50">
-            Find a home that feels right. Browse listings, compare your options,
-            and contact owners or agents to learn more.
-          </p>
-          <Link
-            to="/properties"
-            className="btn btn-light text-success fw-semibold"
-          >
-            Browse properties
-            <HiOutlineArrowRight className="ms-2" />
-          </Link>
+    <main className="tenant-dashboard page-enter">
+      <div className="tenant-dashboard-content">
+        <header className="tenant-welcome">
+          <div>
+            <h1>
+              {copy.welcome}
+              {user?.name ? `, ${user.name}` : ""}
+            </h1>
+            <p>{copy.subtitle}</p>
+          </div>
+        </header>
+
+        <section className="tenant-summary-grid" aria-label="Account overview">
+          <article className="tenant-summary-card">
+            <span>{copy.available}</span>
+            <strong>{loadingProperties ? "—" : properties.length}</strong>
+            <Link to="/properties">
+              {copy.browseAll} <HiOutlineArrowRight />
+            </Link>
+          </article>
+          <article className="tenant-summary-card">
+            <span>{copy.rentals}</span>
+            <strong>{loadingProperties ? "—" : rentals.length}</strong>
+            <Link to="/properties?status=rent">
+              {copy.viewRentals} <HiOutlineArrowRight />
+            </Link>
+          </article>
+          <article className="tenant-summary-card">
+            <span>{copy.paymentRequests}</span>
+            <strong>
+              {loadingPayments ? "—" : payments.length}
+              {!loadingPayments && (
+                <small>
+                  {" "}
+                  {copy.requestsSuffix}
+                </small>
+              )}
+            </strong>
+            <Link to="/payment-history">
+              {copy.viewRequests} <HiOutlineArrowRight />
+            </Link>
+          </article>
         </section>
 
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-          <div>
-            <h2 className="h4 fw-bold mb-1">Start exploring</h2>
-            <p className="text-secondary mb-0">
-              Choose a listing type or view every available property.
-            </p>
+        {paymentError && (
+          <div className="alert alert-warning" role="alert">
+            {paymentError}
           </div>
-        </div>
+        )}
 
-        <div className="row g-3">
-          {discoveryLinks.map((item) => {
-            const Icon = item.icon;
+        <section className="tenant-quick-actions">
+          <h2>{copy.quickActions}</h2>
+          <div className="tenant-action-grid">
+            {quickActions.map((action, index) => {
+              const Icon = action.icon;
+              return (
+                <Link
+                  className="tenant-action-link"
+                  key={action.path}
+                  to={action.path}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{rentalActionTitles[index]}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
 
-            return (
-              <div className="col-12 col-md-6 col-xl-4" key={item.title}>
-                <article className="card h-100 border-0 shadow-sm">
-                  <div className="card-body d-flex flex-column p-4">
-                    <div className="rounded-3 bg-success-subtle text-success p-3 align-self-start mb-3">
-                      <Icon size={24} />
-                    </div>
-                    <h3 className="h5 fw-bold">{item.title}</h3>
-                    <p className="text-secondary flex-grow-1">
-                      {item.description}
-                    </p>
-                    <Link
-                      to={item.path}
-                      className="text-success fw-semibold text-decoration-none"
-                    >
-                      {item.action}
-                      <HiOutlineArrowRight className="ms-2" />
-                    </Link>
-                  </div>
-                </article>
-              </div>
-            );
-          })}
-        </div>
+        <TenantWorkflowPanel properties={rentals} />
 
-        <section className="buyer-featured mt-5">
-          <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <section className="tenant-rentals">
+          <div className="tenant-section-heading">
             <div>
-              <p className="buyer-section-eyebrow mb-2">Handpicked for you</p>
-              <h2 className="h4 fw-bold mb-1">Explore available homes</h2>
-              <p className="text-secondary mb-0">
-                Start with a few of the latest places listed in Dire Dawa.
-              </p>
+              <h2>{copy.rentalListings}</h2>
+              <p>{copy.subtitle}</p>
             </div>
-            <Link to="/properties" className="btn btn-outline-success">
-              See all properties
-              <HiOutlineArrowRight className="ms-2" />
+            <Link to="/properties?status=rent">
+              {copy.browseAll} <HiOutlineArrowRight />
             </Link>
           </div>
 
-          {loadError && <div className="alert alert-warning">{loadError}</div>}
-          {loading && (
-            <div className="buyer-empty-state" role="status">
-              <span className="spinner-border spinner-border-sm text-success" aria-hidden="true" />
-              <span>Finding a few homes for you...</span>
+          {propertyError && (
+            <div className="alert alert-warning" role="alert">
+              {propertyError}
             </div>
           )}
-          {!loading && !loadError && properties.length > 0 && (
-            <div className="row g-4">
-              {properties.map((property) => (
-                <div className="col-12 col-md-6 col-xl-4" key={property._id || property.id}>
+          {loadingProperties && (
+            <div className="tenant-empty-state" role="status">
+              <span
+                className="spinner-border spinner-border-sm"
+                aria-hidden="true"
+              />
+              {copy.loading}
+            </div>
+          )}
+          {!loadingProperties && !propertyError && rentals.length === 0 && (
+            <div className="tenant-empty-state">
+              <HiOutlineBuildingOffice2 size={24} aria-hidden="true" />
+              <span>{copy.noRentals}</span>
+            </div>
+          )}
+          {!loadingProperties && rentals.length > 0 && (
+            <div className="row g-3">
+              {rentals.slice(0, 3).map((property) => (
+                <div
+                  className="col-12 col-md-6 col-xl-4"
+                  key={property._id || property.id}
+                >
                   <PropertyCard property={property} />
                 </div>
               ))}
             </div>
           )}
-          {!loading && !loadError && properties.length === 0 && (
-            <div className="buyer-empty-state">
-              <HiOutlineBuildingOffice2 size={26} />
-              <span>New property listings will appear here as they become available.</span>
-            </div>
-          )}
         </section>
       </div>
-    </div>
+    </main>
   );
 }

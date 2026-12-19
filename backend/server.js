@@ -26,6 +26,7 @@ const [
   authRoutes,
   propertyRoutes,
   paymentRoutes,
+  tenantRoutes,
   userRoutes,
   adminRoutes,
   contactRoutes,
@@ -38,6 +39,7 @@ const [
   import("./routes/auth.routes.js"),
   import("./routes/property.routes.js"),
   import("./routes/payment.routes.js"),
+  import("./routes/tenant.routes.js"),
   import("./routes/user.routes.js"),
   import("./routes/admin.routes.js"),
   import("./routes/contact.routes.js"),
@@ -69,6 +71,7 @@ app.use("/api", authMiddleware.optionalAuth);
 app.use("/api/auth", authRoutes.default);
 app.use("/api/properties", propertyRoutes.default);
 app.use("/api/payments", paymentRoutes.default);
+app.use("/api/tenants", tenantRoutes.default);
 app.use("/api/users", userRoutes.default);
 app.use(
   "/api/admin",
@@ -97,6 +100,9 @@ app.use((error, req, res, next) => {
     return res
       .status(400)
       .json({ message: "Request body must contain valid JSON." });
+  }
+  if (error.status === 400 && error.name === "TenantWorkflowValidationError") {
+    return res.status(400).json({ message: error.message });
   }
   if (error.message === "This origin is not allowed by CORS.") {
     return res.status(403).json({ message: error.message });

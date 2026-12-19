@@ -64,3 +64,31 @@ export async function sendVerificationEmail({ email, verificationUrl }) {
     ].join("\n"),
   });
 }
+
+export async function sendPaymentRequestEmail({
+  recipients,
+  buyerName,
+  buyerEmail,
+  propertyTitle,
+  propertyIntent,
+  amount,
+  txRef,
+  reviewUrl,
+}) {
+  if (!transporter) transporter = createTransporter();
+
+  await transporter.client.sendMail({
+    from: transporter.from,
+    to: recipients,
+    subject: `Demo payment request for ${propertyTitle}`,
+    text: [
+      `${buyerName} (${buyerEmail}) submitted a demo ${propertyIntent} request for "${propertyTitle}".`,
+      `Amount shown: ETB ${Number(amount).toFixed(2)}.`,
+      `Reference: ${txRef}`,
+      "",
+      "This is a demo request only. No money was collected or verified.",
+      "Review the request in the admin dashboard:",
+      reviewUrl,
+    ].join("\n"),
+  });
+}

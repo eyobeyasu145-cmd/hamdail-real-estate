@@ -14,6 +14,7 @@ const navItems = [
     path: "/my-properties",
   },
   { name: "Add Property", icon: HiOutlinePlus, path: "/add-property" },
+  { name: "Payment History", icon: HiOutlineClipboardList, path: "/payment-history" },
 ];
 
 export default function SellerSidebar() {

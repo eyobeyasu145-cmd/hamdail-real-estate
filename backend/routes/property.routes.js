@@ -100,6 +100,7 @@ function parsePropertyBody(body, { create = false } = {}) {
     const status = String(body.status).toLowerCase();
     if (!selectableStatuses.has(status)) throw new Error("Invalid property status.");
     data.status = status;
+    if (["sale", "rent"].includes(status)) data.listingIntent = status;
   }
 
   return data;
@@ -108,7 +109,7 @@ function parsePropertyBody(body, { create = false } = {}) {
 async function requirePropertyOwner(req, res, next) {
   const property = await prisma.property.findUnique({
     where: { id: req.params.id },
-    select: { id: true, sellerId: true, images: true },
+    select: { id: true, sellerId: true, images: true, status: true },
   });
   if (!property) return res.status(404).json({ message: "Property not found." });
   if (req.user.role !== "admin" && property.sellerId !== req.user.id) {
@@ -152,7 +153,19 @@ router.get("/", optionalAuth, async (req, res) => {
     if (where.status && !publicStatuses.includes(status)) {
       return res.json({ success: true, count: 0, properties: [] });
     }
-    where.status = status;
+    if (["sale", "rent"].includes(status)) {
+      where.AND = [
+        ...(where.AND || []),
+        {
+          OR: [
+            { status },
+            { status: "active", listingIntent: status },
+          ],
+        },
+      ];
+    } else {
+      where.status = status;
+    }
   }
   if (req.query.minPrice !== undefined) {
     let minPrice;
@@ -210,7 +223,13 @@ router.post("/", requireAuth, requireRole("seller", "agent", "admin"), propertyI
   if (images.length === 0) return res.status(400).json({ message: "Upload at least one property image." });
 
   const property = await prisma.property.create({
-    data: { ...data, images, sellerId: req.user.id, isVerified: req.user.role === "admin" },
+    data: {
+      ...data,
+      listingIntent: data.listingIntent || "sale",
+      images,
+      sellerId: req.user.id,
+      isVerified: req.user.role === "admin",
+    },
     include: propertyWithSeller,
   });
   return res.status(201).json({ success: true, property: publicProperty(property) });
@@ -449,6 +468,25 @@ router.put(
   requirePropertyOwner,
   propertyImages,
   async (req, res) => {
+    if (["sold", "rented"].includes(req.property.status)) {
+      return res.status(409).json({
+        message: "Closed properties are kept as history and cannot be edited.",
+      });
+    }
+    const pendingRequest = await prisma.payment.findFirst({
+      where: {
+        propertyId: req.property.id,
+        paymentMethod: "demo_manual",
+        status: "awaiting_approval",
+      },
+      select: { id: true },
+    });
+    if (pendingRequest) {
+      return res.status(409).json({
+        message: "This property cannot be edited while a payment request is under review.",
+      });
+    }
+
     let data;
     try {
       data = parsePropertyBody(req.body);
@@ -486,11 +524,24 @@ router.put(
 router.delete("/:id", requireAuth, requireRole("seller", "agent", "admin"), async (req, res) => {
   const property = await prisma.property.findUnique({
     where: { id: req.params.id },
-    select: { id: true, sellerId: true },
+    select: {
+      id: true,
+      sellerId: true,
+      status: true,
+      _count: { select: { payments: true } },
+    },
   });
   if (!property) return res.status(404).json({ message: "Property not found." });
   if (req.user.role !== "admin" && property.sellerId !== req.user.id) {
     return res.status(403).json({ message: "You may only delete your own listings." });
+  }
+  if (
+    ["sold", "rented"].includes(property.status) ||
+    property._count.payments > 0
+  ) {
+    return res.status(409).json({
+      message: "Properties with closed status or payment history cannot be deleted.",
+    });
   }
 
   await prisma.property.delete({ where: { id: property.id } });

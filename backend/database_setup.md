@@ -22,7 +22,7 @@ npm --prefix backend run db:generate
 npm --prefix backend run dev
 ```
 
-The development command automatically applies pending committed migrations before starting the server. To apply them manually, run `npm --prefix backend run db:deploy`. For production, apply committed migrations as a deployment step before starting the server. When changing the schema locally, use `npm --prefix backend run db:migrate` to create and apply a migration. The schema source is `prisma/schema.prisma`.
+The development and start commands automatically apply pending committed migrations before starting the server. This ensures database changes such as the listing-intent/payment-history migration are present before property routes query them. To apply them manually, run `npm --prefix backend run db:deploy`. When changing the schema locally, use `npm --prefix backend run db:migrate` to create and apply a migration. The schema source is `prisma/schema.prisma`.
 
 Registration now requires a unique username and email verification before sign-in. New accounts remain unverified until the single-use email link is opened; links expire after 10 minutes and are stored as keyed hashes. Password-reset codes are six digits, expire after 10 minutes, and are stored as keyed hashes. Credential requests have a resend cooldown, verification attempts are limited, and authentication/email endpoints are rate-limited. Users can sign in with either their username or email. Existing accounts receive a generated username during the username migration. Password reset invalidates existing JWT sessions. The built-in IP rate limiter uses in-memory counters; configure a shared rate-limit store before running multiple backend instances. Configure and test SMTP delivery before enabling public registration.
 
@@ -40,6 +40,8 @@ Uploaded images are stored locally in `uploads/`; use persistent storage in prod
 - `POST /api/auth/forgot-password` requests a reset code; `POST /api/auth/reset-password` consumes the code and changes the password.
 - `GET /api/properties` lists public properties; authenticated sellers receive their own listings.
 - `GET /api/properties/:id`, `POST /api/properties`, `PUT /api/properties/:id`, and `DELETE /api/properties/:id` provide listing detail and seller management.
+- Tenant accounts can apply to rental listings with `POST /api/tenants/applications`, and use `GET /api/tenants/dashboard` to view applications, leases, and requests. Lease endpoints create renewal, demo rent, maintenance, and appointment requests.
+- Admins review tenant workflows through `GET /api/tenants/admin/dashboard` and the `/api/tenants/admin/...` review endpoints. Rent approvals are demo records only and do not collect funds.
 - `POST /api/payments/initialize` creates a pending Chapa payment for a buyer, adding 15% VAT to the listing price; `POST /api/payments/verify` confirms the transaction and returns the saved subtotal, VAT, and total.
 - `GET /api/users/profile` and `PUT /api/users/profile` provide profile access and updates.
 - `POST /api/contact` stores contact messages in PostgreSQL.

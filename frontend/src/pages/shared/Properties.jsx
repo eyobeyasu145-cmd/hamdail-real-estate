@@ -95,7 +95,10 @@ const Properties = () => {
     }
 
     if (filters.status !== "all") {
-      list = list.filter((property) => property.status === filters.status);
+      list = list.filter(
+        (property) =>
+          (property.listingIntent || property.status) === filters.status,
+      );
     }
 
     if (filters.propertyType.length) {

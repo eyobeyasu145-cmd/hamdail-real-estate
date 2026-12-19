@@ -25,6 +25,7 @@ const PropertyCard = ({ property }) => {
     title = "Property listing",
     images = [],
     status = "sale",
+    listingIntent,
     propertyType = "property",
     locality = "",
     city = "Dire Dawa",
@@ -36,6 +37,9 @@ const PropertyCard = ({ property }) => {
 
   const type = String(propertyType || "property").toLowerCase();
   const listingStatus = String(status || "sale").toLowerCase();
+  const listingType = ["sold", "rented"].includes(listingStatus)
+    ? listingStatus
+    : String(listingIntent || listingStatus).toLowerCase();
 
   const statusOptions = {
     rent: {
@@ -50,9 +54,13 @@ const PropertyCard = ({ property }) => {
       className: "text-bg-secondary",
       label: "Sold",
     },
+    rented: {
+      className: "text-bg-secondary",
+      label: "Rented",
+    },
   };
 
-  const currentStatus = statusOptions[listingStatus] || {
+  const currentStatus = statusOptions[listingType] || {
     className: "text-bg-light",
     label: "Other",
   };
@@ -112,7 +120,7 @@ const PropertyCard = ({ property }) => {
         {/* Price and details */}
         <div className="mt-auto d-flex justify-content-between align-items-center gap-2">
           <strong className="property-price">
-            {formatPrice(price, listingStatus)}
+            {formatPrice(price, listingType)}
           </strong>
 
           <button

@@ -1,0 +1,162 @@
+.tenant-workflows {
+  margin-top: 2rem;
+}
+
+.tenant-workflows-heading {
+  margin-bottom: 1rem;
+}
+
+.tenant-workflows-heading h2 {
+  margin: 0;
+  color: #173a30;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.tenant-workflows-heading p,
+.tenant-workflow-muted {
+  margin: 0.35rem 0 0;
+  color: #6b7771;
+  font-size: 0.88rem;
+}
+
+.tenant-workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.tenant-workflow-card {
+  min-width: 0;
+  padding: 1.1rem;
+  border: 1px solid #e4e9e5;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(23 58 48 / 4%);
+  scroll-margin-top: 1rem;
+}
+
+.tenant-workflow-card-wide {
+  grid-row: span 2;
+}
+
+.tenant-notifications {
+  margin-top: 1rem;
+}
+
+.tenant-workflow-card h3 {
+  margin: 0 0 0.85rem;
+  color: #173a30;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.tenant-workflow-item,
+.tenant-lease-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid #edf0ed;
+}
+
+.tenant-workflow-item strong,
+.tenant-lease-summary strong {
+  color: #293a33;
+  font-size: 0.9rem;
+}
+
+.tenant-workflow-item span,
+.tenant-lease-summary span,
+.tenant-workflow-item p {
+  margin: 0;
+  color: #6b7771;
+  font-size: 0.82rem;
+}
+
+.tenant-lease-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.tenant-lease-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.tenant-workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.tenant-workflow-form {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #e5e9e6;
+  border-radius: 0.7rem;
+  color: #315547;
+  font-size: 0.85rem;
+}
+
+.tenant-workflow-form summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.tenant-workflow-form-fields {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.tenant-workflow-form-fields label {
+  display: grid;
+  gap: 0.3rem;
+  color: #53645c;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tenant-workflow-form-fields textarea {
+  min-height: 4.25rem;
+}
+
+.tenant-request-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  color: #53645c;
+  background: #f0f4f1;
+  font-size: 0.75rem;
+}
+
+.tenant-maintenance-list {
+  margin-top: 1rem;
+}
+
+.tenant-maintenance-list h4 {
+  color: #173a30;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .tenant-workflow-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tenant-workflow-card-wide {
+    grid-row: auto;
+  }
+
+  .tenant-lease-summary {
+    flex-direction: column;
+  }
+}
