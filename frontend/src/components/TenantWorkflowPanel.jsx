@@ -95,6 +95,27 @@ export default function TenantWorkflowPanel({ properties = [] }) {
     }
   }
 
+  async function cancelAppointment(id) {
+    if (!window.confirm("Cancel this appointment?")) return;
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const response = await fetch(`${API_URL}/api/tenants/appointments/${id}/cancel`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Unable to cancel appointment.");
+      setNotice(result.message || "Appointment canceled.");
+      await load();
+    } catch (cancelError) {
+      setError(cancelError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const notifications = data
     ? [
         ...data.applications.map((application) => ({
@@ -362,11 +383,13 @@ export default function TenantWorkflowPanel({ properties = [] }) {
                     )}
                   >
                     <div>
-                      <label className="form-label small mb-1" htmlFor="viewing-property">Rental property</label>
+                      <label className="form-label small mb-1" htmlFor="viewing-property">Property</label>
                       <select id="viewing-property" className="form-select form-select-sm" name="propertyId" required defaultValue="">
-                        <option value="" disabled>Select a rental</option>
-                        {properties.filter((property) => property.listingIntent === "rent" && property.status !== "rented").map((property) => (
-                          <option value={property.id || property._id} key={property.id || property._id}>{property.title}</option>
+                        <option value="" disabled>Select an available property</option>
+                        {properties.filter((property) => ["sale", "rent", "active"].includes(property.status)).map((property) => (
+                          <option value={property.id || property._id} key={property.id || property._id}>
+                            {property.title} ({property.listingIntent === "rent" ? "Rent" : "Sale"})
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -393,7 +416,19 @@ export default function TenantWorkflowPanel({ properties = [] }) {
                               {appointment.status}
                             </span>
                           </div>
-                          <div className="text-body-secondary small">{dateLabel(appointment.scheduledAt)}</div>
+                          <div className="d-flex justify-content-between align-items-center gap-2 mt-1">
+                            <span className="text-body-secondary small">{new Date(appointment.scheduledAt).toLocaleString()}</span>
+                            {["pending", "confirmed"].includes(appointment.status) && (
+                              <button
+                                type="button"
+                                className="btn btn-outline-danger btn-sm py-0 px-2"
+                                disabled={busy}
+                                onClick={() => cancelAppointment(appointment.id)}
+                              >
+                                Cancel
+                              </button>
+                            )}
+                          </div>
                           {appointment.reviewNote && (
                             <p className="small text-body-secondary mb-0 mt-1">{appointment.reviewNote}</p>
                           )}

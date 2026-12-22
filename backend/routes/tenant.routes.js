@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../db.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import {
+  getAppointmentConflictWindow,
   getCurrentRentPeriod,
   parseDateOnly,
   parsePositiveAmount,
@@ -313,18 +314,38 @@ router.post(
         where: {
           id: propertyId,
           isVerified: true,
-          listingIntent: "rent",
-          status: { in: ["rent", "active"] },
+          status: { in: ["sale", "rent", "active"] },
         },
-        select: { id: true },
+        select: { id: true, sellerId: true },
       });
-      if (!property) return res.status(404).json({ message: "Available rental property not found." });
+      if (!property) return res.status(404).json({ message: "Available property not found." });
+      if (property.sellerId === req.user.id) {
+        return res.status(403).json({ message: "You cannot book a viewing for your own listing." });
+      }
     } else {
       const lease = await prisma.lease.findFirst({
         where: { id: leaseId, tenantId: req.user.id, ...activeLeaseWhere },
         select: { id: true },
       });
       if (!lease) return res.status(404).json({ message: "Active lease not found." });
+    }
+
+    const window = getAppointmentConflictWindow(scheduledAt);
+    const conflict = await prisma.tenantAppointment.findFirst({
+      where: {
+        ...(propertyId ? { propertyId } : { leaseId }),
+        status: { in: ["pending", "confirmed"] },
+        scheduledAt: {
+          gt: window.start,
+          lt: window.end,
+        },
+      },
+      select: { id: true, scheduledAt: true },
+    });
+    if (conflict) {
+      return res.status(409).json({
+        message: "This time slot conflicts with an existing appointment. Please choose a time at least 1 hour earlier or later.",
+      });
     }
 
     const appointment = await prisma.tenantAppointment.create({
@@ -337,7 +358,33 @@ router.post(
       },
       include: { property: { select: includeProperty() } },
     });
-    return res.status(201).json({ appointment });
+    return res.status(201).json({
+      appointment,
+      message: "Viewing appointment requested. We will confirm it shortly.",
+    });
+  },
+);
+
+router.patch(
+  "/appointments/:id/cancel",
+  requireAuth,
+  requireRole("buyer"),
+  async (req, res) => {
+    if (!isUuid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid appointment ID." });
+    }
+    const updated = await prisma.tenantAppointment.updateMany({
+      where: {
+        id: req.params.id,
+        tenantId: req.user.id,
+        status: { in: ["pending", "confirmed"] },
+      },
+      data: { status: "canceled" },
+    });
+    if (!updated.count) {
+      return res.status(409).json({ message: "Appointment not found or cannot be canceled." });
+    }
+    return res.json({ message: "Appointment canceled." });
   },
 );
 
@@ -620,25 +667,59 @@ router.patch(
     }
     const reviewNote = parseText(req.body?.reviewNote, { field: "reviewNote", max: 2000 });
     const scheduledAt = req.body?.scheduledAt ? new Date(req.body.scheduledAt) : null;
-    if (scheduledAt && !Number.isFinite(scheduledAt.getTime())) {
-      return res.status(400).json({ message: "Appointment time is invalid." });
+    if (scheduledAt && (!Number.isFinite(scheduledAt.getTime()) || scheduledAt <= new Date())) {
+      return res.status(400).json({ message: "Rescheduled appointment time must be in the future." });
     }
+
+    const existing = await prisma.tenantAppointment.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, status: true, propertyId: true, leaseId: true },
+    });
+    if (!existing) {
+      return res.status(404).json({ message: "Appointment not found." });
+    }
+    const allowedFrom = status === "confirmed" || status === "rejected"
+      ? ["pending", "confirmed"]
+      : ["confirmed"];
+    if (!allowedFrom.includes(existing.status)) {
+      return res.status(409).json({ message: "Appointment cannot be updated from its current status." });
+    }
+
+    if (scheduledAt && status === "confirmed") {
+      const window = getAppointmentConflictWindow(scheduledAt);
+      const conflict = await prisma.tenantAppointment.findFirst({
+        where: {
+          id: { not: existing.id },
+          ...(existing.propertyId ? { propertyId: existing.propertyId } : { leaseId: existing.leaseId }),
+          status: { in: ["pending", "confirmed"] },
+          scheduledAt: {
+            gt: window.start,
+            lt: window.end,
+          },
+        },
+        select: { id: true },
+      });
+      if (conflict) {
+        return res.status(409).json({
+          message: "That rescheduled time conflicts with another appointment on this property.",
+        });
+      }
+    }
+
     const updated = await prisma.tenantAppointment.updateMany({
       where: {
-        id: req.params.id,
-        status: status === "confirmed" || status === "rejected"
-          ? "pending"
-          : "confirmed",
+        id: existing.id,
+        status: existing.status,
       },
       data: {
         status,
         ...(scheduledAt ? { scheduledAt } : {}),
+        ...(reviewNote !== null ? { reviewNote } : {}),
         reviewerId: req.user.id,
-        reviewNote,
         reviewedAt: new Date(),
       },
     });
-    if (!updated.count) return res.status(409).json({ message: "Appointment not found or already reviewed." });
+    if (!updated.count) return res.status(409).json({ message: "Appointment was updated by another administrator." });
     return res.json({ message: "Appointment updated." });
   },
 );

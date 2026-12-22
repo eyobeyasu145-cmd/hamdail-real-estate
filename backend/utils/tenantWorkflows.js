@@ -42,6 +42,23 @@ export function getCurrentRentPeriod(now = new Date()) {
   return now.toISOString().slice(0, 7);
 }
 
+export const APPOINTMENT_SLOT_MINUTES = 60;
+
+export function getAppointmentConflictWindow(
+  scheduledAt,
+  slotMinutes = APPOINTMENT_SLOT_MINUTES,
+) {
+  const date = scheduledAt instanceof Date ? scheduledAt : new Date(scheduledAt);
+  if (!Number.isFinite(date.getTime()) || !Number.isFinite(slotMinutes) || slotMinutes <= 0) {
+    return null;
+  }
+  const halfWindowMs = slotMinutes * 60 * 1000;
+  return {
+    start: new Date(date.getTime() - halfWindowMs),
+    end: new Date(date.getTime() + halfWindowMs),
+  };
+}
+
 export function rentDueDate(periodKey, dueDay) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodKey) ||
       !Number.isInteger(dueDay) ||

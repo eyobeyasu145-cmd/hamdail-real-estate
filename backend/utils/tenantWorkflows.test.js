@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  getAppointmentConflictWindow,
   getCurrentRentPeriod,
   parseDateOnly,
   parsePositiveAmount,
@@ -37,4 +38,13 @@ test("rent periods and due dates are calculated with UTC calendar dates", () => 
     "2026-02-28T00:00:00.000Z",
   );
   assert.throws(() => rentDueDate("2026-02", 29), TenantWorkflowValidationError);
+});
+
+test("getAppointmentConflictWindow creates symmetric conflict bounds", () => {
+  const target = new Date("2026-06-15T10:00:00.000Z");
+  const window = getAppointmentConflictWindow(target, 60);
+  assert.equal(window.start.toISOString(), "2026-06-15T09:00:00.000Z");
+  assert.equal(window.end.toISOString(), "2026-06-15T11:00:00.000Z");
+  assert.equal(getAppointmentConflictWindow("invalid-date"), null);
+  assert.equal(getAppointmentConflictWindow(target, 0), null);
 });

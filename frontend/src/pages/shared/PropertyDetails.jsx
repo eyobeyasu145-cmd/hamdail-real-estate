@@ -16,6 +16,12 @@ const PropertyDetails = () => {
   const [error, setError] = useState("");
   const [applicationMessage, setApplicationMessage] = useState("");
   const [applicationError, setApplicationError] = useState("");
+  const [showBooking, setShowBooking] = useState(false);
+  const [bookingDate, setBookingDate] = useState("");
+  const [bookingPurpose, setBookingPurpose] = useState("Property viewing");
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookingMessage, setBookingMessage] = useState("");
+  const [bookingError, setBookingError] = useState("");
 
   useEffect(() => {
     const loadProperty = async () => {
@@ -100,6 +106,38 @@ const PropertyDetails = () => {
       setApplicationMessage("Rental application submitted. You can track its status from your tenant dashboard.");
     } catch (applicationSubmitError) {
       setApplicationError(applicationSubmitError.message || "Unable to submit your rental application.");
+    }
+  }
+
+  async function bookViewing(event) {
+    event.preventDefault();
+    setBookingError("");
+    setBookingMessage("");
+    setBookingBusy(true);
+    try {
+      const response = await fetch(`${API_URL}/api/tenants/appointments`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          propertyId: property.id || property._id,
+          scheduledAt: new Date(bookingDate).toISOString(),
+          purpose: bookingPurpose,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to book viewing appointment.");
+      }
+      setBookingMessage(result.message || "Viewing appointment requested. Track it in your dashboard.");
+      setBookingDate("");
+      setShowBooking(false);
+    } catch (err) {
+      setBookingError(err.message || "Unable to book viewing appointment.");
+    } finally {
+      setBookingBusy(false);
     }
   }
 
@@ -322,7 +360,72 @@ const PropertyDetails = () => {
                       Ask a Question
                     </a>
                   )}
-                  {viewingEmail && (
+                  {user?.role === "buyer" &&
+                    ["sale", "rent", "active"].includes(property.status) && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-outline-success"
+                          onClick={() => {
+                            setBookingError("");
+                            setShowBooking((open) => !open);
+                          }}
+                        >
+                          {showBooking ? "Close Booking Form" : "Book a Viewing"}
+                        </button>
+                        {bookingMessage && (
+                          <div className="alert alert-success py-2 small mb-0" role="status">
+                            {bookingMessage}
+                          </div>
+                        )}
+                        {showBooking && (
+                          <form className="border rounded-3 p-3 bg-body-tertiary d-grid gap-2" onSubmit={bookViewing}>
+                            {bookingError && (
+                              <div className="alert alert-warning py-2 small mb-0" role="alert">
+                                {bookingError}
+                              </div>
+                            )}
+                            <div>
+                              <label className="form-label small fw-semibold mb-1" htmlFor="booking-datetime">
+                                Preferred date &amp; time
+                              </label>
+                              <input
+                                id="booking-datetime"
+                                type="datetime-local"
+                                className="form-control form-control-sm"
+                                value={bookingDate}
+                                min={new Date().toISOString().slice(0, 16)}
+                                onChange={(e) => setBookingDate(e.target.value)}
+                                required
+                              />
+                            </div>
+                            <div>
+                              <label className="form-label small fw-semibold mb-1" htmlFor="booking-purpose">
+                                Purpose / note
+                              </label>
+                              <textarea
+                                id="booking-purpose"
+                                className="form-control form-control-sm"
+                                rows="2"
+                                minLength={5}
+                                maxLength={2000}
+                                value={bookingPurpose}
+                                onChange={(e) => setBookingPurpose(e.target.value)}
+                                required
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              className="btn btn-success btn-sm fw-semibold"
+                              disabled={bookingBusy}
+                            >
+                              {bookingBusy ? "Booking..." : "Confirm Viewing Request"}
+                            </button>
+                          </form>
+                        )}
+                      </>
+                    )}
+                  {viewingEmail && user?.role !== "buyer" && (
                     <a className="btn btn-outline-success" href={viewingEmail}>
                       Schedule a Viewing
                     </a>

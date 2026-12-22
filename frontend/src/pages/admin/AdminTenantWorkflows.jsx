@@ -23,6 +23,14 @@ export default function AdminTenantWorkflows() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [appointmentEdits, setAppointmentEdits] = useState({});
+
+  const setAppointmentField = (id, field, value) => {
+    setAppointmentEdits((current) => ({
+      ...current,
+      [id]: { ...current[id], [field]: value },
+    }));
+  };
 
   const load = useCallback(async () => {
     const response = await fetch(`${API_URL}/api/tenants/admin/dashboard`, {
@@ -280,42 +288,109 @@ export default function AdminTenantWorkflows() {
 
                               {section.key === "appointments" && (
                                 <>
-                                  <p className="small text-body-secondary mb-3">
+                                  <p className="small text-body-secondary mb-2">
                                     {request.purpose}
                                     <br />
-                                    Requested: {dateLabel(request.scheduledAt)}
+                                    Requested: <strong className="text-body">{dateLabel(request.scheduledAt)}</strong>
                                   </p>
+                                  <div className="row g-2 mb-3">
+                                    <div className="col-12 col-sm-6">
+                                      <label className="form-label small mb-1" htmlFor={`appt-date-${request.id}`}>
+                                        Reschedule (optional)
+                                      </label>
+                                      <input
+                                        id={`appt-date-${request.id}`}
+                                        type="datetime-local"
+                                        className="form-control form-control-sm"
+                                        min={new Date().toISOString().slice(0, 16)}
+                                        value={appointmentEdits[request.id]?.scheduledAt || ""}
+                                        onChange={(e) => setAppointmentField(request.id, "scheduledAt", e.target.value)}
+                                      />
+                                    </div>
+                                    <div className="col-12 col-sm-6">
+                                      <label className="form-label small mb-1" htmlFor={`appt-note-${request.id}`}>
+                                        Review note (optional)
+                                      </label>
+                                      <input
+                                        id={`appt-note-${request.id}`}
+                                        type="text"
+                                        className="form-control form-control-sm"
+                                        maxLength={2000}
+                                        placeholder="Optional note..."
+                                        value={appointmentEdits[request.id]?.reviewNote || ""}
+                                        onChange={(e) => setAppointmentField(request.id, "reviewNote", e.target.value)}
+                                      />
+                                    </div>
+                                  </div>
                                   <div className="d-flex flex-wrap gap-2">
                                     {request.status === "pending" ? (
                                       <>
                                         <button
                                           className="btn btn-success btn-sm"
                                           disabled={busyId === request.id}
-                                          onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, { status: "confirmed" })}
+                                          onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, {
+                                            status: "confirmed",
+                                            ...(appointmentEdits[request.id]?.scheduledAt
+                                              ? { scheduledAt: new Date(appointmentEdits[request.id].scheduledAt).toISOString() }
+                                              : {}),
+                                            ...(appointmentEdits[request.id]?.reviewNote
+                                              ? { reviewNote: appointmentEdits[request.id].reviewNote }
+                                              : {}),
+                                          })}
                                         >
-                                          Confirm
+                                          {appointmentEdits[request.id]?.scheduledAt ? "Reschedule & Confirm" : "Confirm"}
                                         </button>
                                         <button
                                           className="btn btn-outline-danger btn-sm"
                                           disabled={busyId === request.id}
-                                          onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, { status: "rejected" })}
+                                          onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, {
+                                            status: "rejected",
+                                            ...(appointmentEdits[request.id]?.reviewNote
+                                              ? { reviewNote: appointmentEdits[request.id].reviewNote }
+                                              : {}),
+                                          })}
                                         >
                                           Reject
                                         </button>
                                       </>
                                     ) : (
                                       <>
+                                        {appointmentEdits[request.id]?.scheduledAt && (
+                                          <button
+                                            className="btn btn-outline-success btn-sm"
+                                            disabled={busyId === request.id}
+                                            onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, {
+                                              status: "confirmed",
+                                              scheduledAt: new Date(appointmentEdits[request.id].scheduledAt).toISOString(),
+                                              ...(appointmentEdits[request.id]?.reviewNote
+                                                ? { reviewNote: appointmentEdits[request.id].reviewNote }
+                                                : {}),
+                                            })}
+                                          >
+                                            Reschedule
+                                          </button>
+                                        )}
                                         <button
                                           className="btn btn-success btn-sm"
                                           disabled={busyId === request.id}
-                                          onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, { status: "completed" })}
+                                          onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, {
+                                            status: "completed",
+                                            ...(appointmentEdits[request.id]?.reviewNote
+                                              ? { reviewNote: appointmentEdits[request.id].reviewNote }
+                                              : {}),
+                                          })}
                                         >
                                           Mark completed
                                         </button>
                                         <button
                                           className="btn btn-outline-danger btn-sm"
                                           disabled={busyId === request.id}
-                                          onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, { status: "canceled" })}
+                                          onClick={() => update(request.id, `/api/tenants/admin/appointments/${request.id}`, {
+                                            status: "canceled",
+                                            ...(appointmentEdits[request.id]?.reviewNote
+                                              ? { reviewNote: appointmentEdits[request.id].reviewNote }
+                                              : {}),
+                                          })}
                                         >
                                           Cancel
                                         </button>
