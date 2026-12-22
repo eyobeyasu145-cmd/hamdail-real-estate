@@ -32,7 +32,6 @@ export default function Contact() {
 
   useEffect(() => {
     if (!sent) return;
-
     const timer = setTimeout(() => setSent(false), 5000);
     return () => clearTimeout(timer);
   }, [sent]);
@@ -65,14 +64,13 @@ export default function Contact() {
   };
 
   return (
-    <div>
-      <section className="bg-success text-white text-center py-5">
+    <div className="bg-body-tertiary min-vh-100">
+      <section className="brand-surface text-white text-center py-5">
         <div className="container">
-          <HiChatAlt2 size={40} className="mb-3" />
-          <h1 className="fw-bold">Get In Touch</h1>
-          <p className="mb-0">
-            Have a question or want to schedule a property visit? We're here to
-            help.
+          <HiChatAlt2 size={40} className="mb-3 text-warning" />
+          <h1 className="fw-bold mb-2">Get In Touch</h1>
+          <p className="text-white-50 mb-0">
+            Have a question or want to schedule a property visit? We're here to help.
           </p>
         </div>
       </section>
@@ -82,26 +80,34 @@ export default function Contact() {
           <div className="col-12 col-md-4">
             <a
               href={`tel:${CONTACT_INFO.phone}`}
-              className="card h-100 p-4 text-decoration-none text-dark"
+              className="card card-hover border shadow-sm rounded-4 h-100 p-4 text-decoration-none text-body"
             >
-              <HiPhone size={28} className="text-success mb-3" />
-              <h2 className="h6 text-uppercase text-secondary">Call Us</h2>
+              <span
+                className="rounded-3 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3"
+                style={{ width: 48, height: 48 }}
+              >
+                <HiPhone size={24} />
+              </span>
+              <h2 className="h6 text-uppercase text-body-secondary">Call Us</h2>
               <p className="fw-semibold mb-1">{CONTACT_INFO.phone}</p>
-              <small className="text-muted">Mon–Sat, 9 AM–6 PM</small>
+              <small className="text-body-secondary">Mon–Sat, 9 AM–6 PM</small>
             </a>
           </div>
 
           <div className="col-12 col-md-4">
             <a
               href={`mailto:${CONTACT_INFO.email}`}
-              className="card h-100 p-4 text-decoration-none text-dark"
+              className="card card-hover border shadow-sm rounded-4 h-100 p-4 text-decoration-none text-body"
             >
-              <HiMail size={28} className="text-primary mb-3" />
-              <h2 className="h6 text-uppercase text-secondary">Email Us</h2>
-              <p className="fw-semibold mb-1 text-break">
-                {CONTACT_INFO.email}
-              </p>
-              <small className="text-muted">Send us your questions</small>
+              <span
+                className="rounded-3 bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center mb-3"
+                style={{ width: 48, height: 48 }}
+              >
+                <HiMail size={24} />
+              </span>
+              <h2 className="h6 text-uppercase text-body-secondary">Email Us</h2>
+              <p className="fw-semibold mb-1 text-break">{CONTACT_INFO.email}</p>
+              <small className="text-body-secondary">Send us your questions</small>
             </a>
           </div>
 
@@ -110,28 +116,33 @@ export default function Contact() {
               href={`https://t.me/${CONTACT_INFO.telegram}`}
               target="_blank"
               rel="noreferrer"
-              className="card h-100 p-4 text-decoration-none text-dark"
+              className="card card-hover border shadow-sm rounded-4 h-100 p-4 text-decoration-none text-body"
             >
-              <FaTelegram size={28} className="text-info mb-3" />
-              <h2 className="h6 text-uppercase text-secondary">Telegram</h2>
+              <span
+                className="rounded-3 bg-info-subtle text-info-emphasis d-inline-flex align-items-center justify-content-center mb-3"
+                style={{ width: 48, height: 48 }}
+              >
+                <FaTelegram size={24} />
+              </span>
+              <h2 className="h6 text-uppercase text-body-secondary">Telegram</h2>
               <p className="fw-semibold mb-1">@{CONTACT_INFO.telegram}</p>
-              <small className="text-muted">Chat with us</small>
+              <small className="text-body-secondary">Chat with us</small>
             </a>
           </div>
         </div>
 
         <div className="row g-4">
           <div className="col-12 col-lg-7">
-            <div className="card border-0 shadow-sm">
+            <div className="card border shadow-sm rounded-4">
               <div className="card-body p-4">
                 <h2 className="h4 fw-bold">Send Us a Message</h2>
-                <p className="text-muted">
+                <p className="text-body-secondary">
                   Fill out the form and we'll get back to you.
                 </p>
 
                 {sent ? (
-                  <div className="alert alert-success" role="status">
-                    <HiCheckCircle className="me-2" />
+                  <div className="alert alert-success d-flex align-items-center gap-2" role="status">
+                    <HiCheckCircle />
                     Message submitted successfully.
                   </div>
                 ) : (
@@ -139,9 +150,7 @@ export default function Contact() {
                     {error && <div className="alert alert-danger">{error}</div>}
                     <div className="row g-3">
                       <div className="col-12 col-md-6">
-                        <label htmlFor="name" className="form-label">
-                          Full Name
-                        </label>
+                        <label htmlFor="name" className="form-label fw-semibold">Full Name</label>
                         <input
                           id="name"
                           name="name"
@@ -155,9 +164,7 @@ export default function Contact() {
                       </div>
 
                       <div className="col-12 col-md-6">
-                        <label htmlFor="phone" className="form-label">
-                          Phone Number
-                        </label>
+                        <label htmlFor="phone" className="form-label fw-semibold">Phone Number</label>
                         <input
                           id="phone"
                           name="phone"
@@ -171,9 +178,7 @@ export default function Contact() {
                       </div>
 
                       <div className="col-12">
-                        <label htmlFor="email" className="form-label">
-                          Email Address
-                        </label>
+                        <label htmlFor="email" className="form-label fw-semibold">Email Address</label>
                         <input
                           id="email"
                           name="email"
@@ -187,9 +192,7 @@ export default function Contact() {
                       </div>
 
                       <div className="col-12">
-                        <label htmlFor="message" className="form-label">
-                          Message
-                        </label>
+                        <label htmlFor="message" className="form-label fw-semibold">Message</label>
                         <textarea
                           id="message"
                           name="message"
@@ -203,17 +206,10 @@ export default function Contact() {
                       </div>
 
                       <div className="col-12">
-                        <button
-                          type="submit"
-                          className="btn btn-success"
-                          disabled={loading}
-                        >
+                        <button type="submit" className="btn btn-success px-4" disabled={loading}>
                           {loading ? (
                             <>
-                              <span
-                                className="spinner-border spinner-border-sm me-2"
-                                aria-hidden="true"
-                              />
+                              <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
                               Sending...
                             </>
                           ) : (
@@ -232,28 +228,25 @@ export default function Contact() {
           </div>
 
           <div className="col-12 col-lg-5">
-            <div className="card bg-success text-white border-0 mb-3">
+            <div className="card brand-surface text-white border-0 shadow-sm rounded-4 mb-3">
               <div className="card-body p-4">
                 <h2 className="h5 fw-bold mb-4">Contact Information</h2>
-                <p>
-                  <HiPhone className="me-2" />
-                  <a className="text-white" href={`tel:${CONTACT_INFO.phone}`}>
+                <p className="d-flex align-items-center gap-2">
+                  <HiPhone className="text-warning flex-shrink-0" />
+                  <a className="text-white text-decoration-none" href={`tel:${CONTACT_INFO.phone}`}>
                     {CONTACT_INFO.phone}
                   </a>
                 </p>
-                <p>
-                  <HiMail className="me-2" />
-                  <a
-                    className="text-white"
-                    href={`mailto:${CONTACT_INFO.email}`}
-                  >
+                <p className="d-flex align-items-center gap-2">
+                  <HiMail className="text-warning flex-shrink-0" />
+                  <a className="text-white text-decoration-none text-break" href={`mailto:${CONTACT_INFO.email}`}>
                     {CONTACT_INFO.email}
                   </a>
                 </p>
-                <p>
-                  <FaTelegram className="me-2" />
+                <p className="d-flex align-items-center gap-2">
+                  <FaTelegram className="text-warning flex-shrink-0" />
                   <a
-                    className="text-white"
+                    className="text-white text-decoration-none"
                     href={`https://t.me/${CONTACT_INFO.telegram}`}
                     target="_blank"
                     rel="noreferrer"
@@ -261,39 +254,33 @@ export default function Contact() {
                     @{CONTACT_INFO.telegram}
                   </a>
                 </p>
-                <p>
-                  <HiLocationMarker className="me-2" />
-                  {CONTACT_INFO.address}
+                <p className="d-flex align-items-center gap-2">
+                  <HiLocationMarker className="text-warning flex-shrink-0" />
+                  <span>{CONTACT_INFO.address}</span>
                 </p>
-                <p className="mb-0">
-                  <HiClock className="me-2" />
-                  {CONTACT_INFO.hours}
+                <p className="mb-0 d-flex align-items-center gap-2">
+                  <HiClock className="text-warning flex-shrink-0" />
+                  <span>{CONTACT_INFO.hours}</span>
                 </p>
               </div>
             </div>
 
-            <div className="card border-0 shadow-sm">
+            <div className="card border shadow-sm rounded-4">
               <div className="card-body p-4">
-                <h2 className="h5 fw-bold">Quick Connect</h2>
+                <h2 className="h5 fw-bold mb-3">Quick Connect</h2>
                 <div className="d-grid gap-2">
-                  <a
-                    className="btn btn-outline-success"
-                    href={`tel:${CONTACT_INFO.phone}`}
-                  >
+                  <a className="btn btn-outline-success" href={`tel:${CONTACT_INFO.phone}`}>
                     <HiPhone className="me-2" /> Call Now
                   </a>
                   <a
-                    className="btn btn-outline-info"
+                    className="btn btn-outline-secondary"
                     href={`https://t.me/${CONTACT_INFO.telegram}`}
                     target="_blank"
                     rel="noreferrer"
                   >
                     <FaTelegram className="me-2" /> Open Telegram
                   </a>
-                  <a
-                    className="btn btn-outline-primary"
-                    href={`mailto:${CONTACT_INFO.email}`}
-                  >
+                  <a className="btn btn-outline-secondary" href={`mailto:${CONTACT_INFO.email}`}>
                     <HiMail className="me-2" /> Send Email
                   </a>
                 </div>

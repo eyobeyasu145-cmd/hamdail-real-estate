@@ -40,20 +40,20 @@ const PropertyDetails = () => {
   }, [id]);
 
   if (loading) {
-    return <div className="container py-5 text-center">Loading property...</div>;
+    return (
+      <div className="container py-5 text-center text-body-secondary">
+        <div className="spinner-border text-success mb-2" role="status" />
+        <div>Loading property...</div>
+      </div>
+    );
   }
 
   if (!property) {
     return (
       <div className="container py-5 text-center">
-        <h2>Property Not Found</h2>
-        <p className="text-secondary">
-          {error || "This property could not be found."}
-        </p>
-        <button
-          className="btn btn-success"
-          onClick={() => navigate("/properties")}
-        >
+        <h2 className="fw-bold">Property Not Found</h2>
+        <p className="text-body-secondary">{error || "This property could not be found."}</p>
+        <button className="btn btn-success" onClick={() => navigate("/properties")}>
           Browse Properties
         </button>
       </div>
@@ -64,8 +64,7 @@ const PropertyDetails = () => {
   const listingIntent = property.listingIntent || property.status;
   const pricePerSquareMeter =
     area > 0 ? Math.round(Number(property.price || 0) / area) : null;
-  const contactLabel =
-    property.seller?.role === "agent" ? "Agent" : "Owner";
+  const contactLabel = property.seller?.role === "agent" ? "Agent" : "Owner";
   const propertyUrl = `${window.location.origin}/property/${encodeURIComponent(id)}`;
   const questionEmail = property.seller?.email
     ? `mailto:${property.seller.email}?subject=${encodeURIComponent(
@@ -83,79 +82,92 @@ const PropertyDetails = () => {
     : null;
 
   async function applyForRental() {
-      setApplicationError("");
-      setApplicationMessage("");
-      try {
-        const response = await fetch(`${API_URL}/api/tenants/applications`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ propertyId: property.id || property._id }),
-        });
-        const result = await response.json();
-        if (!response.ok) {
-          throw new Error(result.message || "Unable to submit your rental application.");
-        }
-        setApplicationMessage("Rental application submitted. You can track its status from your tenant dashboard.");
-      } catch (applicationSubmitError) {
-        setApplicationError(applicationSubmitError.message || "Unable to submit your rental application.");
+    setApplicationError("");
+    setApplicationMessage("");
+    try {
+      const response = await fetch(`${API_URL}/api/tenants/applications`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ propertyId: property.id || property._id }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to submit your rental application.");
       }
+      setApplicationMessage("Rental application submitted. You can track its status from your tenant dashboard.");
+    } catch (applicationSubmitError) {
+      setApplicationError(applicationSubmitError.message || "Unable to submit your rental application.");
+    }
   }
 
   return (
-    <div className="bg-light min-vh-100">
-      <div className="bg-white border-bottom py-3">
-        <div className="container">
-          <Link to="/properties" className="text-success text-decoration-none">
-            <HiArrowLeft className="me-1" />
+    <div className="bg-body-tertiary min-vh-100">
+      <div className="bg-body border-bottom py-3">
+        <div className="container d-flex flex-wrap align-items-center gap-2">
+          <Link to="/properties" className="text-success text-decoration-none fw-semibold d-inline-flex align-items-center gap-1">
+            <HiArrowLeft />
             Back to Properties
           </Link>
-          <span className="text-secondary ms-3">
-            {property.city}
+          <span className="text-body-secondary">
+            · {property.city}
             {property.locality ? ` › ${property.locality}` : ""}
           </span>
         </div>
       </div>
 
-      <main className="container py-4">
+      <div className="container py-4">
         {property.images?.[0] ? (
-          <img
-            src={property.images[0]}
-            alt={property.title}
-            className="img-fluid w-100 rounded mb-4"
-            style={{ maxHeight: "420px", objectFit: "cover" }}
-          />
+          <div className="ratio ratio-21x9 rounded-4 overflow-hidden shadow-sm mb-4 bg-body-secondary">
+            <img
+              src={property.images[0]}
+              alt={property.title}
+              className="object-fit-cover w-100 h-100"
+            />
+          </div>
         ) : (
-          <div className="bg-secondary-subtle rounded p-5 text-center mb-4">
+          <div className="bg-body-secondary rounded-4 p-5 text-center text-body-secondary mb-4 border">
             No image available
           </div>
         )}
 
         {property.isVerified && (
-          <div className="alert alert-success py-2">
+          <div className="alert alert-success border rounded-3 py-2 mb-4">
             <strong>Verified Property</strong>
-            <span className="ms-2 small">Hamdail Real Estate has reviewed the submitted property information and verification documents.</span>
+            <span className="ms-2 small">
+              Hamdail Real Estate has reviewed the submitted property information and verification documents.
+            </span>
           </div>
         )}
 
         {property.media?.length > 0 && (
-          <div className="card border-0 shadow-sm mb-4">
-            <div className="card-body">
+          <div className="card border shadow-sm rounded-4 mb-4">
+            <div className="card-body p-4 d-flex flex-column gap-4">
               {["EXTERIOR", "INTERIOR", "FLOOR_PLAN", "ADDITIONAL"].map((category) => {
                 const items = property.media.filter((item) => item.category === category);
                 if (!items.length) return null;
                 return (
-                  <section className="mb-4" key={category}>
-                    <h2 className="h5 fw-bold">{category === "FLOOR_PLAN" ? "Floor Plans" : category.charAt(0) + category.slice(1).toLowerCase()}</h2>
+                  <section key={category}>
+                    <h2 className="h5 fw-bold mb-3">
+                      {category === "FLOOR_PLAN"
+                        ? "Floor Plans"
+                        : category.charAt(0) + category.slice(1).toLowerCase()}
+                    </h2>
                     <div className="row g-3">
                       {items.map((item) => (
                         <div className="col-6 col-md-3" key={item.id}>
                           {item.mediaType === "VIDEO" ? (
-                            <video src={item.fileUrl} controls className="w-100 rounded" />
+                            <video src={item.fileUrl} controls className="w-100 rounded-3" />
                           ) : (
-                            <img src={item.fileUrl} alt={`${item.floor || ""} ${item.room || category}`} className="img-fluid rounded w-100" style={{ height: 160, objectFit: "cover" }} />
+                            <div className="ratio ratio-4x3 rounded-3 overflow-hidden bg-body-secondary">
+                              <img
+                                src={item.fileUrl}
+                                alt={`${item.floor || ""} ${item.room || category}`}
+                                className="object-fit-cover w-100 h-100"
+                              />
+                            </div>
                           )}
                         </div>
                       ))}
@@ -169,23 +181,23 @@ const PropertyDetails = () => {
 
         <div className="row g-4">
           <div className="col-lg-8">
-            <section className="card border-0 shadow-sm">
+            <section className="card border shadow-sm rounded-4">
               <div className="card-body p-4">
                 <div className="d-flex flex-wrap gap-2 mb-3">
-                  <span className="badge text-bg-success">
+                  <span className="badge rounded-pill bg-success-subtle text-success-emphasis px-3 py-2">
                     For {listingIntent || "sale"}
                   </span>
                   {property.propertyType && (
-                    <span className="badge text-bg-secondary text-capitalize">
+                    <span className="badge rounded-pill bg-secondary-subtle text-secondary-emphasis text-capitalize px-3 py-2">
                       {property.propertyType}
                     </span>
                   )}
                 </div>
 
-                <h1 className="h3 fw-bold">{property.title}</h1>
-                <p className="text-secondary">
-                  <HiLocationMarker className="text-success me-1" />
-                  {property.locality}, {property.city}
+                <h1 className="h3 fw-bold mb-2">{property.title}</h1>
+                <p className="text-body-secondary d-flex align-items-center gap-1">
+                  <HiLocationMarker className="text-success" />
+                  {[property.locality, property.city].filter(Boolean).join(", ")}
                 </p>
 
                 <hr />
@@ -193,41 +205,39 @@ const PropertyDetails = () => {
                 <div className="row text-center g-3">
                   <div className="col">
                     <div className="fw-bold fs-5">{property.bhk ?? "—"}</div>
-                    <div className="text-secondary small">Bedrooms</div>
+                    <div className="text-body-secondary small">Bedrooms</div>
                   </div>
                   <div className="col border-start">
-                    <div className="fw-bold fs-5">
-                      {property.bathrooms ?? "—"}
-                    </div>
-                    <div className="text-secondary small">Bathrooms</div>
+                    <div className="fw-bold fs-5">{property.bathrooms ?? "—"}</div>
+                    <div className="text-body-secondary small">Bathrooms</div>
                   </div>
                   <div className="col border-start">
                     <div className="fw-bold fs-5">{area.toLocaleString()}</div>
-                    <div className="text-secondary small">m²</div>
+                    <div className="text-body-secondary small">m²</div>
                   </div>
                 </div>
 
                 <hr />
 
                 <h2 className="h5 fw-bold">Description</h2>
-                <p className="text-secondary mb-0">
+                <p className="text-body-secondary mb-0">
                   {property.description || "No description available."}
                 </p>
 
                 {property.amenities?.length > 0 && (
                   <>
                     <hr />
-                    <h2 className="h5 fw-bold">Amenities</h2>
-                    <ul className="list-group list-group-flush">
+                    <h2 className="h5 fw-bold mb-3">Amenities</h2>
+                    <div className="d-flex flex-wrap gap-2">
                       {property.amenities.map((amenity, index) => (
-                        <li
-                          className="list-group-item px-0"
+                        <span
+                          className="badge rounded-pill bg-body-secondary text-body px-3 py-2 fw-normal border"
                           key={`${amenity}-${index}`}
                         >
                           {amenity}
-                        </li>
+                        </span>
                       ))}
-                    </ul>
+                    </div>
                   </>
                 )}
               </div>
@@ -235,111 +245,99 @@ const PropertyDetails = () => {
           </div>
 
           <aside className="col-lg-4">
-            <div className="card border-0 shadow-sm">
+            <div className="card border shadow-sm rounded-4">
               <div className="card-body p-4">
-                <div className="text-secondary small mb-2">
+                <div className="text-body-secondary small mb-1">
                   {listingIntent === "rent" ? "Monthly Rent" : "Price"}
                 </div>
-                <div className="h3 fw-bold text-success">
+                <div className="h3 fw-bold text-success mb-2">
                   {formatPrice(property.price)}
                 </div>
 
-                {["sale", "rent"].includes(listingIntent) &&
-                  ["sale", "rent", "active"].includes(property.status) && (
-                  <>
-                    <p className="text-secondary small">
-                      {listingIntent === "rent"
-                        ? "Apply for this rental. The admin will review your application."
-                        : "Send a demo purchase request to the admin for approval. No money is charged."}
-                    </p>
-                    {applicationMessage && (
-                      <div className="alert alert-success py-2" role="status">{applicationMessage}</div>
-                    )}
-                    {applicationError && (
-                      <div className="alert alert-warning py-2" role="alert">{applicationError}</div>
-                    )}
-                    {user?.role === "buyer" ? (
-                      listingIntent === "rent" ? (
-                        <button
-                          type="button"
-                          className="btn btn-success w-100"
-                          onClick={applyForRental}
-                        >
-                          Apply for rental
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-success w-100"
-                          onClick={() =>
-                            navigate(`/payment/checkout/${encodeURIComponent(id)}`)
-                          }
-                        >
-                          Request approval
-                        </button>
-                      )
-                    ) : user ? (
-                      <p className="text-secondary small mb-0">
-                        Only buyer accounts can request this listing.
-                      </p>
-                    ) : (
-                      <Link
-                        to="/login"
-                        className="btn btn-success w-100"
-                      >
-                        Sign in to request approval
-                      </Link>
-                    )}
-                  </>
-                )}
-
                 {pricePerSquareMeter !== null && (
-                  <p className="text-secondary small mb-0">
+                  <p className="text-body-secondary small mb-3">
                     ETB {pricePerSquareMeter.toLocaleString("en-ET")} / m²
                     {listingIntent === "rent" ? " / month" : ""}
                   </p>
                 )}
 
+                {["sale", "rent"].includes(listingIntent) &&
+                  ["sale", "rent", "active"].includes(property.status) && (
+                    <div className="mb-3">
+                      <p className="text-body-secondary small">
+                        {listingIntent === "rent"
+                          ? "Apply for this rental. The admin will review your application."
+                          : "Send a demo purchase request to the admin for approval. No money is charged."}
+                      </p>
+                      {applicationMessage && (
+                        <div className="alert alert-success py-2 small" role="status">{applicationMessage}</div>
+                      )}
+                      {applicationError && (
+                        <div className="alert alert-warning py-2 small" role="alert">{applicationError}</div>
+                      )}
+                      {user?.role === "buyer" ? (
+                        listingIntent === "rent" ? (
+                          <button
+                            type="button"
+                            className="btn btn-success w-100 fw-semibold"
+                            onClick={applyForRental}
+                          >
+                            Apply for rental
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-success w-100 fw-semibold"
+                            onClick={() => navigate(`/payment/checkout/${encodeURIComponent(id)}`)}
+                          >
+                            Request approval
+                          </button>
+                        )
+                      ) : user ? (
+                        <p className="text-body-secondary small mb-0">
+                          Only buyer accounts can request this listing.
+                        </p>
+                      ) : (
+                        <Link to="/login" className="btn btn-success w-100 fw-semibold">
+                          Sign in to request approval
+                        </Link>
+                      )}
+                    </div>
+                  )}
+
                 <hr />
 
                 <h2 className="h6 fw-bold">Contact {contactLabel}</h2>
-                <p className="mb-2">
+                <p className="mb-3 text-body-secondary">
                   {property.seller?.name || "Property representative"}
                 </p>
-                {property.seller?.phone && (
-                  <a
-                    className="btn btn-success w-100 mb-2"
-                    href={`tel:${property.seller.phone}`}
-                  >
-                    Call {contactLabel}
-                  </a>
-                )}
-                {questionEmail && (
-                  <a
-                    className="btn btn-outline-success w-100 mb-2"
-                    href={questionEmail}
-                  >
-                    Ask a Question
-                  </a>
-                )}
-                {viewingEmail && (
-                  <a
-                    className="btn btn-outline-success w-100"
-                    href={viewingEmail}
-                  >
-                    Schedule a Viewing
-                  </a>
-                )}
-                {!property.seller?.phone && !property.seller?.email && (
-                  <p className="text-secondary small mb-0">
-                    Contact details are not available for this listing.
-                  </p>
-                )}
+                <div className="d-grid gap-2">
+                  {property.seller?.phone && (
+                    <a className="btn btn-success" href={`tel:${property.seller.phone}`}>
+                      Call {contactLabel}
+                    </a>
+                  )}
+                  {questionEmail && (
+                    <a className="btn btn-outline-success" href={questionEmail}>
+                      Ask a Question
+                    </a>
+                  )}
+                  {viewingEmail && (
+                    <a className="btn btn-outline-success" href={viewingEmail}>
+                      Schedule a Viewing
+                    </a>
+                  )}
+                  {!property.seller?.phone && !property.seller?.email && (
+                    <p className="text-body-secondary small mb-0">
+                      Contact details are not available for this listing.
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           </aside>
         </div>
-      </main>
+      </div>
     </div>
   );
 };

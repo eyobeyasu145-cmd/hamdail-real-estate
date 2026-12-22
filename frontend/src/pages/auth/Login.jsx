@@ -5,7 +5,6 @@ import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import ThemeToggle from "../../components/common/ThemeToggle";
 import { API_URL } from "../../api";
-import "./Auth.css";
 
 function PasswordRequirements({ password, id }) {
   const passwordBytes = new TextEncoder().encode(password).length;
@@ -21,7 +20,7 @@ function PasswordRequirements({ password, id }) {
   return (
     <ul id={id} className="list-unstyled small mb-3" aria-label="Password requirements" aria-live="polite">
       {requirements.map(({ label, met }) => (
-        <li key={label} className={met ? "text-success" : password ? "text-danger" : "text-muted"}>
+        <li key={label} className={met ? "text-success" : password ? "text-danger" : "text-body-secondary"}>
           <span aria-hidden="true">{met ? "✓" : "○"}</span> {label}
         </li>
       ))}
@@ -40,13 +39,13 @@ export default function Auth() {
       ? "register"
       : pathname === "/verify-email"
         ? "verify"
-      : pathname.startsWith("/reset-password")
-        ? "reset"
-        : "login",
+        : pathname.startsWith("/reset-password")
+          ? "reset"
+          : "login",
   );
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
-  const [role, setRole] = useState("buyer");
+  const [role] = useState("buyer");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -103,9 +102,7 @@ export default function Auth() {
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) {
-          throw new Error(
-            result.message || "Verification link is invalid or expired.",
-          );
+          throw new Error(result.message || "Verification link is invalid or expired.");
         }
         setMessage(result.message);
         setPage("login");
@@ -118,9 +115,7 @@ export default function Auth() {
   }, [navigate, pathname, search]);
 
   const checkPasswordStrength = (candidate) => {
-    if (candidate.length < 8) {
-      return "Password must have at least 8 characters.";
-    }
+    if (candidate.length < 8) return "Password must have at least 8 characters.";
     if (
       !/[a-z]/.test(candidate) ||
       !/[A-Z]/.test(candidate) ||
@@ -138,11 +133,9 @@ export default function Auth() {
   const handleLogin = async (event) => {
     event.preventDefault();
     setMessage("");
-
     setLoading(true);
     try {
       const result = await postAuth("login", { identifier: email, password });
-
       login(result.user, result.token);
       if (["seller", "agent"].includes(result.user.role)) {
         navigate("/seller-dashboard");
@@ -272,371 +265,350 @@ export default function Auth() {
   };
 
   return (
-    <main className={`auth-page container-fluid min-vh-100 d-flex align-items-center justify-content-center p-3 ${page === "login" ? "login-auth-page" : ""}`}>
-      {page !== "login" && <ThemeToggle className="auth-theme-toggle" />}
-      {page === "login" && (
-        <header className="login-topbar">
-          <Link to="/" className="login-wordmark">
-            <img src="/real-estate/hamdail-icon.png" alt="" />
-            <span>Hamdail Real Estate</span>
+    <div className="min-vh-100 d-flex flex-column brand-surface">
+      <header className="navbar navbar-dark px-3 px-md-4 border-bottom border-light border-opacity-10">
+        <Link to="/" className="navbar-brand d-flex align-items-center gap-2 fw-bold">
+          <img
+            src="/real-estate/hamdail-icon.png"
+            alt=""
+            width="32"
+            height="32"
+            className="rounded-circle object-fit-cover border border-warning border-opacity-50"
+          />
+          <span>Hamdail Real Estate</span>
+        </Link>
+        <div className="d-flex align-items-center gap-2 gap-sm-3">
+          <Link to="/" className="text-warning text-decoration-none small fw-semibold d-none d-sm-inline">
+            {amharic ? "← ወደ መነሻ" : "← Back to home"}
           </Link>
-          <nav className="login-topbar-actions" aria-label="Page actions">
-            <Link to="/" className="login-back-home">
-              {amharic ? "← ወደ መነሻ" : "← Back to home"}
-            </Link>
-            <label className="navbar-language login-language">
-              <span className="visually-hidden">Language</span>
-              <select
-                value={language}
-                onChange={(event) => setLanguage(event.target.value)}
-                aria-label="Language"
-              >
-                <option value="en">EN</option>
-                <option value="am">አማርኛ</option>
-              </select>
-            </label>
-            <ThemeToggle className="auth-header-theme" />
-          </nav>
-        </header>
-      )}
-      <section className="card auth-card shadow p-4">
-        {page !== "login" ? (
-          <Link
-            to="/"
-            className="auth-brand text-center text-decoration-none mb-4"
+          <select
+            className="form-select form-select-sm bg-dark bg-opacity-25 text-white border-light border-opacity-25 w-auto"
+            value={language}
+            onChange={(event) => setLanguage(event.target.value)}
+            aria-label="Language"
           >
-            Hamdail Real Estate
-          </Link>
-        ) : null}
+            <option value="en" className="text-dark">EN</option>
+            <option value="am" className="text-dark">አማርኛ</option>
+          </select>
+          <ThemeToggle />
+        </div>
+      </header>
 
-        {/* Page selection */}
-        {page !== "login" && (
-          <div className="btn-group mb-4" role="group">
-            <button
-              type="button"
-              className={`btn ${page === "login" ? "btn-success" : "btn-outline-success"}`}
-              onClick={() => changePage("login")}
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              className={`btn ${page === "register" ? "btn-success" : "btn-outline-success"}`}
-              onClick={() => changePage("register")}
-            >
-              Register
-            </button>
-            <button
-              type="button"
-              className={`btn ${page === "reset" ? "btn-success" : "btn-outline-success"}`}
-              onClick={() => changePage("reset")}
-            >
-              Reset
-            </button>
-          </div>
-        )}
-
-        <h1 className={page === "login" ? "login-title" : "h4 mb-3"}>
-          {page === "login" && (amharic ? "እንኳን ደህና መጡ" : "Welcome back")}
-          {page === "register" && "Create an account"}
-          {page === "verify" && "Verify your email"}
-          {page === "reset" && "Reset password"}
-        </h1>
-        {message && <div className="alert alert-info">{message}</div>}
-
-        {/* this is for Register */}
-        {page === "register" && (
-          <form onSubmit={handleRegister}>
-            <p className="form-text">
-              Public registration is for buyers only. Owner, agent, and admin accounts are created by the administrator.
-            </p>
-            <label className="form-label">Full name</label>
-            <input
-              className="form-control mb-3"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-
-            <label className="form-label" htmlFor="registration-username">Username</label>
-            <input
-              id="registration-username"
-              type="text"
-              className="form-control mb-3"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              minLength={3}
-              maxLength={40}
-              pattern="[A-Za-z0-9._-]{3,40}"
-              title="Use 3 to 40 letters, numbers, dots, underscores, or hyphens."
-              required
-            />
-
-            <label className="form-label" htmlFor="registration-phone">Phone number</label>
-            <input
-              id="registration-phone"
-              type="tel"
-              className="form-control mb-3"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              autoComplete="tel"
-              placeholder="+251 911 000 000"
-              pattern="\+?[0-9\s().-]{7,25}"
-              title="Enter a phone number with 7 to 15 digits."
-              required
-            />
-
-            <label className="form-label">Email address</label>
-            <input
-              type="email"
-              className="form-control mb-3"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-
-            <label className="form-label">Password</label>
-            <div className="input-group mb-3">
-              <input
-                type={showPassword ? "text" : "password"}
-                className="form-control"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-describedby="registration-password-requirements"
-                minLength={8}
-                maxLength={72}
-                required
-              />
-              <button
-                type="button"
-                className="btn btn-outline-secondary"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label="Toggle password visibility"
-              >
-                {showPassword ? <HiEyeOff /> : <HiEye />}
-              </button>
+      <main className="flex-grow-1 d-flex align-items-center justify-content-center p-3 p-md-4">
+        <section className="card border-0 shadow-lg rounded-4 w-100" style={{ maxWidth: 460 }}>
+          <div className="card-body p-4 p-md-5">
+            <div className="btn-group w-100 mb-4" role="group" aria-label="Account actions">
+              {[
+                ["login", "Login"],
+                ["register", "Register"],
+                ["reset", "Reset"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`btn btn-sm fw-semibold ${page === key ? "btn-success" : "btn-outline-secondary"}`}
+                  onClick={() => changePage(key)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <PasswordRequirements password={password} id="registration-password-requirements" />
 
-            <label className="form-label">Confirm password</label>
-            <div className="input-group mb-3">
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                className="form-control"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                minLength={8}
-                maxLength={72}
-                required
-              />
-              <button
-                type="button"
-                className="btn btn-outline-secondary"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                aria-label="Toggle confirm password visibility"
-              >
-                {showConfirmPassword ? <HiEyeOff /> : <HiEye />}
-              </button>
-            </div>
-            <button className="btn btn-success w-100" type="submit" disabled={loading}>
-              {loading ? "Creating account..." : "Create Account"}
-            </button>
-          </form>
-        )}
+            <h1 className="h4 fw-bold text-center mb-1">
+              {page === "login" && (amharic ? "እንኳን ደህና መጡ" : "Welcome back")}
+              {page === "register" && "Create an account"}
+              {page === "verify" && "Verify your email"}
+              {page === "reset" && "Reset password"}
+            </h1>
+            {page === "login" && (
+              <p className="text-body-secondary small text-center mb-4">
+                {amharic
+                  ? "ቤቶችን ለማስቀመጥ እና ባለቤቶችን ለማግኘት ይግቡ።"
+                  : "Log in to save homes and contact owners."}
+              </p>
+            )}
 
-        {page === "verify" && (
-          <div>
-            <p>
-              {email
-                ? "Check your inbox and open the verification link we sent you."
-                : "Open the verification link sent to your email address."}
-            </p>
-            <label className="form-label">Email address</label>
-            <input
-              type="email"
-              className="form-control mb-3"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <button
-              type="button"
-              className="btn btn-outline-success w-100 mt-2"
-              onClick={handleResendVerification}
-              disabled={loading}
-            >
-              {loading ? "Sending..." : "Resend verification link"}
-            </button>
-          </div>
-        )}
+            {message && <div className="alert alert-info small py-2 mb-3">{message}</div>}
 
-        {/* this is for reset password */}
-        {page === "reset" && (
-          <form onSubmit={handleResetPassword}>
-            <label className="form-label">Email address</label>
-            <input
-              type="email"
-              className="form-control mb-3"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-
-            {!resetCodeSent ? (
-              <button className="btn btn-success w-100" type="submit" disabled={loading}>
-                {loading ? "Sending code..." : "Send reset code"}
-              </button>
-            ) : (
-              <>
-                <p className="form-text">
-                  Reset codes are sent only to active, verified accounts. If you have not verified your email yet,
-                  verify it first.
+            {page === "register" && (
+              <form onSubmit={handleRegister}>
+                <p className="form-text mb-3">
+                  Public registration is for buyers only. Owner, agent, and admin accounts are created by the administrator.
                 </p>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="reg-name">Full name</label>
+                  <input id="reg-name" className="form-control" value={name} onChange={(e) => setName(e.target.value)} required />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="registration-username">Username</label>
+                  <input
+                    id="registration-username"
+                    type="text"
+                    className="form-control"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    autoComplete="username"
+                    minLength={3}
+                    maxLength={40}
+                    pattern="[A-Za-z0-9._-]{3,40}"
+                    title="Use 3 to 40 letters, numbers, dots, underscores, or hyphens."
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="registration-phone">Phone number</label>
+                  <input
+                    id="registration-phone"
+                    type="tel"
+                    className="form-control"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    autoComplete="tel"
+                    placeholder="+251 911 000 000"
+                    pattern="\+?[0-9\s().-]{7,25}"
+                    title="Enter a phone number with 7 to 15 digits."
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="reg-email">Email address</label>
+                  <input id="reg-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                </div>
+                <div className="mb-2">
+                  <label className="form-label fw-semibold" htmlFor="reg-password">Password</label>
+                  <div className="input-group">
+                    <input
+                      id="reg-password"
+                      type={showPassword ? "text" : "password"}
+                      className="form-control"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      aria-describedby="registration-password-requirements"
+                      minLength={8}
+                      maxLength={72}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <HiEyeOff /> : <HiEye />}
+                    </button>
+                  </div>
+                </div>
+                <PasswordRequirements password={password} id="registration-password-requirements" />
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="reg-confirm">Confirm password</label>
+                  <div className="input-group">
+                    <input
+                      id="reg-confirm"
+                      type={showConfirmPassword ? "text" : "password"}
+                      className="form-control"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      minLength={8}
+                      maxLength={72}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      aria-label="Toggle confirm password visibility"
+                    >
+                      {showConfirmPassword ? <HiEyeOff /> : <HiEye />}
+                    </button>
+                  </div>
+                </div>
+                <button className="btn btn-success w-100 fw-semibold" type="submit" disabled={loading}>
+                  {loading ? "Creating account..." : "Create Account"}
+                </button>
+              </form>
+            )}
+
+            {page === "verify" && (
+              <div>
+                <p className="text-body-secondary small">
+                  {email
+                    ? "Check your inbox and open the verification link we sent you."
+                    : "Open the verification link sent to your email address."}
+                </p>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="verify-email">Email address</label>
+                  <input id="verify-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                </div>
                 <button
                   type="button"
-                  className="btn btn-link w-100 mb-2"
-                  onClick={handleResendResetCode}
+                  className="btn btn-outline-success w-100"
+                  onClick={handleResendVerification}
                   disabled={loading}
                 >
-                  Resend reset code
+                  {loading ? "Sending..." : "Resend verification link"}
                 </button>
-                <label className="form-label">Six-digit reset code</label>
-                <input
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  className="form-control mb-3"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  required
-                />
-                <label className="form-label">New password</label>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  className="form-control mb-3"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-describedby="reset-password-requirements"
-                  minLength={8}
-                  maxLength={72}
-                  required
-                />
-                <PasswordRequirements password={password} id="reset-password-requirements" />
-                <label className="form-label">Confirm new password</label>
-                <input
-                  type={showConfirmPassword ? "text" : "password"}
-                  className="form-control mb-3"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  minLength={8}
-                  maxLength={72}
-                  required
-                />
-              </>
+              </div>
             )}
-            <button
-              type="button"
-              className="btn btn-link w-100"
-              onClick={() => changePage("verify")}
-            >
-              Verify email first
-            </button>
-            {resetCodeSent && (
-              <button className="btn btn-success w-100" type="submit" disabled={loading}>
-                {loading ? "Resetting..." : "Reset Password"}
-              </button>
-            )}
-          </form>
-        )}
 
-        {/* this is for login */}
-        {page === "login" && (
-          <form onSubmit={handleLogin}>
-            <p className="login-subtitle">
-              {amharic
-                ? "ቤቶችን ለማስቀመጥ እና ባለቤቶችን ለማግኘት ይግቡ።"
-                : "Log in to save homes and contact owners."}
-            </p>
-            <label className="form-label login-label" htmlFor="login-email">
-              {amharic ? "የተጠቃሚ ስም ወይም ኢሜይል" : "Username or email"}
-            </label>
-            <div className="login-input-wrap">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="m4 7 8 6 8-6" />
-              </svg>
-              <input
-                id="login-email"
-                type="text"
-                className="form-control"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="username"
-                placeholder={amharic ? "የተጠቃሚ ስም ወይም ኢሜይል ያስገቡ" : "you@example.com"}
-                required
-              />
-            </div>
+            {page === "reset" && (
+              <form onSubmit={handleResetPassword}>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="reset-email">Email address</label>
+                  <input id="reset-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                </div>
 
-            <div className="login-password-heading">
-              <label className="form-label login-label" htmlFor="login-password">
-                {amharic ? "የይለፍ ቃል" : "Password"}
-              </label>
-              <button type="button" onClick={() => changePage("reset")}>
-                {amharic ? "የይለፍ ቃል ረሱ?" : "Forgot password?"}
-              </button>
-            </div>
-            <div className="login-input-wrap">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="5" y="10" width="14" height="10" rx="2" />
-                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
-              </svg>
-              <input
-                id="login-password"
-                type={showPassword ? "text" : "password"}
-                className="form-control"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={amharic ? "የይለፍ ቃልዎን ያስገቡ" : "Enter your password"}
-                required
-              />
-              <button
-                type="button"
-                className="login-password-toggle"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label="Toggle password visibility"
-              >
-                {showPassword ? <HiEyeOff /> : <HiEye />}
-              </button>
-            </div>
-            <button className="btn btn-success w-100 login-submit" type="submit" disabled={loading}>
-              {loading
-                ? amharic ? "በመግባት ላይ..." : "Logging in..."
-                : amharic ? "ግባ" : "Login"}
-            </button>
-            <div className="login-links">
-              <span>
-                {amharic ? "አዲስ ነዎት?" : "New here?"}{" "}
-                <button type="button" onClick={() => changePage("register")}>
-                  {amharic ? "መለያ ይፍጠሩ" : "Create an account"}
+                {!resetCodeSent ? (
+                  <button className="btn btn-success w-100 fw-semibold" type="submit" disabled={loading}>
+                    {loading ? "Sending code..." : "Send reset code"}
+                  </button>
+                ) : (
+                  <>
+                    <p className="form-text">
+                      Reset codes are sent only to active, verified accounts. If you have not verified your email yet, verify it first.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm w-100 mb-2"
+                      onClick={handleResendResetCode}
+                      disabled={loading}
+                    >
+                      Resend reset code
+                    </button>
+                    <div className="mb-3">
+                      <label className="form-label fw-semibold" htmlFor="reset-code">Six-digit reset code</label>
+                      <input
+                        id="reset-code"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        className="form-control"
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="mb-2">
+                      <label className="form-label fw-semibold" htmlFor="reset-password">New password</label>
+                      <input
+                        id="reset-password"
+                        type={showPassword ? "text" : "password"}
+                        className="form-control"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        aria-describedby="reset-password-requirements"
+                        minLength={8}
+                        maxLength={72}
+                        required
+                      />
+                    </div>
+                    <PasswordRequirements password={password} id="reset-password-requirements" />
+                    <div className="mb-3">
+                      <label className="form-label fw-semibold" htmlFor="reset-confirm">Confirm new password</label>
+                      <input
+                        id="reset-confirm"
+                        type={showConfirmPassword ? "text" : "password"}
+                        className="form-control"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        minLength={8}
+                        maxLength={72}
+                        required
+                      />
+                    </div>
+                    <button className="btn btn-success w-100 fw-semibold mb-2" type="submit" disabled={loading}>
+                      {loading ? "Resetting..." : "Reset Password"}
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm w-100 mt-1"
+                  onClick={() => changePage("verify")}
+                >
+                  Verify email first
                 </button>
-              </span>
-            </div>
-          </form>
-        )}
+              </form>
+            )}
 
-        {page !== "login" && (
-          <p className="small text-center text-secondary mt-4 mb-0">
-            Find your place with Hamdail Real Estate.
-          </p>
-        )}
-      </section>
-      {page === "login" && (
-        <footer className="login-footer">
-          © 2026 Dire Dawa University - Department of Computer Science
-        </footer>
-      )}
-    </main>
+            {page === "login" && (
+              <form onSubmit={handleLogin}>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="login-email">
+                    {amharic ? "የተጠቃሚ ስም ወይም ኢሜይል" : "Username or email"}
+                  </label>
+                  <input
+                    id="login-email"
+                    type="text"
+                    className="form-control"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="username"
+                    placeholder={amharic ? "የተጠቃሚ ስም ወይም ኢሜይል ያስገቡ" : "you@example.com"}
+                    required
+                  />
+                </div>
+
+                <div className="mb-3">
+                  <div className="d-flex justify-content-between align-items-baseline mb-1">
+                    <label className="form-label fw-semibold mb-0" htmlFor="login-password">
+                      {amharic ? "የይለፍ ቃል" : "Password"}
+                    </label>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-decoration-none"
+                      onClick={() => changePage("reset")}
+                    >
+                      {amharic ? "የይለፍ ቃል ረሱ?" : "Forgot password?"}
+                    </button>
+                  </div>
+                  <div className="input-group">
+                    <input
+                      id="login-password"
+                      type={showPassword ? "text" : "password"}
+                      className="form-control"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={amharic ? "የይለፍ ቃልዎን ያስገቡ" : "Enter your password"}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <HiEyeOff /> : <HiEye />}
+                    </button>
+                  </div>
+                </div>
+
+                <button className="btn btn-success w-100 fw-semibold py-2" type="submit" disabled={loading}>
+                  {loading
+                    ? amharic ? "በመግባት ላይ..." : "Logging in..."
+                    : amharic ? "ግባ" : "Login"}
+                </button>
+
+                <p className="text-center small text-body-secondary mt-3 mb-0">
+                  {amharic ? "አዲስ ነዎት?" : "New here?"}{" "}
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm p-0 fw-semibold text-decoration-none align-baseline"
+                    onClick={() => changePage("register")}
+                  >
+                    {amharic ? "መለያ ይፍጠሩ" : "Create an account"}
+                  </button>
+                </p>
+              </form>
+            )}
+          </div>
+        </section>
+      </main>
+
+      <footer className="text-center py-3 small text-white-50 border-top border-light border-opacity-10">
+        © 2026 Dire Dawa University - Department of Computer Science
+      </footer>
+    </div>
   );
 }

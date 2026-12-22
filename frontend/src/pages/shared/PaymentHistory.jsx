@@ -52,11 +52,11 @@ export default function PaymentHistory() {
   const isBuyer = user?.role === "buyer";
 
   return (
-    <main className="container-fluid min-vh-100 bg-light py-4">
-      <div className="container">
+    <div className="container-fluid py-4 px-3 px-lg-4">
+      <div className="mx-auto" style={{ maxWidth: 1120 }}>
         <div className="mb-4">
           <h1 className="h3 fw-bold mb-1">Payment request history</h1>
-          <p className="text-secondary mb-0">
+          <p className="text-body-secondary mb-0">
             {isBuyer
               ? "Track your demo property requests. They do not collect real money."
               : "Review requests made for your properties and see their outcomes."}
@@ -65,38 +65,53 @@ export default function PaymentHistory() {
 
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {loading ? (
-          <div className="text-secondary" role="status">Loading history...</div>
+          <div className="d-flex align-items-center gap-2 text-body-secondary" role="status">
+            <span className="spinner-border spinner-border-sm text-success" aria-hidden="true" />
+            Loading history...
+          </div>
         ) : payments.length === 0 ? (
-          <div className="card border-0 shadow-sm">
-            <div className="card-body p-4 text-secondary">
+          <div className="card border shadow-sm rounded-4">
+            <div className="card-body p-4 text-body-secondary">
               No payment requests yet.
-              {isBuyer && <Link className="ms-2" to="/properties">Browse properties</Link>}
+              {isBuyer && (
+                <Link className="ms-2 fw-semibold text-success" to="/properties">
+                  Browse properties
+                </Link>
+              )}
             </div>
           </div>
         ) : (
           <div className="row g-3">
             {payments.map((payment) => (
               <div className="col-12" key={payment.id}>
-                <article className="card border-0 shadow-sm">
-                  <div className="card-body d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <article className="card border shadow-sm rounded-4">
+                  <div className="card-body p-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div>
-                      <h2 className="h5 fw-semibold mb-1">{payment.propertyTitle}</h2>
-                      <p className="text-secondary mb-2">
+                      <h2 className="h5 fw-bold mb-1">{payment.propertyTitle}</h2>
+                      <p className="text-body-secondary mb-2 small">
                         {payment.property?.area ? `${payment.property.area}, ` : ""}
                         {payment.property?.city || ""}
                         {!isBuyer && payment.buyerName ? ` · Client: ${payment.buyerName}` : ""}
                       </p>
-                      <div className="small text-secondary">
+                      <div className="small text-body-secondary">
                         {new Date(payment.createdAt).toLocaleString()} · Ref {payment.txRef}
                       </div>
                     </div>
-                    <div className="text-end">
-                      <div className="fw-bold">{formatPrice(payment.amount)}</div>
-                      <span className={`badge mt-2 ${payment.status === "approved" || payment.status === "succeeded" ? "text-bg-success" : payment.status === "rejected" || payment.status === "failed" ? "text-bg-secondary" : "text-bg-warning"}`}>
+                    <div className="text-sm-end">
+                      <div className="h5 fw-bold text-success mb-1">{formatPrice(payment.amount)}</div>
+                      <span
+                        className={`badge rounded-pill ${
+                          payment.status === "approved" || payment.status === "succeeded"
+                            ? "bg-success-subtle text-success-emphasis"
+                            : payment.status === "rejected" || payment.status === "failed"
+                              ? "bg-secondary-subtle text-secondary-emphasis"
+                              : "bg-warning-subtle text-warning-emphasis"
+                        }`}
+                      >
                         {statusLabel(payment.status)}
                       </span>
                       {payment.paymentMethod === "demo_manual" && (
-                        <div className="small text-secondary mt-2">Demo only · no money charged</div>
+                        <div className="small text-body-secondary mt-2">Demo only · no money charged</div>
                       )}
                     </div>
                   </div>
@@ -106,6 +121,6 @@ export default function PaymentHistory() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

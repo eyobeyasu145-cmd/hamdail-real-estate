@@ -3,10 +3,15 @@ import { createContext, useContext, useEffect, useState } from "react";
 const ThemeContext = createContext(null);
 const storageKey = "hamdail-theme";
 
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-bs-theme", theme);
+  document.documentElement.dataset.theme = theme;
+}
+
 function getInitialTheme() {
   const savedTheme = window.localStorage.getItem(storageKey);
   const theme = savedTheme === "dark" ? "dark" : "light";
-  document.documentElement.dataset.theme = theme;
+  applyTheme(theme);
   return theme;
 }
 
@@ -15,15 +20,11 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     window.localStorage.setItem(storageKey, theme);
-    document.documentElement.dataset.theme = theme;
+    applyTheme(theme);
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((currentTheme) => {
-      const nextTheme = currentTheme === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = nextTheme;
-      return nextTheme;
-    });
+    setTheme((currentTheme) => (currentTheme === "dark" ? "light" : "dark"));
   };
 
   return (

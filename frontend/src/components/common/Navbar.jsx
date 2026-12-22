@@ -32,29 +32,29 @@ export default function Navbar() {
   const dashboardPath =
     user?.role === "admin"
       ? "/admin-dashboard"
-    : ["seller", "agent"].includes(user?.role)
+      : ["seller", "agent"].includes(user?.role)
         ? "/seller-dashboard"
         : user?.role === "buyer"
           ? "/buyer-dashboard"
           : "/properties";
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark shadow-sm sticky-top site-navbar">
-      <div className="container-fluid px-3">
+    <nav className="navbar navbar-expand-lg navbar-dark brand-surface shadow-sm sticky-top border-bottom border-light border-opacity-10 py-2">
+      <div className="container-fluid px-3 px-lg-4">
         <Link
-          className="navbar-brand d-flex align-items-center me-auto gap-2"
+          className="navbar-brand d-flex align-items-center gap-2 me-auto"
           to="/"
         >
           <img
             src="/real-estate/hamdail-icon.png"
             alt="Hamdail Real Estate logo"
-            className="site-navbar-logo"
+            width="34"
+            height="34"
+            className="rounded-circle object-fit-cover border border-light border-opacity-25"
           />
-
           <span className="fw-bold fs-5">Hamdail Real Estate</span>
         </Link>
 
-        {/* Bootstrap JavaScript controls the mobile menu. */}
         <button
           className="navbar-toggler"
           type="button"
@@ -64,53 +64,51 @@ export default function Navbar() {
           aria-expanded="false"
           aria-label="Toggle navigation"
         >
-          <span className="navbar-toggler-icon"></span>
+          <span className="navbar-toggler-icon" />
         </button>
 
-        {/* Navigation menu */}
         <div
           id="navbarMenu"
           className="collapse navbar-collapse justify-content-end"
         >
-          <ul className="navbar-nav align-items-lg-center gap-lg-3 ">
+          <ul className="navbar-nav align-items-lg-center gap-2 gap-lg-3 pt-3 pt-lg-0">
             <li className="nav-item">
-              <ThemeToggle className="site-theme-toggle" />
-            </li>
-            <li className="nav-item">
-              <Link className="nav-link" to="/">
+              <Link className="nav-link fw-medium" to="/">
                 {copy.home}
               </Link>
             </li>
 
             <li className="nav-item">
-              <Link className="nav-link" to="/properties">
+              <Link className="nav-link fw-medium" to="/properties">
                 {copy.properties}
               </Link>
             </li>
 
             <li className="nav-item">
-              <Link className="nav-link" to="/contact">
+              <Link className="nav-link fw-medium" to="/contact">
                 {copy.contact}
               </Link>
             </li>
 
             <li className="nav-item">
-              <label className="navbar-language">
-                <span className="visually-hidden">Language</span>
-                <select
-                  value={language}
-                  onChange={(event) => setLanguage(event.target.value)}
-                  aria-label="Language"
-                >
-                  <option value="en">EN</option>
-                  <option value="am">አማርኛ</option>
-                </select>
-              </label>
+              <select
+                className="form-select form-select-sm bg-dark bg-opacity-25 text-white border-light border-opacity-25"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value)}
+                aria-label="Language"
+              >
+                <option value="en" className="text-dark">EN</option>
+                <option value="am" className="text-dark">አማርኛ</option>
+              </select>
+            </li>
+
+            <li className="nav-item">
+              <ThemeToggle />
             </li>
 
             <li className="nav-item">
               <Link
-                className="btn navbar-list-property"
+                className="btn btn-warning btn-sm fw-bold text-dark text-nowrap"
                 to="/add-property"
               >
                 {copy.list}
@@ -119,19 +117,19 @@ export default function Navbar() {
 
             {user ? (
               <>
-                <li className="nav-item">
-                  <Link className="nav-link" to="/profile">
+                <li className="nav-item ps-lg-2">
+                  <Link className="nav-link fw-medium" to="/profile">
                     {user.name || copy.profile}
                   </Link>
                 </li>
                 <li className="nav-item">
-                  <Link className="nav-link" to={dashboardPath}>
+                  <Link className="nav-link fw-medium" to={dashboardPath}>
                     {copy.dashboard}
                   </Link>
                 </li>
                 <li className="nav-item">
                   <button
-                    className="btn btn-link nav-link"
+                    className="btn btn-outline-light btn-sm"
                     type="button"
                     onClick={() => {
                       logout();
@@ -143,12 +141,12 @@ export default function Navbar() {
                 </li>
               </>
             ) : (
-              <li className="nav-item border-start ps-lg-3 ms-lg-2">
+              <li className="nav-item ps-lg-2 pt-2 pt-lg-0">
                 <Link
-                  className="nav-link d-flex align-items-center gap-2"
+                  className="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-2"
                   to="/login"
                 >
-                  <HiUserCircle className="fs-4" />
+                  <HiUserCircle className="fs-5" />
                   {copy.login}
                 </Link>
               </li>

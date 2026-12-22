@@ -8,40 +8,47 @@ import {
   HiCurrencyDollar,
   HiVideoCamera,
   HiArrowRight,
+  HiSearch,
 } from "react-icons/hi";
-
 import PropertyCard from "../../components/common/PropertyCard";
 import { useLanguage } from "../../context/LanguageContext";
 import { API_URL } from "../../api";
-import "./LandingPage.css";
 
 const categories = [
-  { name: "Modern Flats", type: "flat", icon: <HiOfficeBuilding /> },
-  { name: "Luxury Villas", type: "villa", icon: <HiHome /> },
-  { name: "Penthouse", type: "penthouse", icon: <HiOfficeBuilding /> },
-  { name: "Commercial", type: "commercial", icon: <HiOfficeBuilding /> },
+  { name: "Modern Flats", am: "ዘመናዊ አፓርትመንት", type: "flat", icon: HiOfficeBuilding },
+  { name: "Luxury Villas", am: "የቅንጦት ቪላ", type: "villa", icon: HiHome },
+  { name: "Penthouse", am: "ፔንትሀውስ", type: "penthouse", icon: HiOfficeBuilding },
+  { name: "Commercial", am: "የንግድ ንብረት", type: "commercial", icon: HiOfficeBuilding },
 ];
 
 const features = [
   {
     title: "Verified Trust",
+    amTitle: "የተረጋገጠ እምነት",
     desc: "Listings checked for ownership, condition, and legality.",
-    icon: <HiShieldCheck />,
+    amDesc: "ባለቤትነት፣ ሁኔታ እና ህጋዊነት የተረጋገጡ ንብረቶች።",
+    icon: HiShieldCheck,
   },
   {
     title: "Smart Search",
+    amTitle: "ብልህ ፍለጋ",
     desc: "Find properties that match your preferences.",
-    icon: <HiLightningBolt />,
+    amDesc: "ከምርጫዎችዎ ጋር የሚገጣጠሙ ንብረቶችን ያግኙ።",
+    icon: HiLightningBolt,
   },
   {
     title: "Best Value",
+    amTitle: "ምርጥ ዋጋ",
     desc: "Explore competitive prices and direct-owner listings.",
-    icon: <HiCurrencyDollar />,
+    amDesc: "ተወዳዳሪ ዋጋዎችን እና ከባለቤት ቀጥታ ንብረቶችን ያስሱ።",
+    icon: HiCurrencyDollar,
   },
   {
     title: "Virtual Tours",
+    amTitle: "ምናባዊ ጉብኝት",
     desc: "Explore properties from the comfort of your home.",
-    icon: <HiVideoCamera />,
+    amDesc: "ከቤትዎ በመቀመጥ ንብረቶችን ያስሱ።",
+    icon: HiVideoCamera,
   },
 ];
 
@@ -53,19 +60,18 @@ function LandingPage() {
     ? {
         eyebrow: "ቤትዎን የሚያገኙበት የተሻለ መንገድ",
         title: "ቤትዎን ያግኙ",
-        location: "በድርዳዋ",
-        lead: "ለሽያጭም ለኪራይም በድራወዋ ያሉ ቤቶችን በአንድ ቦታ ያግኙ።",
+        location: "በድሬዳዋ",
+        lead: "ለሽያጭም ለኪራይም በድሬዳዋ ያሉ ቤቶችን በአንድ ቦታ ያግኙ።",
         buy: "ግዛ",
         rent: "ተከራይ",
-        searchPlaceholder: "በድራወዋ የጎረቤት ስም ይፈልጉ",
-        type: "ዓይነት",
-        price: "ዋጋ (ብር)",
+        searchPlaceholder: "በድሬዳዋ የጎረቤት ስም ይፈልጉ",
+        allTypes: "ሁሉም ዓይነቶች",
         search: "ፈልግ",
         popular: "ታዋቂ፦",
         browseCategory: "በዓይነት ያስሱ",
         featured: "ተለይተው የቀረቡ ንብረቶች",
         viewAll: "ሁሉንም ይመልከቱ",
-        why: "ለምን ሀምዳይል ሪል እስታት?",
+        why: "ለምን ሀምዳይል ሪል እስቴት?",
         ready: "ቤትዎን ለማግኘት ዝግጁ ነዎት?",
         readyText: "ንብረቶችን ያስሱ እና ቀጣዩን ቤትዎን ያግኙ።",
         browse: "ንብረቶችን ይመልከቱ",
@@ -77,9 +83,36 @@ function LandingPage() {
           ["ነፃ ዳሰሳ", "ዋጋዎች በብር"],
         ],
       }
-    : null;
+    : {
+        eyebrow: "A better way to find your place",
+        title: "Find Your Home",
+        location: "in Dire Dawa",
+        lead: "Browse homes for sale and rent across Dire Dawa, all in one place.",
+        buy: "Buy",
+        rent: "Rent",
+        searchPlaceholder: "Search by neighborhood in Dire Dawa",
+        allTypes: "All types",
+        search: "Search",
+        popular: "Popular:",
+        browseCategory: "Browse by Category",
+        featured: "Featured Properties",
+        viewAll: "View All",
+        why: "Why Choose Hamdail Real Estate?",
+        ready: "Ready to Find Your Home?",
+        readyText: "Explore properties and discover your next home.",
+        browse: "Browse Properties",
+        noListings: "No property listings are available yet.",
+        listings: "listings",
+        trust: [
+          ["Verified listings", "Every home checked"],
+          ["Direct owner contact", "Call, WhatsApp, or Telegram"],
+          ["Free to browse", "Prices clearly in ETB"],
+        ],
+      };
+
   const [location, setLocation] = useState("");
   const [listingStatus, setListingStatus] = useState("sale");
+  const [propertyType, setPropertyType] = useState("");
   const [properties, setProperties] = useState([]);
   const [error, setError] = useState("");
 
@@ -98,122 +131,163 @@ function LandingPage() {
   const featured = properties.slice(0, 3);
   const search = (e) => {
     e.preventDefault();
-    navigate(
-      `/properties?${new URLSearchParams({
-        status: listingStatus,
-        ...(location.trim() ? { location: location.trim() } : {}),
-      }).toString()}`,
-    );
+    const params = new URLSearchParams({ status: listingStatus });
+    if (location.trim()) params.set("location", location.trim());
+    if (propertyType) params.set("propertyType", propertyType);
+    navigate(`/properties?${params.toString()}`);
   };
 
   return (
-    <main className="home-page">
+    <div className="bg-body-tertiary">
       {/* Hero */}
-      <section className="hero text-white text-center">
-        <div className="container">
-          <p className="hero-eyebrow motion">{copy?.eyebrow || "A better way to find your place"}</p>
-          <h1 className="display-4 fw-bold mb-3 motion delay-1">
-            {copy?.title || "Find Your Home"}
-            <span>{copy?.location || "in Dire Dawa"}</span>
+      <section className="brand-surface text-white text-center py-5">
+        <div className="container py-lg-5" style={{ maxWidth: 960 }}>
+          <span className="badge rounded-pill bg-warning bg-opacity-25 text-warning text-uppercase px-3 py-2 mb-3 fw-semibold">
+            {copy.eyebrow}
+          </span>
+          <h1 className="display-3 fw-bold mb-3">
+            {copy.title}{" "}
+            <span className="d-block text-warning">{copy.location}</span>
           </h1>
-          <p className="lead mb-4 motion delay-2">
-            {copy?.lead || "Browse homes for sale and rent across Dire Dawa, all in one place."}
+          <p className="lead text-white-50 mx-auto mb-4" style={{ maxWidth: 620 }}>
+            {copy.lead}
           </p>
 
-          <form className="search-box motion delay-3" onSubmit={search}>
-            <div className="search-mode" role="group" aria-label="Listing type">
-              {[
-                ["sale", copy?.buy || "Buy"],
-                ["rent", copy?.rent || "Rent"],
-              ].map(([status, label]) => (
-                <button
-                  type="button"
-                  key={status}
-                  className={`btn${listingStatus === status ? " active" : ""}`}
-                  aria-pressed={listingStatus === status}
-                  onClick={() => setListingStatus(status)}
+          <form
+            className="bg-body rounded-4 p-2 p-md-3 shadow-lg mx-auto"
+            style={{ maxWidth: 820 }}
+            onSubmit={search}
+          >
+            <div className="row g-2 align-items-center">
+              <div className="col-12 col-md-auto">
+                <div className="btn-group w-100" role="group" aria-label="Listing type">
+                  {[
+                    ["sale", copy.buy],
+                    ["rent", copy.rent],
+                  ].map(([status, label]) => (
+                    <button
+                      type="button"
+                      key={status}
+                      className={`btn btn-sm px-3 py-2 fw-semibold ${
+                        listingStatus === status ? "btn-success" : "btn-outline-secondary"
+                      }`}
+                      aria-pressed={listingStatus === status}
+                      onClick={() => setListingStatus(status)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="col-12 col-md">
+                <div className="input-group">
+                  <span className="input-group-text bg-transparent border-end-0 text-body-secondary">
+                    <HiSearch />
+                  </span>
+                  <input
+                    className="form-control border-start-0"
+                    placeholder={copy.searchPlaceholder}
+                    aria-label={copy.searchPlaceholder}
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="col-12 col-sm-6 col-md-auto">
+                <select
+                  className="form-select"
+                  value={propertyType}
+                  onChange={(e) => setPropertyType(e.target.value)}
+                  aria-label="Property type"
                 >
-                  {label}
+                  <option value="">{copy.allTypes}</option>
+                  {categories.map((cat) => (
+                    <option key={cat.type} value={cat.type}>
+                      {amharic ? cat.am : cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="col-12 col-sm-6 col-md-auto">
+                <button className="btn btn-warning fw-bold text-dark w-100 px-4" type="submit">
+                  {copy.search}
                 </button>
-                    ))}
+              </div>
             </div>
-            <input
-              className="form-control border-0"
-              placeholder={copy?.searchPlaceholder || "Search by neighborhood in Dire Dawa"}
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-                <button type="button" className="search-filter">
-                  <span>{copy?.type || "Type"}</span>
-                  <HiArrowRight />
-                </button>
-                <button type="button" className="search-filter">
-                  <span>{copy?.price || "Price (ETB)"}</span>
-                  <HiArrowRight />
-                </button>
-            <button className="btn btn-brand px-4">{copy?.search || "Search"}</button>
           </form>
 
-          <div className="popular-areas motion delay-4">
-                <span>{copy?.popular || "Popular:"}</span>
-                {["Sabian", "Megala", "Kezira", "Addis Herera"].map((area) => (
-                  <button type="button" key={area} onClick={() => setLocation(area)}>
-                    {area}
-                  </button>
+          <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-3 small">
+            <span className="text-white-50">{copy.popular}</span>
+            {["Sabian", "Megala", "Kezira", "Addis Herera"].map((area) => (
+              <button
+                type="button"
+                key={area}
+                className="btn btn-sm btn-outline-light rounded-pill py-1 px-3 border-opacity-50"
+                onClick={() => setLocation(area)}
+              >
+                {area}
+              </button>
             ))}
           </div>
 
-          <div className="hero-trust motion delay-4">
-                {(copy?.trust || [
-                  ["Verified listings", "Every home checked"],
-                  ["Direct owner contact", "Call WhatsApp or Telegram"],
-                  ["Free to browse", "Prices clearly in ETB"],
-                ]).map(([title, detail]) => (
-                  <div key={title}>
-                    <strong>{title}</strong>
-                    <span>{detail}</span>
-                  </div>
-                ))}
+          <div className="row g-3 mt-4 mx-auto" style={{ maxWidth: 760 }}>
+            {copy.trust.map(([title, detail]) => (
+              <div className="col-12 col-md-4" key={title}>
+                <div className="p-3 rounded-3 bg-white bg-opacity-10 border border-light border-opacity-10 h-100">
+                  <strong className="d-block small text-white">{title}</strong>
+                  <span className="small text-white-50">{detail}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* Categories */}
-      <section className="home-section home-categories container py-5">
-        <h2 className="section-title">{copy?.browseCategory || "Browse by Category"}</h2>
-        <div className="row g-4">
-          {categories.map((cat) => (
-            <div className="col-6 col-lg-3" key={cat.type}>
-              <button
-                className="category-card w-100 h-100"
-                onClick={() => navigate(`/properties?propertyType=${cat.type}`)}
-              >
-                <span className="category-icon">{cat.icon}</span>
-                <h5>
-                  {amharic
-                    ? { "Modern Flats": "ዘመናዊ አፓርትመንት", "Luxury Villas": "የቅንጦት ቪላ", Penthouse: "ፔንትሀውስ", Commercial: "የንግድ ንብረት" }[cat.name]
-                    : cat.name}
-                </h5>
-                <small>
-                  {properties.filter((p) => p.propertyType === cat.type).length}{" "}
-                  {copy?.listings || "listings"} →
-                </small>
-              </button>
-            </div>
-          ))}
+      <section className="container py-5">
+        <h2 className="h2 fw-bold mb-4">{copy.browseCategory}</h2>
+        <div className="row g-3 g-md-4">
+          {categories.map((cat) => {
+            const Icon = cat.icon;
+            const count = properties.filter((p) => p.propertyType === cat.type).length;
+            return (
+              <div className="col-6 col-lg-3" key={cat.type}>
+                <button
+                  type="button"
+                  className="card card-hover border shadow-sm rounded-4 w-100 h-100 p-4 text-center bg-body"
+                  onClick={() => navigate(`/properties?propertyType=${cat.type}`)}
+                >
+                  <span
+                    className="rounded-4 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mx-auto mb-3 fs-3"
+                    style={{ width: 56, height: 56 }}
+                  >
+                    <Icon />
+                  </span>
+                  <h3 className="h6 fw-bold mb-1 text-body">{amharic ? cat.am : cat.name}</h3>
+                  <small className="text-body-secondary">
+                    {count} {copy.listings} →
+                  </small>
+                </button>
+              </div>
+            );
+          })}
         </div>
       </section>
 
       {/* Featured Properties */}
-      <section className="home-section home-featured py-5">
+      <section className="bg-body py-5 border-top border-bottom">
         <div className="container">
-          <div className="d-flex justify-content-between align-items-center mb-4">
-            <h2 className="section-title mb-0">{copy?.featured || "Featured Properties"}</h2>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <h2 className="h2 fw-bold mb-0">{copy.featured}</h2>
             <button
-              className="btn btn-outline-brand"
+              type="button"
+              className="btn btn-outline-success d-inline-flex align-items-center gap-2"
               onClick={() => navigate("/properties")}
             >
-              {copy?.viewAll || "View All"} <HiArrowRight />
+              {copy.viewAll} <HiArrowRight />
             </button>
           </div>
 
@@ -226,51 +300,52 @@ function LandingPage() {
             ))}
           </div>
           {!error && featured.length === 0 && (
-            <p className="text-secondary mb-0">{copy?.noListings || "No property listings are available yet."}</p>
+            <p className="text-body-secondary mb-0">{copy.noListings}</p>
           )}
         </div>
       </section>
 
       {/* Features */}
-      <section className="home-section home-benefits container py-5">
-        <h2 className="section-title">{copy?.why || "Why Choose Hamdail Real Estate?"}</h2>
+      <section className="container py-5">
+        <h2 className="h2 fw-bold mb-4">{copy.why}</h2>
         <div className="row g-4">
-          {features.map((feature) => (
-            <div className="col-12 col-md-6 col-lg-3" key={feature.title}>
-              <article className="feature-card h-100 p-4">
-                <div className="feature-icon">{feature.icon}</div>
-                <h5 className="fw-bold">
-                  {amharic
-                    ? { "Verified Trust": "የተረጋገጠ እምነት", "Smart Search": "ብልህ ፍለጋ", "Best Value": "ምርጥ ዋጋ", "Virtual Tours": "ምናባዊ ጉብኝት" }[feature.title]
-                    : feature.title}
-                </h5>
-                <p className="text-secondary mb-0">
-                  {amharic
-                    ? { "Listings checked for ownership, condition, and legality.": "ባለቤትነት፣ ሁኔታ እና ህጋዊነት የተረጋገጡ ንብረቶች።", "Find properties that match your preferences.": "ከምርጫዎችዎ ጋር የሚገጣጠሙ ንብረቶችን ያግኙ።", "Explore competitive prices and direct-owner listings.": "ተወዳዳሪ ዋጋዎችን እና ከባለቤት ቀጥታ ንብረቶችን ያስሱ።", "Explore properties from the comfort of your home.": "ከቤትዎ በመቀመጥ ንብረቶችን ያስሱ።" }[feature.desc]
-                    : feature.desc}
-                </p>
-              </article>
-            </div>
-          ))}
+          {features.map((feature) => {
+            const Icon = feature.icon;
+            return (
+              <div className="col-12 col-md-6 col-lg-3" key={feature.title}>
+                <article className="card card-hover border shadow-sm rounded-4 h-100 p-4">
+                  <div
+                    className="rounded-4 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3 fs-3"
+                    style={{ width: 52, height: 52 }}
+                  >
+                    <Icon />
+                  </div>
+                  <h3 className="h5 fw-bold">{amharic ? feature.amTitle : feature.title}</h3>
+                  <p className="text-body-secondary small mb-0">
+                    {amharic ? feature.amDesc : feature.desc}
+                  </p>
+                </article>
+              </div>
+            );
+          })}
         </div>
       </section>
 
       {/* Call to action */}
-      <section className="cta text-center text-white py-5">
-        <div className="container">
-          <h2 className="fw-bold">{copy?.ready || "Ready to Find Your Home?"}</h2>
-          <p className="mb-4">
-            {copy?.readyText || "Explore properties and discover your next home."}
-          </p>
+      <section className="brand-surface text-center text-white py-5">
+        <div className="container py-3">
+          <h2 className="h2 fw-bold mb-2">{copy.ready}</h2>
+          <p className="text-white-50 mb-4">{copy.readyText}</p>
           <button
-            className="btn btn-light btn-lg"
+            type="button"
+            className="btn btn-warning btn-lg fw-bold text-dark d-inline-flex align-items-center gap-2 px-4"
             onClick={() => navigate("/properties")}
           >
-            {copy?.browse || "Browse Properties"} <HiArrowRight />
+            {copy.browse} <HiArrowRight />
           </button>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

@@ -19,20 +19,19 @@ const navItems = [
 
 export default function AdminSidebar() {
   return (
-    <nav className="dashboard-nav" aria-label="Admin navigation">
+    <nav className="nav nav-pills flex-column gap-1 sidebar-nav" aria-label="Admin navigation">
       {navItems.map((item) => {
         const Icon = item.icon;
-
         return (
           <NavLink
             key={item.path}
             to={item.path}
             className={({ isActive }) =>
-              `dashboard-nav-link${isActive ? " active" : ""}`
+              `nav-link rounded-3 d-flex align-items-center gap-2 px-3 py-2${isActive ? " active" : ""}`
             }
           >
-            <Icon size={20} />
-            <span>{item.name}</span>
+            <Icon size={20} className="flex-shrink-0" />
+            <span className="text-truncate">{item.name}</span>
           </NavLink>
         );
       })}

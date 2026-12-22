@@ -8,11 +8,7 @@ import {
 
 const navItems = [
   { name: "Dashboard", icon: HiOutlineViewGrid, path: "/dashboard" },
-  {
-    name: "My Listings",
-    icon: HiOutlineClipboardList,
-    path: "/my-properties",
-  },
+  { name: "My Listings", icon: HiOutlineClipboardList, path: "/my-properties" },
   { name: "Add Property", icon: HiOutlinePlus, path: "/add-property" },
   { name: "Payment History", icon: HiOutlineClipboardList, path: "/payment-history" },
 ];
@@ -24,16 +20,15 @@ export default function SellerSidebar() {
     user?.role === "agent" ? "Agent navigation" : "Owner navigation";
 
   return (
-    <nav className="dashboard-nav" aria-label={panelName}>
+    <nav className="nav nav-pills flex-column gap-1 sidebar-nav" aria-label={panelName}>
       {navItems.map((item) => {
         const Icon = item.icon;
-
         return (
           <NavLink
             key={item.path}
             to={item.path}
             className={({ isActive }) =>
-              `dashboard-nav-link${
+              `nav-link rounded-3 d-flex align-items-center gap-2 px-3 py-2${
                 isActive ||
                 (item.path === "/dashboard" && pathname === "/seller-dashboard")
                   ? " active"
@@ -41,8 +36,8 @@ export default function SellerSidebar() {
               }`
             }
           >
-            <Icon size={20} />
-            <span>{item.name}</span>
+            <Icon size={20} className="flex-shrink-0" />
+            <span className="text-truncate">{item.name}</span>
           </NavLink>
         );
       })}

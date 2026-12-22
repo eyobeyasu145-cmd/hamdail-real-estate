@@ -13,41 +13,13 @@ import { useLanguage } from "../context/LanguageContext";
 
 const navItems = [
   { name: "Dashboard", icon: HiOutlineHome, path: "/buyer-dashboard" },
-  {
-    name: "Browse Properties",
-    icon: HiOutlineMagnifyingGlass,
-    path: "/properties",
-  },
-  {
-    name: "Payment History",
-    icon: HiOutlineClipboardDocumentList,
-    path: "/payment-history",
-  },
-  {
-    name: "Applications",
-    icon: HiOutlineDocumentText,
-    path: "/buyer-dashboard#applications",
-  },
-  {
-    name: "Payments",
-    icon: HiOutlineBanknotes,
-    path: "/buyer-dashboard#payments",
-  },
-  {
-    name: "Maintenance",
-    icon: HiOutlineWrenchScrewdriver,
-    path: "/buyer-dashboard#maintenance",
-  },
-  {
-    name: "Appointments",
-    icon: HiOutlineCalendarDays,
-    path: "/buyer-dashboard#appointments",
-  },
-  {
-    name: "Notifications",
-    icon: HiOutlineBell,
-    path: "/buyer-dashboard#notifications",
-  },
+  { name: "Browse Properties", icon: HiOutlineMagnifyingGlass, path: "/properties" },
+  { name: "Payment History", icon: HiOutlineClipboardDocumentList, path: "/payment-history" },
+  { name: "Applications", icon: HiOutlineDocumentText, path: "/buyer-dashboard#applications" },
+  { name: "Payments", icon: HiOutlineBanknotes, path: "/buyer-dashboard#payments" },
+  { name: "Maintenance", icon: HiOutlineWrenchScrewdriver, path: "/buyer-dashboard#maintenance" },
+  { name: "Appointments", icon: HiOutlineCalendarDays, path: "/buyer-dashboard#appointments" },
+  { name: "Notifications", icon: HiOutlineBell, path: "/buyer-dashboard#notifications" },
 ];
 
 export default function BuyerSidebar() {
@@ -78,7 +50,7 @@ export default function BuyerSidebar() {
 
   return (
     <nav
-      className="dashboard-nav"
+      className="nav nav-pills flex-column gap-1 sidebar-nav"
       aria-label={language === "am" ? "የተከራይ ማውጫ" : "Tenant navigation"}
     >
       {navItems.map((item, index) => {
@@ -99,10 +71,10 @@ export default function BuyerSidebar() {
             end
             aria-label={labels[index]}
             title={labels[index]}
-            className={`dashboard-nav-link${isActive ? " active" : ""}`}
+            className={`nav-link rounded-3 d-flex align-items-center gap-2 px-3 py-2${isActive ? " active" : ""}`}
           >
-            <Icon size={20} />
-            <span>{labels[index]}</span>
+            <Icon size={20} className="flex-shrink-0" />
+            <span className="text-truncate">{labels[index]}</span>
           </NavLink>
         );
       })}

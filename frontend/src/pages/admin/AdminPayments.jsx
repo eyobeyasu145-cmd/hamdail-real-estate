@@ -76,21 +76,20 @@ export default function AdminPayments() {
   };
 
   return (
-    <main className="container-fluid min-vh-100 bg-light py-4">
-      <div className="container">
+    <div className="container-fluid py-4 px-3 px-lg-4">
+      <div className="mx-auto" style={{ maxWidth: 1120 }}>
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
           <div>
             <h1 className="h3 fw-bold mb-1">Demo payment requests</h1>
-            <p className="text-secondary mb-0">
+            <p className="text-body-secondary mb-0">
               Approvals only change the listing status. No funds are collected or verified.
             </p>
           </div>
           <select
-            className="form-select"
+            className="form-select w-auto"
             aria-label="Filter payment requests"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            style={{ maxWidth: 240 }}
           >
             <option value="awaiting_approval">Awaiting approval</option>
             <option value="approved">Approved</option>
@@ -102,39 +101,52 @@ export default function AdminPayments() {
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {notice && <div className="alert alert-success" role="status">{notice}</div>}
         {loading ? (
-          <div className="text-secondary" role="status">Loading requests...</div>
+          <div className="d-flex align-items-center gap-2 text-body-secondary" role="status">
+            <span className="spinner-border spinner-border-sm text-success" aria-hidden="true" />
+            Loading requests...
+          </div>
         ) : payments.length === 0 ? (
-          <div className="card border-0 shadow-sm">
-            <div className="card-body p-4 text-secondary">No requests in this view.</div>
+          <div className="card border shadow-sm rounded-4">
+            <div className="card-body p-4 text-body-secondary">No requests in this view.</div>
           </div>
         ) : (
           <div className="row g-3">
             {payments.map((payment) => (
               <div className="col-12" key={payment.id}>
-                <article className="card border-0 shadow-sm">
-                  <div className="card-body d-flex flex-wrap justify-content-between gap-3">
+                <article className="card border shadow-sm rounded-4">
+                  <div className="card-body p-4 d-flex flex-wrap justify-content-between gap-3">
                     <div>
-                      <h2 className="h5 fw-semibold mb-1">{payment.propertyTitle}</h2>
-                      <p className="text-secondary mb-2">
+                      <h2 className="h5 fw-bold mb-1">{payment.propertyTitle}</h2>
+                      <p className="text-body-secondary mb-2 small">
                         {payment.property?.area ? `${payment.property.area}, ` : ""}
                         {payment.property?.city || ""} · {payment.intent === "rent" ? "Rental" : "Sale"}
                       </p>
-                      <div>Client: <strong>{payment.buyer?.name || "Unknown"}</strong> ({payment.buyer?.email || "No email"})</div>
-                      <div className="small text-secondary mt-1">
+                      <div className="small">
+                        Client: <strong>{payment.buyer?.name || "Unknown"}</strong> ({payment.buyer?.email || "No email"})
+                      </div>
+                      <div className="small text-body-secondary mt-1">
                         {new Date(payment.createdAt).toLocaleString()} · Ref {payment.txRef}
                       </div>
-                      <span className={`badge mt-2 ${payment.status === "approved" ? "text-bg-success" : payment.status === "rejected" ? "text-bg-secondary" : "text-bg-warning"}`}>
+                      <span
+                        className={`badge rounded-pill mt-2 ${
+                          payment.status === "approved"
+                            ? "bg-success-subtle text-success-emphasis"
+                            : payment.status === "rejected"
+                              ? "bg-secondary-subtle text-secondary-emphasis"
+                              : "bg-warning-subtle text-warning-emphasis"
+                        }`}
+                      >
                         {payment.status.replaceAll("_", " ")}
                       </span>
                     </div>
-                    <div className="text-end">
-                      <div className="h5 fw-bold">{formatPrice(payment.amount)}</div>
-                      <div className="small text-secondary mb-3">Demo amount · not paid</div>
+                    <div className="text-sm-end">
+                      <div className="h5 fw-bold text-success mb-0">{formatPrice(payment.amount)}</div>
+                      <div className="small text-body-secondary mb-3">Demo amount · not paid</div>
                       {payment.status === "awaiting_approval" && (
                         <div className="d-flex gap-2">
                           <button
                             type="button"
-                            className="btn btn-success"
+                            className="btn btn-success btn-sm"
                             disabled={Boolean(busyRef)}
                             onClick={() => review(payment, "approve")}
                           >
@@ -142,7 +154,7 @@ export default function AdminPayments() {
                           </button>
                           <button
                             type="button"
-                            className="btn btn-outline-danger"
+                            className="btn btn-outline-danger btn-sm"
                             disabled={Boolean(busyRef)}
                             onClick={() => review(payment, "reject")}
                           >
@@ -158,6 +170,6 @@ export default function AdminPayments() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
