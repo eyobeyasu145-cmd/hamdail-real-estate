@@ -1,3 +1,5 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 const CHAPA_API_URL = "https://api.chapa.co/v1";
 
 export class ChapaApiError extends Error {
@@ -10,6 +12,28 @@ export class ChapaApiError extends Error {
 
 export function isChapaConfigured() {
   return Boolean(process.env.CHAPA_SECRET_KEY?.trim());
+}
+
+export function isChapaWebhookConfigured() {
+  return Boolean(process.env.CHAPA_WEBHOOK_SECRET?.trim());
+}
+
+export function verifyChapaWebhookSignature(rawBody, signatureHeader) {
+  const secret = process.env.CHAPA_WEBHOOK_SECRET?.trim();
+  if (!secret || !signatureHeader || !rawBody) return false;
+
+  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+  const provided = String(signatureHeader).trim().toLowerCase();
+  if (expected.length !== provided.length) return false;
+
+  try {
+    return timingSafeEqual(
+      Buffer.from(expected, "utf8"),
+      Buffer.from(provided, "utf8"),
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function chapaRequest(path, options = {}) {

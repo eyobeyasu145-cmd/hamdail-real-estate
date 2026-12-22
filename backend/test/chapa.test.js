@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import {
   ChapaApiError,
   initializeChapaPayment,
   verifyChapaPayment,
+  verifyChapaWebhookSignature,
 } from "../services/chapa.js";
 
 function mockChapaResponse(t, responseBody, checkRequest) {
@@ -140,4 +142,36 @@ test("returns a service-unavailable error when the secret is not configured", as
     verifyChapaPayment("property-test-reference"),
     (error) => error instanceof ChapaApiError && error.status === 503,
   );
+});
+
+test("verifies valid Chapa webhook HMAC-SHA256 signatures and rejects invalid ones", (t) => {
+  const originalSecret = process.env.CHAPA_WEBHOOK_SECRET;
+  process.env.CHAPA_WEBHOOK_SECRET = "test-webhook-secret";
+  t.after(() => {
+    if (originalSecret === undefined) {
+      delete process.env.CHAPA_WEBHOOK_SECRET;
+    } else {
+      process.env.CHAPA_WEBHOOK_SECRET = originalSecret;
+    }
+  });
+
+  const payload = Buffer.from(JSON.stringify({ tx_ref: "property-test-reference", status: "success" }));
+  const validSig = createHmac("sha256", "test-webhook-secret").update(payload).digest("hex");
+
+  assert.equal(verifyChapaWebhookSignature(payload, validSig), true);
+  assert.equal(verifyChapaWebhookSignature(payload, validSig.toUpperCase()), true);
+  assert.equal(verifyChapaWebhookSignature(payload, "0".repeat(validSig.length)), false);
+  assert.equal(verifyChapaWebhookSignature(payload, ""), false);
+});
+
+test("rejects webhook signatures when CHAPA_WEBHOOK_SECRET is missing", (t) => {
+  const originalSecret = process.env.CHAPA_WEBHOOK_SECRET;
+  delete process.env.CHAPA_WEBHOOK_SECRET;
+  t.after(() => {
+    if (originalSecret !== undefined) {
+      process.env.CHAPA_WEBHOOK_SECRET = originalSecret;
+    }
+  });
+
+  assert.equal(verifyChapaWebhookSignature(Buffer.from("{}"), "abc"), false);
 });

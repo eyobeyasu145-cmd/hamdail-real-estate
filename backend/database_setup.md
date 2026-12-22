@@ -35,16 +35,19 @@ Uploaded images are stored locally in `uploads/`; use persistent storage in prod
 ## API used by the frontend
 
 - `POST /api/auth/register` creates buyer accounts only; owner, agent, and admin accounts are provisioned through environment variables.
-- `POST /api/auth/verify-email` verifies a six-digit emailed code; `POST /api/auth/resend-verification` requests another code.
+- `POST /api/auth/verify-email` verifies the single-use token in the emailed link; `POST /api/auth/resend-verification` requests another link.
 - `POST /api/auth/login` returns the user and a bearer token only after email verification.
 - `POST /api/auth/forgot-password` requests a reset code; `POST /api/auth/reset-password` consumes the code and changes the password.
 - `GET /api/properties` lists public properties; authenticated sellers receive their own listings.
 - `GET /api/properties/:id`, `POST /api/properties`, `PUT /api/properties/:id`, and `DELETE /api/properties/:id` provide listing detail and seller management.
 - Tenant accounts can apply to rental listings with `POST /api/tenants/applications`, and use `GET /api/tenants/dashboard` to view applications, leases, and requests. Lease endpoints create renewal, demo rent, maintenance, and appointment requests.
 - Admins review tenant workflows through `GET /api/tenants/admin/dashboard` and the `/api/tenants/admin/...` review endpoints. Rent approvals are demo records only and do not collect funds.
-- `POST /api/payments/initialize` creates a pending Chapa payment for a buyer, adding 15% VAT to the listing price; `POST /api/payments/verify` confirms the transaction and returns the saved subtotal, VAT, and total.
+- `GET /api/payments/config` reports whether Chapa online payments are enabled, the VAT rate (`15%`), and currency (`ETB`).
+- `POST /api/payments/initialize` creates a pending Chapa payment for a verified listing, adding 15% VAT to the listing price and returning Chapa's hosted HTTPS checkout URL; `POST /api/payments/verify` confirms the transaction server-side and atomically marks the listing as `sold` or `rented`.
+- `POST /api/payments/webhook` verifies Chapa HMAC-SHA256 webhook signatures (`CHAPA_WEBHOOK_SECRET`) and reconciles pending payments idempotently.
+- `POST /api/payments/request` submits an offline/demo approval request for admin review (`GET /api/payments/admin/requests` and `PATCH /api/payments/admin/:txRef/review`) when paying offline or when Chapa keys are not configured.
 - `GET /api/users/profile` and `PUT /api/users/profile` provide profile access and updates.
 - `POST /api/contact` stores contact messages in PostgreSQL.
 - `GET /api/admin/stats` and `/api/admin/users` plus admin user status/delete routes require an admin token.
 
-Password reset and chat messaging are not configured yet. A password reset requires a secure email/token delivery flow.
+Chat messaging is not configured yet.

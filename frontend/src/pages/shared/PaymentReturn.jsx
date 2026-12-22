@@ -76,8 +76,23 @@ const PaymentReturn = () => {
             <>
               <h1 className="h4 fw-bold text-success">Payment confirmed</h1>
               <p className="text-body-secondary">
-                Your payment of {formatPrice(payment.amount)} for {payment.propertyTitle} was verified by Chapa.
+                Your payment for <strong>{payment.propertyTitle}</strong> was verified by Chapa and the listing status has been updated.
               </p>
+              <div className="mx-auto my-3 p-3 rounded-3 bg-body-tertiary border text-start" style={{ maxWidth: 340 }}>
+                <div className="d-flex justify-content-between small text-body-secondary">
+                  <span>Subtotal</span>
+                  <span>{formatPrice(payment.subtotal)}</span>
+                </div>
+                <div className="d-flex justify-content-between small text-body-secondary mt-2">
+                  <span>VAT (15%)</span>
+                  <span>{formatPrice(payment.vatAmount)}</span>
+                </div>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-between fw-bold small">
+                  <span>Total paid</span>
+                  <span className="text-success">{formatPrice(payment.amount)}</span>
+                </div>
+              </div>
               <Link className="btn btn-success" to="/payment-history">
                 View payment history
               </Link>
