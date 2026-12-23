@@ -39,6 +39,10 @@ const googleLoginLimiter = authRateLimit(10, "Too many Google sign-in attempts. 
 const codeRequestLimiter = authRateLimit(3, "Too many code requests. Try again later.");
 const codeCheckLimiter = authRateLimit(10, "Too many code attempts. Try again later.");
 
+function isLocalDevelopment() {
+  return !process.env.VERCEL && process.env.NODE_ENV !== "production";
+}
+
 class AuthEmailDeliveryError extends Error {
   constructor(cause) {
     super("Authentication email could not be delivered.", { cause });
@@ -96,9 +100,17 @@ async function requestAuthCredential(user, purpose) {
       )
         .split(",")[0]
         .trim();
+      if (process.env.VERCEL && frontendUrl.includes("localhost")) {
+        console.warn(
+          "FRONTEND_URL is pointing to localhost on Vercel. Verification links will not work until FRONTEND_URL is set to your deployed frontend URL.",
+        );
+      }
       const verificationUrl = new URL("/verify-email", frontendUrl);
       verificationUrl.searchParams.set("userId", user.id);
       verificationUrl.searchParams.set("token", requestedCredential.credential);
+      if (isLocalDevelopment()) {
+        console.info("Local email verification URL:", verificationUrl.toString());
+      }
       await sendVerificationEmail({
         email: user.email,
         verificationUrl: verificationUrl.toString(),
@@ -107,12 +119,16 @@ async function requestAuthCredential(user, purpose) {
       await sendAuthCodeEmail({ email: user.email, code: requestedCredential.credential });
     }
   } catch (error) {
-    await prisma.authCode.deleteMany({
-      where: {
-        ...where.userId_purpose,
-        codeHash: requestedCredential.codeHash,
-      },
-    });
+    const keepLocalVerificationCredential =
+      purpose === "email_verification" && isLocalDevelopment();
+    if (!keepLocalVerificationCredential) {
+      await prisma.authCode.deleteMany({
+        where: {
+          ...where.userId_purpose,
+          codeHash: requestedCredential.codeHash,
+        },
+      });
+    }
     throw new AuthEmailDeliveryError(error);
   }
   return true;
@@ -166,7 +182,12 @@ function validEmail(email) {
 }
 
 function logEmailFailure(error) {
-  console.error("Authentication email delivery failed:", error.code || error.name || "unknown error");
+  const cause = error?.cause || error;
+  console.error("Authentication email delivery failed:", {
+    code: cause?.code || error?.code || error?.name || "unknown",
+    responseCode: cause?.responseCode,
+    message: cause?.message || error?.message,
+  });
 }
 
 function requestBody(req) {
