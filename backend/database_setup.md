@@ -30,6 +30,12 @@ The configured administrator, owner, and agent accounts are provisioned as activ
 
 Check the database connection at `http://localhost:5000/health`. Run the frontend with `npm --prefix frontend run dev`. Set `VITE_API_URL` in `frontend/.env` only if the backend is not at `http://localhost:5000`.
 
+## Backend CI/CD
+
+The GitHub Actions workflow at `.github/workflows/backend-ci-cd.yml` runs the backend tests for pull requests to `main` or `tenant-dashboard-profile`, and for backend changes pushed to `tenant-dashboard-profile`. Pushes and manual runs on that branch also deploy to Vercel when the deployment settings are configured.
+
+In the repository's **Settings → Secrets and variables → Actions**, add `VERCEL_TOKEN` as a secret and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as variables. The Vercel project must use `backend` as its root directory. Configure application settings, including `RESEND_API_KEY`, in the Vercel project's environment variables; do not put application credentials in the workflow or commit them.
+
 Uploaded images are stored locally in `uploads/`; use persistent storage in production.
 
 ## API used by the frontend
