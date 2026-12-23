@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { HiOutlineArrowDownTray } from "react-icons/hi2";
+import { useLanguage } from "../../context/LanguageContext";
 import { API_URL } from "../../api";
 
 const formatPrice = (amount) =>
@@ -8,12 +10,39 @@ const formatPrice = (amount) =>
   })}`;
 
 export default function AdminPayments() {
+  const { language } = useLanguage();
+  const am = language === "am";
   const [payments, setPayments] = useState([]);
   const [filter, setFilter] = useState("awaiting_approval");
   const [loading, setLoading] = useState(true);
   const [busyRef, setBusyRef] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const exportCsv = () => {
+    const escapeCsv = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const headers = ["TxRef", "Property", "Client", "Email", "Intent", "Amount (ETB)", "Status", "Created At"];
+    const rows = payments.map((p) => [
+      p.txRef,
+      p.propertyTitle,
+      p.buyer?.name || "",
+      p.buyer?.email || "",
+      p.intent,
+      p.amount,
+      p.status,
+      p.createdAt,
+    ]);
+    const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `hamdail_payment_requests_${filter}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -80,22 +109,37 @@ export default function AdminPayments() {
       <div className="mx-auto" style={{ maxWidth: 1120 }}>
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
           <div>
-            <h1 className="h3 fw-bold mb-1">Demo payment requests</h1>
+            <h1 className="h3 fw-bold mb-1">
+              {am ? "የክፍያ ጥያቄዎች" : "Demo payment requests"}
+            </h1>
             <p className="text-body-secondary mb-0">
-              Approvals only change the listing status. No funds are collected or verified.
+              {am
+                ? "ማጽደቅ የንብረቱን ሁኔታ ብቻ ይለውጣል። ምንም ገንዘብ አይሰበሰብም።"
+                : "Approvals only change the listing status. No funds are collected or verified."}
             </p>
           </div>
-          <select
-            className="form-select w-auto"
-            aria-label="Filter payment requests"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-          >
-            <option value="awaiting_approval">Awaiting approval</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-            <option value="all">All requests</option>
-          </select>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-outline-success btn-sm"
+              onClick={exportCsv}
+              disabled={payments.length === 0}
+            >
+              <HiOutlineArrowDownTray className="me-1" aria-hidden="true" />
+              {am ? "CSV አውርድ" : "Export CSV"}
+            </button>
+            <select
+              className="form-select form-select-sm w-auto"
+              aria-label={am ? "የክፍያ ጥያቄዎችን አጣራ" : "Filter payment requests"}
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            >
+              <option value="awaiting_approval">{am ? "ማጽደቅ የሚጠባበቁ" : "Awaiting approval"}</option>
+              <option value="approved">{am ? "የተፈቀዱ" : "Approved"}</option>
+              <option value="rejected">{am ? "ውድቅ የተደረጉ" : "Rejected"}</option>
+              <option value="all">{am ? "ሁሉም ጥያቄዎች" : "All requests"}</option>
+            </select>
+          </div>
         </div>
 
         {error && <div className="alert alert-danger" role="alert">{error}</div>}

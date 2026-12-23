@@ -1,42 +1,31 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { HiUserCircle } from "react-icons/hi";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import ThemeToggle from "./ThemeToggle";
+import ProfileDropdown from "./ProfileDropdown";
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { language, setLanguage } = useLanguage();
-  const navigate = useNavigate();
-  const copy = language === "am"
-    ? {
-        home: "መነሻ",
-        properties: "ንብረቶች",
-        contact: "አግኙን",
-        list: "ንብረትዎን ያስመዝግቡ",
-        login: "ግባ",
-        profile: "መገለጫ",
-        dashboard: "ዳሽቦርድ",
-        signOut: "ውጣ",
-      }
-    : {
-        home: "Home",
-        properties: "Properties",
-        contact: "Contact",
-        list: "List your property",
-        login: "Login",
-        profile: "My profile",
-        dashboard: "Dashboard",
-        signOut: "Sign out",
-      };
-  const dashboardPath =
-    user?.role === "admin"
-      ? "/admin-dashboard"
-      : ["seller", "agent"].includes(user?.role)
-        ? "/seller-dashboard"
-        : user?.role === "buyer"
-          ? "/buyer-dashboard"
-          : "/properties";
+  const copy =
+    language === "am"
+      ? {
+          home: "መነሻ",
+          properties: "ንብረቶች",
+          contact: "አግኙን",
+          list: "ንብረትዎን ያስመዝግቡ",
+          login: "ግባ",
+          language: "ቋንቋ",
+        }
+      : {
+          home: "Home",
+          properties: "Properties",
+          contact: "Contact",
+          list: "List your property",
+          login: "Login",
+          language: "Language",
+        };
 
   return (
     <nav className="navbar navbar-expand-lg navbar-dark brand-surface shadow-sm sticky-top border-bottom border-light border-opacity-10 py-2">
@@ -73,19 +62,19 @@ export default function Navbar() {
         >
           <ul className="navbar-nav align-items-lg-center gap-2 gap-lg-3 pt-3 pt-lg-0">
             <li className="nav-item">
-              <Link className="nav-link fw-medium" to="/">
+              <Link className="nav-link fw-medium text-white" to="/">
                 {copy.home}
               </Link>
             </li>
 
             <li className="nav-item">
-              <Link className="nav-link fw-medium" to="/properties">
+              <Link className="nav-link fw-medium text-white" to="/properties">
                 {copy.properties}
               </Link>
             </li>
 
             <li className="nav-item">
-              <Link className="nav-link fw-medium" to="/contact">
+              <Link className="nav-link fw-medium text-white" to="/contact">
                 {copy.contact}
               </Link>
             </li>
@@ -95,7 +84,7 @@ export default function Navbar() {
                 className="form-select form-select-sm bg-dark bg-opacity-25 text-white border-light border-opacity-25"
                 value={language}
                 onChange={(event) => setLanguage(event.target.value)}
-                aria-label="Language"
+                aria-label={copy.language}
               >
                 <option value="en" className="text-dark">EN</option>
                 <option value="am" className="text-dark">አማርኛ</option>
@@ -115,42 +104,19 @@ export default function Navbar() {
               </Link>
             </li>
 
-            {user ? (
-              <>
-                <li className="nav-item ps-lg-2">
-                  <Link className="nav-link fw-medium" to="/profile">
-                    {user.name || copy.profile}
-                  </Link>
-                </li>
-                <li className="nav-item">
-                  <Link className="nav-link fw-medium" to={dashboardPath}>
-                    {copy.dashboard}
-                  </Link>
-                </li>
-                <li className="nav-item">
-                  <button
-                    className="btn btn-outline-light btn-sm"
-                    type="button"
-                    onClick={() => {
-                      logout();
-                      navigate("/");
-                    }}
-                  >
-                    {copy.signOut}
-                  </button>
-                </li>
-              </>
-            ) : (
-              <li className="nav-item ps-lg-2 pt-2 pt-lg-0">
+            <li className="nav-item ps-lg-2 pt-2 pt-lg-0">
+              {user ? (
+                <ProfileDropdown variant="dark" />
+              ) : (
                 <Link
                   className="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-2"
                   to="/login"
                 >
-                  <HiUserCircle className="fs-5" />
+                  <HiUserCircle className="fs-5" aria-hidden="true" />
                   {copy.login}
                 </Link>
-              </li>
-            )}
+              )}
+            </li>
           </ul>
         </div>
       </div>

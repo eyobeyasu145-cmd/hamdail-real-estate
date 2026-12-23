@@ -13,6 +13,9 @@
   --bs-link-hover-color: #0d3b2f;
   --bs-link-hover-color-rgb: 13, 59, 47;
   --bs-body-bg: #f6f8f7;
+  --bs-body-color: #0f172a;
+  --bs-emphasis-color: #0f172a;
+  --bs-secondary-color: #475569;
   --bs-tertiary-bg: #eef2f0;
 }
 
@@ -63,7 +66,17 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
 
 /* Shared brand gradient for navbar, sidebar, hero & auth backdrop */
 .brand-surface {
-  background: linear-gradient(145deg, #0b2d26 0%, #145342 100%);
+  background: linear-gradient(145deg, #0D3B2E 0%, #145342 100%);
+}
+
+/* Distinct dark emerald-green Admin theme */
+.admin-surface {
+  background: linear-gradient(180deg, #11382B 0%, #0D2B21 100%);
+}
+
+/* Distinct Deep Slate Navy Owner / Seller theme */
+.owner-surface {
+  background: linear-gradient(180deg, #162A3E 0%, #0F1E2E 100%);
 }
 
 /* Fixed desktop sidebar inside Bootstrap offcanvas-lg */
@@ -78,7 +91,10 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
 }
 
 .sidebar-nav .nav-link {
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.9);
+  background-color: transparent;
+  font-weight: 500;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .sidebar-nav .nav-link:hover,
@@ -88,9 +104,29 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
 }
 
 .sidebar-nav .nav-link.active {
-  color: #0d2e26;
-  background-color: #e6c66a;
+  color: #0D3B2E;
+  background-color: #E9C46A;
   font-weight: 600;
+}
+
+.admin-surface .sidebar-nav .nav-link.active,
+.admin-surface .sidebar-nav .nav-link.active:hover,
+.admin-surface .sidebar-nav .nav-link.active:focus-visible {
+  color: #11382B;
+  background-color: #E9C46A;
+}
+
+.owner-surface .sidebar-nav .nav-link.active,
+.owner-surface .sidebar-nav .nav-link.active:hover,
+.owner-surface .sidebar-nav .nav-link.active:focus-visible {
+  color: #162A3E;
+  background-color: #E9C46A;
+}
+
+.sidebar-nav .nav-link.active:hover,
+.sidebar-nav .nav-link.active:focus-visible {
+  color: #0D3B2E;
+  background-color: #E9C46A;
 }
 
 /* Consistent interactive card polish */
@@ -104,11 +140,38 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
   border-color: var(--bs-success-border-subtle) !important;
 }
 
+.profile-chevron {
+  transition: transform 160ms ease;
+}
+
+.profile-chevron-open {
+  transform: rotate(180deg);
+}
+
+/* Light-mode contrast guards for cards, dropdowns, and form controls */
+[data-bs-theme="light"] .card,
+[data-bs-theme="light"] .dropdown-menu {
+  color: #0f172a;
+}
+
+[data-bs-theme="light"] .dropdown-item {
+  color: #1e293b;
+}
+
+[data-bs-theme="light"] .dropdown-item:hover,
+[data-bs-theme="light"] .dropdown-item:focus {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card-hover {
     transition: none;
   }
   .card-hover:hover {
     transform: none;
+  }
+  .profile-chevron {
+    transition: none;
   }
 }

@@ -7,6 +7,7 @@ import {
   HiOutlineUser,
 } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { API_URL } from "../../api";
 
 const MAX_PROFILE_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -19,10 +20,77 @@ const PROFILE_IMAGE_TYPES = new Set([
 
 function Profile() {
   const { user, setUser, token } = useAuth();
+  const { language } = useLanguage();
+  const am = language === "am";
+
+  const copy = am
+    ? {
+        title: "የእኔ መገለጫ",
+        subtitle: "የግል መረጃዎን እና የመገለጫ ፎቶዎን ያስተዳድሩ።",
+        changePhoto: "ፎቶ ቀይር",
+        personalDetails: "የግል መረጃዎች",
+        editProfile: "መገለጫ አርትዕ",
+        fullName: "ሙሉ ስም",
+        email: "ኢሜይል",
+        emailNote: "ኢሜይል አድራሻ እዚህ መቀየር አይቻልም።",
+        phone: "ስልክ",
+        address: "አድራሻ",
+        notProvided: "አልተሰጠም",
+        imageHint: "JPEG, PNG, WebP ወይም GIF። ከፍተኛ መጠን: 5 MB።",
+        removePhoto: "የመገለጫ ፎቶ አስወግድ",
+        cancel: "ሰርዝ",
+        saving: "በማስቀመጥ ላይ…",
+        saveChanges: "ለውጦችን አስቀምጥ",
+        securityTitle: "የይለፍ ቃል እና ደህንነት",
+        securityDesc: "በሌሎች ድረ-ገጾች የማይጠቀሙበት ጠንካራ የይለፍ ቃል ይጠቀሙ።",
+        changePassword: "የይለፍ ቃል ቀይር",
+        updateSuccess: "መገለጫዎ በተሳካ ሁኔታ ተዘምኗል።",
+        invalidImage: "እባክዎ JPEG, PNG, WebP ወይም GIF ምስል ይምረጡ።",
+        oversizeImage: "የመገለጫ ፎቶ ከ5 MB መብለጥ የለበትም።",
+        updateFailed: "መገለጫን ማዘመን አልተቻለም።",
+        roleTenant: "ተከራይ",
+        roleAdmin: "አስተዳዳሪ",
+        roleOwner: "የንብረት ባለቤት",
+        roleAgent: "ወኪል",
+        roleMember: "አባል",
+        yourProfile: "የእርስዎ መገለጫ",
+      }
+    : {
+        title: "My profile",
+        subtitle: "Manage your personal details and profile photo.",
+        changePhoto: "Change photo",
+        personalDetails: "Personal details",
+        editProfile: "Edit profile",
+        fullName: "Full name",
+        email: "Email",
+        emailNote: "Email address cannot be changed here.",
+        phone: "Phone",
+        address: "Address",
+        notProvided: "Not provided",
+        imageHint: "JPEG, PNG, WebP, or GIF. Maximum size: 5 MB.",
+        removePhoto: "Remove profile photo",
+        cancel: "Cancel",
+        saving: "Saving...",
+        saveChanges: "Save changes",
+        securityTitle: "Password & security",
+        securityDesc: "Use a strong password you don't use on other sites.",
+        changePassword: "Change password",
+        updateSuccess: "Your profile has been updated.",
+        invalidImage: "Choose a JPEG, PNG, WebP, or GIF image.",
+        oversizeImage: "Profile pictures must be no larger than 5 MB.",
+        updateFailed: "Failed to update profile.",
+        roleTenant: "Tenant",
+        roleAdmin: "Admin",
+        roleOwner: "Property Owner",
+        roleAgent: "Agent",
+        roleMember: "Member",
+        yourProfile: "Your profile",
+      };
 
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [removeProfilePic, setRemoveProfilePic] = useState(false);
@@ -59,7 +127,7 @@ function Profile() {
       setImageFile(null);
       setImagePreview(null);
       e.target.value = "";
-      setError("Choose a JPEG, PNG, WebP, or GIF image.");
+      setError(copy.invalidImage);
       return;
     }
 
@@ -67,7 +135,7 @@ function Profile() {
       setImageFile(null);
       setImagePreview(null);
       e.target.value = "";
-      setError("Profile pictures must be no larger than 5 MB.");
+      setError(copy.oversizeImage);
       return;
     }
 
@@ -76,6 +144,7 @@ function Profile() {
     setRemoveProfilePic(false);
     setIsEditing(true);
     setError("");
+    setSuccess("");
   };
 
   const handleRemoveImage = () => {
@@ -94,6 +163,7 @@ function Profile() {
     setImagePreview(null);
     setRemoveProfilePic(false);
     setError("");
+    setSuccess("");
     setIsEditing(false);
   };
 
@@ -101,6 +171,7 @@ function Profile() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setSuccess("");
 
     try {
       const data = new FormData();
@@ -117,15 +188,16 @@ function Profile() {
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Failed to update profile.");
+      if (!response.ok) throw new Error(result.message || copy.updateFailed);
 
       setUser(result.user);
       setImageFile(null);
       setImagePreview(null);
       setRemoveProfilePic(false);
       setIsEditing(false);
+      setSuccess(copy.updateSuccess);
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      setError(err.message || copy.updateFailed);
     } finally {
       setLoading(false);
     }
@@ -138,32 +210,53 @@ function Profile() {
     .map((part) => part[0])
     .join("")
     .toUpperCase();
-  const roleLabel = user?.role === "buyer"
-    ? "Tenant"
-    : user?.role
-      ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
-      : "Member";
+  const roleLabel =
+    user?.role === "buyer"
+      ? copy.roleTenant
+      : user?.role === "admin"
+        ? copy.roleAdmin
+        : user?.role === "seller"
+          ? copy.roleOwner
+          : user?.role === "agent"
+            ? copy.roleAgent
+            : copy.roleMember;
 
   const profileDetails = [
-    { label: "Full name", value: user?.name, icon: HiOutlineUser },
-    { label: "Email", value: user?.email, icon: HiOutlineEnvelope },
-    { label: "Phone", value: user?.phone, icon: HiOutlinePhone },
-    { label: "Address", value: user?.address, icon: HiOutlineMapPin },
+    { label: copy.fullName, value: user?.name, icon: HiOutlineUser },
+    { label: copy.email, value: user?.email, icon: HiOutlineEnvelope },
+    { label: copy.phone, value: user?.phone, icon: HiOutlinePhone },
+    { label: copy.address, value: user?.address, icon: HiOutlineMapPin },
   ];
+
+  const isAdmin = user?.role === "admin";
+  const isOwner = user?.role === "seller" || user?.role === "agent";
 
   return (
     <div className="container py-4" style={{ maxWidth: 860 }}>
       <header className="mb-4">
-        <h1 className="h3 fw-bold mb-1" id="profile-title">My profile</h1>
-        <p className="text-body-secondary mb-0">
-          Manage your personal details and profile photo.
-        </p>
+        <h1 className="h3 fw-bold mb-1" id="profile-title">{copy.title}</h1>
+        <p className="text-body-secondary mb-0">{copy.subtitle}</p>
       </header>
+
+      {success && (
+        <div className="alert alert-success alert-dismissible fade show" role="status">
+          {success}
+          <button
+            type="button"
+            className="btn-close"
+            aria-label="Close"
+            onClick={() => setSuccess("")}
+          />
+        </div>
+      )}
 
       <div className="d-flex flex-column gap-3">
         {/* Identity hero card */}
         <section className="card border shadow-sm rounded-4 overflow-hidden" aria-labelledby="profile-name">
-          <div className="brand-surface" style={{ height: 84 }} />
+          <div
+            className={isAdmin ? "admin-surface" : isOwner ? "owner-surface" : "brand-surface"}
+            style={{ height: 84 }}
+          />
           <div className="card-body d-flex flex-wrap align-items-center gap-3 px-4 pb-4 pt-0">
             <div
               className="rounded-circle bg-warning text-dark fw-bold d-inline-flex align-items-center justify-content-center border border-4 border-body shadow-sm overflow-hidden flex-shrink-0"
@@ -172,7 +265,7 @@ function Profile() {
               {profileImage && !removeProfilePic ? (
                 <img
                   src={profileImage}
-                  alt={`${user?.name || "Your"} profile`}
+                  alt={`${user?.name || copy.yourProfile}`}
                   className="w-100 h-100 object-fit-cover"
                 />
               ) : (
@@ -183,14 +276,14 @@ function Profile() {
             <div className="flex-grow-1 min-w-0 pt-2">
               <div className="d-flex flex-wrap align-items-center gap-2">
                 <h2 className="h5 fw-bold mb-0 text-truncate" id="profile-name">
-                  {user?.name || "Your profile"}
+                  {user?.name || copy.yourProfile}
                 </h2>
                 <span className="badge rounded-pill bg-warning-subtle text-warning-emphasis">
                   {roleLabel}
                 </span>
               </div>
               <p className="text-body-secondary small mb-0 text-truncate">
-                {user?.email || "Email not provided"}
+                {user?.email || copy.notProvided}
               </p>
             </div>
 
@@ -200,7 +293,7 @@ function Profile() {
                 className="btn btn-outline-secondary btn-sm"
                 onClick={() => profilePhotoInput.current?.click()}
               >
-                Change photo
+                {copy.changePhoto}
               </button>
               <input
                 ref={profilePhotoInput}
@@ -217,17 +310,18 @@ function Profile() {
         {/* Personal details */}
         <section className="card border shadow-sm rounded-4 overflow-hidden" aria-labelledby="profile-details-title">
           <div className="card-header bg-transparent d-flex justify-content-between align-items-center gap-2 px-4 py-3">
-            <h2 className="h6 fw-bold mb-0" id="profile-details-title">Personal details</h2>
+            <h2 className="h6 fw-bold mb-0" id="profile-details-title">{copy.personalDetails}</h2>
             {!isEditing && (
               <button
                 type="button"
                 className="btn btn-warning btn-sm fw-semibold text-dark"
                 onClick={() => {
                   setError("");
+                  setSuccess("");
                   setIsEditing(true);
                 }}
               >
-                Edit profile
+                {copy.editProfile}
               </button>
             )}
           </div>
@@ -239,7 +333,7 @@ function Profile() {
               <form onSubmit={handleSubmit}>
                 <div className="row g-3">
                   <div className="col-12 col-md-6">
-                    <label className="form-label fw-semibold" htmlFor="profile-name-input">Full name</label>
+                    <label className="form-label fw-semibold" htmlFor="profile-name-input">{copy.fullName}</label>
                     <input
                       id="profile-name-input"
                       type="text"
@@ -254,7 +348,7 @@ function Profile() {
                   </div>
 
                   <div className="col-12 col-md-6">
-                    <label className="form-label fw-semibold" htmlFor="profile-email">Email</label>
+                    <label className="form-label fw-semibold" htmlFor="profile-email">{copy.email}</label>
                     <input
                       id="profile-email"
                       type="email"
@@ -264,12 +358,12 @@ function Profile() {
                       aria-describedby="profile-email-note"
                     />
                     <div id="profile-email-note" className="form-text">
-                      Email address cannot be changed here.
+                      {copy.emailNote}
                     </div>
                   </div>
 
                   <div className="col-12 col-md-6">
-                    <label className="form-label fw-semibold" htmlFor="profile-phone">Phone</label>
+                    <label className="form-label fw-semibold" htmlFor="profile-phone">{copy.phone}</label>
                     <input
                       id="profile-phone"
                       type="tel"
@@ -282,7 +376,7 @@ function Profile() {
                   </div>
 
                   <div className="col-12 col-md-6">
-                    <label className="form-label fw-semibold" htmlFor="profile-address">Address</label>
+                    <label className="form-label fw-semibold" htmlFor="profile-address">{copy.address}</label>
                     <input
                       id="profile-address"
                       type="text"
@@ -295,16 +389,14 @@ function Profile() {
                   </div>
                 </div>
 
-                <p className="text-body-secondary small mt-3 mb-1">
-                  JPEG, PNG, WebP, or GIF. Maximum size: 5 MB.
-                </p>
+                <p className="text-body-secondary small mt-3 mb-1">{copy.imageHint}</p>
                 {profileImage && !removeProfilePic && (
                   <button
                     type="button"
                     className="btn btn-link btn-sm text-danger p-0 mb-3"
                     onClick={handleRemoveImage}
                   >
-                    Remove profile photo
+                    {copy.removePhoto}
                   </button>
                 )}
 
@@ -315,10 +407,10 @@ function Profile() {
                     onClick={handleCancel}
                     disabled={loading}
                   >
-                    Cancel
+                    {copy.cancel}
                   </button>
                   <button type="submit" className="btn btn-success" disabled={loading}>
-                    {loading ? "Saving..." : "Save changes"}
+                    {loading ? copy.saving : copy.saveChanges}
                   </button>
                 </div>
               </form>
@@ -336,7 +428,7 @@ function Profile() {
                       </span>
                       <div className="min-w-0">
                         <dt className="small text-body-secondary fw-semibold mb-0">{label}</dt>
-                        <dd className="small fw-bold mb-0 text-truncate">{value || "Not provided"}</dd>
+                        <dd className="small fw-bold mb-0 text-truncate">{value || copy.notProvided}</dd>
                       </div>
                     </div>
                   </div>
@@ -350,13 +442,11 @@ function Profile() {
         <section className="card border shadow-sm rounded-4" aria-labelledby="profile-security-title">
           <div className="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
-              <h2 className="h6 fw-bold mb-1" id="profile-security-title">Password &amp; security</h2>
-              <p className="text-body-secondary small mb-0">
-                Use a strong password you don't use on other sites.
-              </p>
+              <h2 className="h6 fw-bold mb-1" id="profile-security-title">{copy.securityTitle}</h2>
+              <p className="text-body-secondary small mb-0">{copy.securityDesc}</p>
             </div>
             <Link to="/reset-password" className="btn btn-outline-secondary btn-sm fw-semibold">
-              Change password
+              {copy.changePassword}
             </Link>
           </div>
         </section>

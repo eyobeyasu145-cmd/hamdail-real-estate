@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { API_URL } from "../../api";
 
 export default function AdminContacts() {
   const { token } = useAuth();
+  const { language } = useLanguage();
+  const am = language === "am";
   const [messages, setMessages] = useState([]);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -26,19 +30,41 @@ export default function AdminContacts() {
     loadMessages();
   }, [token]);
 
+  const filteredMessages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return messages;
+    return messages.filter((m) =>
+      [m.name, m.email, m.phone, m.message].some((v) => String(v || "").toLowerCase().includes(q)),
+    );
+  }, [messages, search]);
+
   return (
     <section className="container py-4" style={{ maxWidth: 1120 }}>
-      <h1 className="h3 fw-bold mb-1">Contact Inbox</h1>
-      <p className="text-body-secondary mb-4">Messages submitted through the contact form.</p>
+      <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <h1 className="h3 fw-bold mb-1">{am ? "የመገናኛ መልዕክቶች" : "Contact Inbox"}</h1>
+          <p className="text-body-secondary mb-0">
+            {am ? "በመገናኛ ቅጽ የተላኩ መልዕክቶች።" : "Messages submitted through the contact form."}
+          </p>
+        </div>
+        <input
+          type="search"
+          className="form-control w-auto"
+          style={{ minWidth: 240 }}
+          placeholder={am ? "መልዕክት ፈልግ…" : "Search messages..."}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
       {error && <div className="alert alert-danger">{error}</div>}
       {loading ? (
         <div className="d-flex align-items-center gap-2 text-body-secondary" role="status">
           <span className="spinner-border spinner-border-sm text-success" aria-hidden="true" />
-          Loading messages...
+          {am ? "መልዕክቶችን በመጫን ላይ…" : "Loading messages..."}
         </div>
-      ) : messages.length ? (
+      ) : filteredMessages.length ? (
         <div className="row g-3">
-          {messages.map((message) => (
+          {filteredMessages.map((message) => (
             <article className="col-12" key={message._id || message.id}>
               <div className="card border shadow-sm rounded-4">
                 <div className="card-body p-4">
@@ -53,9 +79,15 @@ export default function AdminContacts() {
                     {" · "}
                     <a href={`tel:${message.phone}`}>{message.phone}</a>
                   </p>
-                  <p className="mb-0 bg-body-tertiary border rounded-3 p-3" style={{ whiteSpace: "pre-wrap" }}>
+                  <p className="mb-3 bg-body-tertiary border rounded-3 p-3" style={{ whiteSpace: "pre-wrap" }}>
                     {message.message}
                   </p>
+                  <a
+                    className="btn btn-outline-success btn-sm"
+                    href={`mailto:${message.email}?subject=${encodeURIComponent("Re: Hamdail Real Estate Inquiry")}`}
+                  >
+                    {am ? "በኢሜይል መልስ" : "Reply via email"}
+                  </a>
                 </div>
               </div>
             </article>
@@ -63,7 +95,9 @@ export default function AdminContacts() {
         </div>
       ) : (
         <div className="card border shadow-sm rounded-4">
-          <div className="card-body p-4 text-body-secondary">No contact messages yet.</div>
+          <div className="card-body p-4 text-body-secondary">
+            {am ? "ምንም መልዕክቶች የሉም።" : "No contact messages yet."}
+          </div>
         </div>
       )}
     </section>

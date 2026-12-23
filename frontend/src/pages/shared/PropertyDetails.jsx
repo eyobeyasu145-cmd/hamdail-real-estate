@@ -163,6 +163,10 @@ const PropertyDetails = () => {
               src={property.images[0]}
               alt={property.title}
               className="object-fit-cover w-100 h-100"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = "/real-estate/Real-estate.png";
+              }}
             />
           </div>
         ) : (
@@ -204,6 +208,10 @@ const PropertyDetails = () => {
                                 src={item.fileUrl}
                                 alt={`${item.floor || ""} ${item.room || category}`}
                                 className="object-fit-cover w-100 h-100"
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src = "/real-estate/Real-estate.png";
+                                }}
                               />
                             </div>
                           )}

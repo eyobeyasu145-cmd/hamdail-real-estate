@@ -61,6 +61,10 @@ const PropertyCard = ({ property }) => {
           alt={title}
           className="object-fit-cover w-100 h-100"
           loading="lazy"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/real-estate/Real-estate.png";
+          }}
         />
       </div>
 

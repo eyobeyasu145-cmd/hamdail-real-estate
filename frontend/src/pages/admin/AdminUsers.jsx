@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { HiOutlineArrowDownTray } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { API_URL } from "../../api";
 
 export default function AdminUsers() {
   const { token } = useAuth();
+  const { language } = useLanguage();
+  const am = language === "am";
+  const [searchParams] = useSearchParams();
   const [users, setUsers] = useState([]);
   const [roleFilter, setRoleFilter] = useState("all");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
   const [openFilter, setOpenFilter] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -14,6 +20,11 @@ export default function AdminUsers() {
   const [agentForm, setAgentForm] = useState({ name: "", email: "", phone: "" });
   const [creatingAgent, setCreatingAgent] = useState(false);
   const filterRef = useRef(null);
+
+  useEffect(() => {
+    const query = searchParams.get("search");
+    if (query !== null) setSearchTerm(query);
+  }, [searchParams]);
 
   useEffect(() => {
     const loadUsers = async () => {
@@ -135,19 +146,56 @@ export default function AdminUsers() {
     return role.charAt(0).toUpperCase() + role.slice(1);
   };
 
+  const exportCsv = () => {
+    const escapeCsv = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const headers = ["ID", "Name", "Email", "Phone", "Role", "Status", "Created At"];
+    const rows = filteredUsers.map((u) => [
+      u._id || u.id,
+      u.name,
+      u.email,
+      u.phone || "",
+      u.role,
+      u.status,
+      u.createdAt || "",
+    ]);
+    const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "hamdail_users.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="container-fluid py-4 px-3 px-lg-4">
       <div className="mx-auto" style={{ maxWidth: 1320 }}>
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div>
-            <h1 className="h3 fw-bold mb-1">Manage Users</h1>
+            <h1 className="h3 fw-bold mb-1">{am ? "ተጠቃሚዎችን አስተዳድር" : "Manage Users"}</h1>
             <p className="text-body-secondary mb-0">
-              View and manage Hamdail Real Estate user accounts.
+              {am
+                ? "የሃምዳይል ሪል እስቴት ተጠቃሚ መለያዎችን ይመልከቱ እና ያስተዳድሩ።"
+                : "View and manage Hamdail Real Estate user accounts."}
             </p>
           </div>
-          <span className="badge rounded-pill bg-body-secondary text-body border fs-6 px-3 py-2">
-            {filteredUsers.length} users
-          </span>
+          <div className="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-outline-success btn-sm"
+              onClick={exportCsv}
+              disabled={filteredUsers.length === 0}
+            >
+              <HiOutlineArrowDownTray className="me-1" aria-hidden="true" />
+              {am ? "CSV አውርድ" : "Export CSV"}
+            </button>
+            <span className="badge rounded-pill bg-body-secondary text-body border fs-6 px-3 py-2">
+              {filteredUsers.length} {am ? "ተጠቃሚዎች" : "users"}
+            </span>
+          </div>
         </div>
 
         {error && <div className="alert alert-danger">{error}</div>}

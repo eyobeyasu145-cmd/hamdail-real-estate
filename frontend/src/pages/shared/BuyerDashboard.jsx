@@ -3,9 +3,12 @@ import { Link } from "react-router-dom";
 import {
   HiOutlineArrowRight,
   HiOutlineBuildingOffice2,
+  HiOutlineCalendarDays,
   HiOutlineClipboardDocumentList,
+  HiOutlineDocumentText,
   HiOutlineKey,
   HiOutlineMagnifyingGlass,
+  HiOutlineWrenchScrewdriver,
 } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -16,7 +19,7 @@ import TenantWorkflowPanel from "../../components/TenantWorkflowPanel";
 const quickActions = [
   { title: "Find a property", icon: HiOutlineMagnifyingGlass, path: "/properties" },
   { title: "Browse rentals", icon: HiOutlineKey, path: "/properties?status=rent" },
-  { title: "Payment requests", icon: HiOutlineClipboardDocumentList, path: "/payment-history" },
+  { title: "Payment history", icon: HiOutlineClipboardDocumentList, path: "/payment-history" },
   { title: "Contact support", icon: HiOutlineArrowRight, path: "/contact" },
 ];
 
@@ -26,13 +29,25 @@ const getRentalListings = (properties) =>
     return listingIntent === "rent" && property.status !== "rented";
   });
 
+function getNextRentDueDate(lease) {
+  if (!lease?.paymentDueDay) return null;
+  const now = new Date();
+  const due = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), lease.paymentDueDay));
+  if (due < now) {
+    due.setUTCMonth(due.getUTCMonth() + 1);
+  }
+  return due.toLocaleDateString();
+}
+
 export default function BuyerDashboard() {
   const { user, token } = useAuth();
   const { language } = useLanguage();
   const [properties, setProperties] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [tenancy, setTenancy] = useState(null);
   const [loadingProperties, setLoadingProperties] = useState(true);
   const [loadingPayments, setLoadingPayments] = useState(true);
+  const [loadingTenancy, setLoadingTenancy] = useState(true);
   const [propertyError, setPropertyError] = useState("");
   const [paymentError, setPaymentError] = useState("");
   const amharic = language === "am";
@@ -76,41 +91,77 @@ export default function BuyerDashboard() {
     return () => controller.abort();
   }, [token]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadTenancy() {
+      try {
+        const response = await fetch(`${API_URL}/api/tenants/dashboard`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          setTenancy(await response.json());
+        }
+      } catch {
+        // Handled cleanly inside TenantWorkflowPanel.
+      } finally {
+        if (!controller.signal.aborted) setLoadingTenancy(false);
+      }
+    }
+    loadTenancy();
+    return () => controller.abort();
+  }, [token]);
+
   const rentals = getRentalListings(properties);
+  const activeLeases = (tenancy?.leases || []).filter((l) => l.status === "active");
+  const primaryLease = activeLeases[0] || null;
+  const nextDue = primaryLease ? getNextRentDueDate(primaryLease) : null;
+  const pendingApps = (tenancy?.applications || []).filter((a) => a.status === "pending").length;
+  const openMaintenance = (tenancy?.maintenanceRequests || []).filter((m) =>
+    ["pending", "in_progress"].includes(m.status),
+  ).length;
+  const upcomingAppointments = (tenancy?.appointments || []).filter(
+    (a) => ["pending", "confirmed"].includes(a.status) && new Date(a.scheduledAt) >= new Date(),
+  ).length;
+
   const copy = amharic
     ? {
         welcome: "እንኳን ደህና መጡ",
         subtitle: "የሚከራዩ ቤቶችን ያስሱ፣ የክፍያ ጥያቄዎችን ይከታተሉ እና ባለቤቶችን ያግኙ።",
-        available: "የሚገኙ ንብረቶች",
-        rentals: "የሚከራዩ ቤቶች",
-        paymentRequests: "የክፍያ ጥያቄዎች",
-        viewRentals: "ኪራዮችን ይመልከቱ",
-        viewRequests: "ጥያቄዎችን ይመልከቱ",
+        activeLease: "ንቁ ኪራይ",
+        noLease: "ንቁ ኪራይ የለም",
+        nextDue: "ቀጣይ የክፍያ ቀን",
+        pendingApps: "በመጠባበቅ ያሉ ማመልከቻዎች",
+        openTickets: "ክፍት የጥገና ጥያቄዎች",
+        upcomingAppts: "የሚመጡ ቀጠሮዎች",
+        paymentRequests: "የክፍያ ታሪክ",
+        viewPayments: "ታሪክ ይመልከቱ",
         quickActions: "ፈጣን እርምጃዎች",
         rentalListings: "የሚከራዩ ንብረቶች",
         browseAll: "ሁሉንም ይመልከቱ",
         noRentals: "በአሁኑ ጊዜ የሚከራዩ ንብረቶች የሉም።",
         loading: "እየጫነ ነው...",
-        requestsSuffix: "ጥያቄዎች",
       }
     : {
         welcome: "Welcome back",
-        subtitle: "Manage your property search and payment requests in one place.",
-        available: "Available properties",
-        rentals: "Rental listings",
-        paymentRequests: "Payment requests",
-        viewRentals: "View rentals",
-        viewRequests: "View requests",
+        subtitle: "Manage your property search, leases, appointments, and payments in one place.",
+        activeLease: "Active lease",
+        noLease: "No active lease",
+        nextDue: "Next rent due",
+        pendingApps: "Pending applications",
+        openTickets: "Open maintenance",
+        upcomingAppts: "Upcoming appointments",
+        paymentRequests: "Payments & requests",
+        viewPayments: "View history",
         quickActions: "Quick actions",
         rentalListings: "Available rental listings",
         browseAll: "Browse all properties",
         noRentals: "There are no rental listings available right now.",
         loading: "Loading...",
-        requestsSuffix: "requests",
       };
 
   const rentalActionTitles = amharic
-    ? ["ንብረት ይፈልጉ", "ኪራይ ያስሱ", "የክፍያ ጥያቄዎች", "ድጋፍ ያግኙ"]
+    ? ["ንብረት ይፈልጉ", "ኪራይ ያስሱ", "የክፍያ ታሪክ", "ድጋፍ ያግኙ"]
     : quickActions.map((action) => action.title);
 
   return (
@@ -124,40 +175,91 @@ export default function BuyerDashboard() {
         </header>
 
         <section className="row g-3 mb-4" aria-label="Account overview">
-          <div className="col-12 col-md-4">
+          <div className="col-12 col-md-6 col-xl-4">
             <article className="card border shadow-sm rounded-4 h-100">
               <div className="card-body d-flex flex-column">
-                <span className="text-body-secondary small">{copy.available}</span>
-                <strong className="fs-2 fw-bold my-1">{loadingProperties ? "—" : properties.length}</strong>
-                <Link to="/properties" className="mt-auto text-success text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1">
-                  {copy.browseAll} <HiOutlineArrowRight />
+                <span className="text-body-secondary small">{copy.activeLease}</span>
+                {loadingTenancy ? (
+                  <strong className="fs-4 my-1">—</strong>
+                ) : primaryLease ? (
+                  <>
+                    <strong className="fs-6 fw-bold my-1 text-truncate">
+                      {primaryLease.property?.title || "Active Rental"}
+                    </strong>
+                    <span className="small text-success fw-semibold">
+                      ETB {Number(primaryLease.monthlyRent).toLocaleString("en-ET")} / month
+                    </span>
+                    <span className="small text-body-secondary mt-1">
+                      {copy.nextDue}: <strong>{nextDue || "—"}</strong>
+                    </span>
+                  </>
+                ) : (
+                  <strong className="fs-6 text-body-secondary my-1">{copy.noLease}</strong>
+                )}
+                <Link
+                  to="/buyer-dashboard#payments"
+                  className="mt-auto pt-2 text-success text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1"
+                >
+                  {primaryLease ? "Manage lease" : copy.browseAll} <HiOutlineArrowRight />
                 </Link>
               </div>
             </article>
           </div>
-          <div className="col-12 col-md-4">
+
+          <div className="col-6 col-md-6 col-xl-2">
             <article className="card border shadow-sm rounded-4 h-100">
               <div className="card-body d-flex flex-column">
-                <span className="text-body-secondary small">{copy.rentals}</span>
-                <strong className="fs-2 fw-bold my-1">{loadingProperties ? "—" : rentals.length}</strong>
-                <Link to="/properties?status=rent" className="mt-auto text-success text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1">
-                  {copy.viewRentals} <HiOutlineArrowRight />
+                <span className="text-body-secondary small d-flex align-items-center gap-1">
+                  <HiOutlineDocumentText className="text-success" />
+                  {copy.pendingApps}
+                </span>
+                <strong className="fs-2 fw-bold my-1">{loadingTenancy ? "—" : pendingApps}</strong>
+                <Link to="/buyer-dashboard#applications" className="mt-auto text-success text-decoration-none small fw-semibold">
+                  View →
                 </Link>
               </div>
             </article>
           </div>
-          <div className="col-12 col-md-4">
+
+          <div className="col-6 col-md-4 col-xl-2">
+            <article className="card border shadow-sm rounded-4 h-100">
+              <div className="card-body d-flex flex-column">
+                <span className="text-body-secondary small d-flex align-items-center gap-1">
+                  <HiOutlineWrenchScrewdriver className="text-success" />
+                  {copy.openTickets}
+                </span>
+                <strong className="fs-2 fw-bold my-1">{loadingTenancy ? "—" : openMaintenance}</strong>
+                <Link to="/buyer-dashboard#maintenance" className="mt-auto text-success text-decoration-none small fw-semibold">
+                  Track →
+                </Link>
+              </div>
+            </article>
+          </div>
+
+          <div className="col-6 col-md-4 col-xl-2">
+            <article className="card border shadow-sm rounded-4 h-100">
+              <div className="card-body d-flex flex-column">
+                <span className="text-body-secondary small d-flex align-items-center gap-1">
+                  <HiOutlineCalendarDays className="text-success" />
+                  {copy.upcomingAppts}
+                </span>
+                <strong className="fs-2 fw-bold my-1">{loadingTenancy ? "—" : upcomingAppointments}</strong>
+                <Link to="/buyer-dashboard#appointments" className="mt-auto text-success text-decoration-none small fw-semibold">
+                  View →
+                </Link>
+              </div>
+            </article>
+          </div>
+
+          <div className="col-6 col-md-4 col-xl-2">
             <article className="card border shadow-sm rounded-4 h-100">
               <div className="card-body d-flex flex-column">
                 <span className="text-body-secondary small">{copy.paymentRequests}</span>
                 <strong className="fs-2 fw-bold text-success my-1">
                   {loadingPayments ? "—" : payments.length}
-                  {!loadingPayments && (
-                    <small className="fs-6 fw-normal text-body-secondary"> {copy.requestsSuffix}</small>
-                  )}
                 </strong>
-                <Link to="/payment-history" className="mt-auto text-success text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1">
-                  {copy.viewRequests} <HiOutlineArrowRight />
+                <Link to="/payment-history" className="mt-auto text-success text-decoration-none small fw-semibold">
+                  {copy.viewPayments} →
                 </Link>
               </div>
             </article>

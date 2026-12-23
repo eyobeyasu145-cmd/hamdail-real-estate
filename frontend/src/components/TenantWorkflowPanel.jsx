@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { API_URL } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { getReadNotificationsKey } from "./BuyerSidebar";
 
 const dateLabel = (value) =>
   value ? new Date(value).toLocaleDateString() : "—";
@@ -30,12 +31,22 @@ function WorkflowForm({ title, children, onSubmit, busy }) {
 }
 
 export default function TenantWorkflowPanel({ properties = [] }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const location = useLocation();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [readIds, setReadIds] = useState(() => {
+    try {
+      const saved = JSON.parse(
+        window.localStorage.getItem(getReadNotificationsKey(user?.id)) || "[]",
+      );
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
 
   const load = useCallback(async (signal) => {
     const response = await fetch(`${API_URL}/api/tenants/dashboard`, {
@@ -189,8 +200,21 @@ export default function TenantWorkflowPanel({ properties = [] }) {
                       {data.applications.map((application) => (
                         <div className="list-group-item px-0" key={application.id}>
                           <div className="d-flex justify-content-between align-items-start gap-2">
-                            <strong className="small">{application.property.title}</strong>
-                            <span className="badge bg-success-subtle text-success-emphasis text-capitalize">
+                            <Link
+                              to={`/property/${application.property.id}`}
+                              className="small fw-bold text-decoration-none text-body"
+                            >
+                              {application.property.title}
+                            </Link>
+                            <span
+                              className={`badge rounded-pill text-capitalize ${
+                                application.status === "approved"
+                                  ? "bg-success-subtle text-success-emphasis"
+                                  : application.status === "rejected"
+                                    ? "bg-danger-subtle text-danger-emphasis"
+                                    : "bg-warning-subtle text-warning-emphasis"
+                              }`}
+                            >
                               {application.status}
                             </span>
                           </div>
@@ -258,6 +282,14 @@ export default function TenantWorkflowPanel({ properties = [] }) {
                           <div className="d-flex flex-wrap gap-2 mt-2">
                             {lease.status === "active" && (
                               <>
+                                {lease.property?.id && (
+                                  <Link
+                                    to={`/payment/checkout/${lease.property.id}`}
+                                    className="btn btn-success btn-sm fw-semibold"
+                                  >
+                                    Pay Now (Chapa)
+                                  </Link>
+                                )}
                                 <WorkflowForm
                                   title="Request renewal"
                                   busy={busy}
@@ -443,20 +475,73 @@ export default function TenantWorkflowPanel({ properties = [] }) {
             <div className="col-12 col-lg-6">
               <article className="card border shadow-sm rounded-4 h-100" id="notifications">
                 <div className="card-body">
-                  <h3 className="h6 fw-bold mb-1">Notifications</h3>
-                  <p className="text-body-secondary small mb-3">
-                    Latest updates from your rental applications and requests.
-                  </p>
+                  <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                      <h3 className="h6 fw-bold mb-1">
+                        Notifications{" "}
+                        {notifications.filter((n) => !readIds.includes(n.id)).length > 0 && (
+                          <span className="badge rounded-pill bg-warning text-dark ms-1">
+                            {notifications.filter((n) => !readIds.includes(n.id)).length} unread
+                          </span>
+                        )}
+                      </h3>
+                      <p className="text-body-secondary small mb-0">
+                        Latest updates from your rental applications and requests.
+                      </p>
+                    </div>
+                    {notifications.some((n) => !readIds.includes(n.id)) && (
+                      <button
+                        type="button"
+                        className="btn btn-outline-success btn-sm"
+                        onClick={() => {
+                          const next = Array.from(new Set([...readIds, ...notifications.map((n) => n.id)]));
+                          setReadIds(next);
+                          window.localStorage.setItem(getReadNotificationsKey(user?.id), JSON.stringify(next));
+                          window.dispatchEvent(new CustomEvent("hamdail-notifications-updated", { detail: { unreadCount: 0 } }));
+                        }}
+                      >
+                        Mark all as read
+                      </button>
+                    )}
+                  </div>
                   {notifications.length ? (
                     <div className="list-group list-group-flush">
-                      {notifications.map((notification) => (
-                        <div className="list-group-item px-0" key={notification.id}>
-                          <strong className="small d-block">{notification.title}</strong>
-                          <span className="text-body-secondary small">
-                            {notification.detail} · {dateLabel(notification.updatedAt)}
-                          </span>
-                        </div>
-                      ))}
+                      {notifications.map((notification) => {
+                        const isRead = readIds.includes(notification.id);
+                        return (
+                          <div
+                            className={`list-group-item px-2 rounded-2 d-flex justify-content-between align-items-start gap-2 ${
+                              isRead ? "" : "bg-success-subtle bg-opacity-50"
+                            }`}
+                            key={notification.id}
+                          >
+                            <div>
+                              <strong className="small d-block">
+                                {!isRead && <span className="badge bg-warning text-dark me-2">New</span>}
+                                {notification.title}
+                              </strong>
+                              <span className="text-body-secondary small">
+                                {notification.detail} · {dateLabel(notification.updatedAt)}
+                              </span>
+                            </div>
+                            {!isRead && (
+                              <button
+                                type="button"
+                                className="btn btn-link btn-sm text-success p-0 text-nowrap"
+                                onClick={() => {
+                                  const next = Array.from(new Set([...readIds, notification.id]));
+                                  setReadIds(next);
+                                  window.localStorage.setItem(getReadNotificationsKey(user?.id), JSON.stringify(next));
+                                  const remaining = notifications.filter((n) => !next.includes(n.id)).length;
+                                  window.dispatchEvent(new CustomEvent("hamdail-notifications-updated", { detail: { unreadCount: remaining } }));
+                                }}
+                              >
+                                Mark read
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     <p className="text-body-secondary small mb-0">No request updates yet.</p>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_URL } from "../../api";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const nextYear = () => {
@@ -19,6 +20,8 @@ const tenantLabel = (request) =>
 
 export default function AdminTenantWorkflows() {
   const { token } = useAuth();
+  const { language } = useLanguage();
+  const am = language === "am";
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -84,11 +87,11 @@ export default function AdminTenantWorkflows() {
 
   const sections = data
     ? [
-        { key: "applications", title: "Rental applications", items: data.applications },
-        { key: "renewals", title: "Lease renewals", items: data.renewals },
-        { key: "rentRequests", title: "Demo rent requests", items: data.rentRequests },
-        { key: "maintenanceRequests", title: "Maintenance", items: data.maintenanceRequests },
-        { key: "appointments", title: "Appointments", items: data.appointments },
+        { key: "applications", title: am ? "የኪራይ ማመልከቻዎች" : "Rental applications", items: data.applications },
+        { key: "renewals", title: am ? "የውል እድሳቶች" : "Lease renewals", items: data.renewals },
+        { key: "rentRequests", title: am ? "የዴሞ ኪራይ ጥያቄዎች" : "Demo rent requests", items: data.rentRequests },
+        { key: "maintenanceRequests", title: am ? "ጥገና" : "Maintenance", items: data.maintenanceRequests },
+        { key: "appointments", title: am ? "ቀጠሮዎች" : "Appointments", items: data.appointments },
       ]
     : [];
 
@@ -97,10 +100,16 @@ export default function AdminTenantWorkflows() {
       <div className="mx-auto" style={{ maxWidth: 1120 }}>
         <header className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div>
-            <span className="text-uppercase small fw-bold text-success">Admin Workspace</span>
-            <h1 className="h3 fw-bold mb-1">Tenant requests</h1>
+            <span className="text-uppercase small fw-bold text-success">
+              {am ? "የአስተዳዳሪ የስራ ቦታ" : "Admin Workspace"}
+            </span>
+            <h1 className="h3 fw-bold mb-1">
+              {am ? "የተከራይ ጥያቄዎች" : "Tenant requests"}
+            </h1>
             <p className="text-body-secondary mb-0">
-              Review applications, leases and tenant service requests.
+              {am
+                ? "ማመልከቻዎችን፣ ውሎችን እና የተከራይ አገልግሎት ጥያቄዎችን ይገምግሙ።"
+                : "Review applications, leases and tenant service requests."}
             </p>
           </div>
           <button
@@ -108,7 +117,7 @@ export default function AdminTenantWorkflows() {
             type="button"
             onClick={() => load().catch((loadError) => setError(loadError.message))}
           >
-            Refresh
+            {am ? "አድስ" : "Refresh"}
           </button>
         </header>
 
