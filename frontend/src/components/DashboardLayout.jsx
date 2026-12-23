@@ -19,25 +19,6 @@ import SellerSidebar from "./SellerSidebar";
 import ThemeToggle from "./common/ThemeToggle";
 import ProfileDropdown from "./common/ProfileDropdown";
 
-const PAGE_TITLES = {
-  "/admin-dashboard": { en: "Admin Overview", am: "የአስተዳዳሪ አጠቃላይ እይታ" },
-  "/admin/users": { en: "Users", am: "ተጠቃሚዎች" },
-  "/admin-users": { en: "Users", am: "ተጠቃሚዎች" },
-  "/admin/properties": { en: "Properties", am: "ንብረቶች" },
-  "/admin/payments": { en: "Payment Requests", am: "የክፍያ ጥያቄዎች" },
-  "/admin/tenant-requests": { en: "Tenant Requests", am: "የተከራይ ጥያቄዎች" },
-  "/admin/contacts": { en: "Contact Inbox", am: "የመገናኛ መልዕክቶች" },
-  "/profile": { en: "My Profile", am: "የእኔ መገለጫ" },
-  "/contact": { en: "Support", am: "ድጋፍ" },
-  "/buyer-dashboard": { en: "Tenant Dashboard", am: "የተከራይ ዳሽቦርድ" },
-  "/payment-history": { en: "Payment History", am: "የክፍያ ታሪክ" },
-  "/properties": { en: "Properties", am: "ንብረቶች" },
-  "/seller-dashboard": { en: "Owner Dashboard", am: "የንብረት ባለቤት ዳሽቦርድ" },
-  "/dashboard": { en: "Owner Dashboard", am: "የንብረት ባለቤት ዳሽቦርድ" },
-  "/my-properties": { en: "My Listings", am: "የእኔ ንብረቶች" },
-  "/add-property": { en: "Add Property", am: "ንብረት ጨምር" },
-};
-
 export default function DashboardLayout({ children }) {
   const { user, token, logout } = useAuth();
   const { language, setLanguage } = useLanguage();
@@ -149,9 +130,6 @@ export default function DashboardLayout({ children }) {
         : user?.role === "agent"
           ? copy.roleAgent
           : copy.roleMember;
-
-  const pageMeta = PAGE_TITLES[pathname];
-  const currentTitle = pageMeta ? (amharic ? pageMeta.am : pageMeta.en) : "";
 
   const handleLogout = () => {
     logout();
@@ -342,11 +320,6 @@ export default function DashboardLayout({ children }) {
               <HiOutlineArrowLeft size={16} aria-hidden="true" />
               <span>{copy.back}</span>
             </button>
-            {currentTitle && (
-              <span className="d-none d-md-inline text-body-secondary small text-truncate ms-1">
-                / <strong className="text-body">{currentTitle}</strong>
-              </span>
-            )}
           </div>
 
           <div className="d-flex align-items-center gap-2">

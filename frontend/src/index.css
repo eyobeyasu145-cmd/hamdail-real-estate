@@ -20,6 +20,12 @@
 }
 
 [data-bs-theme="dark"] {
+  --bs-body-bg: #0f172a;
+  --bs-body-color: #f1f5f9;
+  --bs-heading-color: #ffffff;
+  --bs-emphasis-color: #ffffff;
+  --bs-secondary-color: #cbd5e1;
+  --bs-tertiary-bg: #1e293b;
   --bs-success: #2c8a6e;
   --bs-success-rgb: 44, 138, 110;
   --bs-success-text-emphasis: #8cdcb8;
@@ -162,6 +168,37 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
 [data-bs-theme="light"] .dropdown-item:focus {
   background-color: #f1f5f9;
   color: #0f172a;
+}
+
+/* Dark-mode contrast guards for headings, labels, cards, and dropdowns */
+[data-bs-theme="dark"] h1,
+[data-bs-theme="dark"] h2,
+[data-bs-theme="dark"] h3,
+[data-bs-theme="dark"] h4,
+[data-bs-theme="dark"] h5,
+[data-bs-theme="dark"] h6,
+[data-bs-theme="dark"] .card-title {
+  color: #f8fafc;
+}
+
+[data-bs-theme="dark"] .text-body-secondary,
+[data-bs-theme="dark"] .form-label {
+  color: #cbd5e1 !important;
+}
+
+[data-bs-theme="dark"] .card,
+[data-bs-theme="dark"] .dropdown-menu {
+  color: #f1f5f9;
+}
+
+[data-bs-theme="dark"] .dropdown-item {
+  color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .dropdown-item:hover,
+[data-bs-theme="dark"] .dropdown-item:focus {
+  background-color: #334155;
+  color: #ffffff;
 }
 
 @media (prefers-reduced-motion: reduce) {

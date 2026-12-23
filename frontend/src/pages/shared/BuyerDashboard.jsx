@@ -175,9 +175,9 @@ export default function BuyerDashboard() {
         </header>
 
         <section className="row g-3 mb-4" aria-label="Account overview">
-          <div className="col-12 col-md-6 col-xl-4">
-            <article className="card border shadow-sm rounded-4 h-100">
-              <div className="card-body d-flex flex-column">
+          <div className="col-12 col-md-6 col-lg-4">
+            <article className="card border shadow-sm rounded-4 h-100 overflow-hidden">
+              <div className="card-body d-flex flex-column min-w-0">
                 <span className="text-body-secondary small">{copy.activeLease}</span>
                 {loadingTenancy ? (
                   <strong className="fs-4 my-1">—</strong>
@@ -206,12 +206,12 @@ export default function BuyerDashboard() {
             </article>
           </div>
 
-          <div className="col-6 col-md-6 col-xl-2">
-            <article className="card border shadow-sm rounded-4 h-100">
-              <div className="card-body d-flex flex-column">
+          <div className="col-12 col-sm-6 col-lg-4">
+            <article className="card border shadow-sm rounded-4 h-100 overflow-hidden">
+              <div className="card-body d-flex flex-column min-w-0">
                 <span className="text-body-secondary small d-flex align-items-center gap-1">
-                  <HiOutlineDocumentText className="text-success" />
-                  {copy.pendingApps}
+                  <HiOutlineDocumentText className="text-success flex-shrink-0" />
+                  <span className="text-truncate">{copy.pendingApps}</span>
                 </span>
                 <strong className="fs-2 fw-bold my-1">{loadingTenancy ? "—" : pendingApps}</strong>
                 <Link to="/buyer-dashboard#applications" className="mt-auto text-success text-decoration-none small fw-semibold">
@@ -221,12 +221,12 @@ export default function BuyerDashboard() {
             </article>
           </div>
 
-          <div className="col-6 col-md-4 col-xl-2">
-            <article className="card border shadow-sm rounded-4 h-100">
-              <div className="card-body d-flex flex-column">
+          <div className="col-12 col-sm-6 col-lg-4">
+            <article className="card border shadow-sm rounded-4 h-100 overflow-hidden">
+              <div className="card-body d-flex flex-column min-w-0">
                 <span className="text-body-secondary small d-flex align-items-center gap-1">
-                  <HiOutlineWrenchScrewdriver className="text-success" />
-                  {copy.openTickets}
+                  <HiOutlineWrenchScrewdriver className="text-success flex-shrink-0" />
+                  <span className="text-truncate">{copy.openTickets}</span>
                 </span>
                 <strong className="fs-2 fw-bold my-1">{loadingTenancy ? "—" : openMaintenance}</strong>
                 <Link to="/buyer-dashboard#maintenance" className="mt-auto text-success text-decoration-none small fw-semibold">
@@ -236,12 +236,12 @@ export default function BuyerDashboard() {
             </article>
           </div>
 
-          <div className="col-6 col-md-4 col-xl-2">
-            <article className="card border shadow-sm rounded-4 h-100">
-              <div className="card-body d-flex flex-column">
+          <div className="col-12 col-sm-6 col-lg-6">
+            <article className="card border shadow-sm rounded-4 h-100 overflow-hidden">
+              <div className="card-body d-flex flex-column min-w-0">
                 <span className="text-body-secondary small d-flex align-items-center gap-1">
-                  <HiOutlineCalendarDays className="text-success" />
-                  {copy.upcomingAppts}
+                  <HiOutlineCalendarDays className="text-success flex-shrink-0" />
+                  <span className="text-truncate">{copy.upcomingAppts}</span>
                 </span>
                 <strong className="fs-2 fw-bold my-1">{loadingTenancy ? "—" : upcomingAppointments}</strong>
                 <Link to="/buyer-dashboard#appointments" className="mt-auto text-success text-decoration-none small fw-semibold">
@@ -251,10 +251,10 @@ export default function BuyerDashboard() {
             </article>
           </div>
 
-          <div className="col-6 col-md-4 col-xl-2">
-            <article className="card border shadow-sm rounded-4 h-100">
-              <div className="card-body d-flex flex-column">
-                <span className="text-body-secondary small">{copy.paymentRequests}</span>
+          <div className="col-12 col-sm-6 col-lg-6">
+            <article className="card border shadow-sm rounded-4 h-100 overflow-hidden">
+              <div className="card-body d-flex flex-column min-w-0">
+                <span className="text-body-secondary small text-truncate">{copy.paymentRequests}</span>
                 <strong className="fs-2 fw-bold text-success my-1">
                   {loadingPayments ? "—" : payments.length}
                 </strong>
