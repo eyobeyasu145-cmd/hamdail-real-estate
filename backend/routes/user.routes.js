@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
-import { profileImage } from "../middleware/uploads.js";
+import { profileImage, resolveUploadedUrl } from "../middleware/uploads.js";
 import { publicUser } from "../middleware/validation.js";
 
 const router = Router();
@@ -17,10 +17,10 @@ router.put("/profile", requireAuth, profileImage, async (req, res) => {
   }
 
   const profilePic = req.file
-    ? `${req.protocol}://${req.get("host")}/uploads/profiles/${req.file.filename}`
+    ? await resolveUploadedUrl(req, req.file, { folder: "profiles" })
     : req.body.removeProfilePic === "true"
       ? null
-      : req.user.profile_pic;
+      : req.user.profilePic;
   const phone = String(req.body.phone || "").trim() || null;
   const address = String(req.body.address || "").trim() || null;
 

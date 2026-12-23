@@ -75,7 +75,9 @@ app.use(
   }),
 );
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
-app.use("/uploads", express.static(uploads.uploadRoot, { maxAge: "1d" }));
+if (!uploads.useMemoryStorage()) {
+  app.use("/uploads", express.static(uploads.uploadRoot, { maxAge: "1d" }));
+}
 app.use("/api", authMiddleware.optionalAuth);
 app.use("/api/auth", authRoutes.default);
 app.use("/api/properties", propertyRoutes.default);
@@ -312,23 +314,37 @@ async function provisionAgent() {
   console.log(`Initial agent account provisioned for ${email}.`);
 }
 
-await provisionAdmin();
-await provisionOwner();
-await provisionAgent();
-
-const port = Number(process.env.PORT || 5000);
-const server = await new Promise((resolve, reject) => {
-  const listeningServer = app.listen(port, () => resolve(listeningServer));
-  listeningServer.once("error", reject);
-});
-console.log(`Real Estate API listening on http://localhost:${port}`);
-
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.once(signal, async () => {
-    server.close(async (error) => {
-      if (error) console.error("Error closing HTTP server:", error);
-      await prisma.$disconnect();
-      process.exit(error ? 1 : 0);
-    });
-  });
+async function ensureProvisioned() {
+  await provisionAdmin();
+  await provisionOwner();
+  await provisionAgent();
 }
+
+const isVercel = Boolean(process.env.VERCEL);
+
+if (isVercel) {
+  await ensureProvisioned().catch((error) => {
+    console.error("Account provisioning skipped or failed on startup:", error.message || error);
+  });
+} else {
+  await ensureProvisioned();
+
+  const port = Number(process.env.PORT || 5000);
+  const server = await new Promise((resolve, reject) => {
+    const listeningServer = app.listen(port, () => resolve(listeningServer));
+    listeningServer.once("error", reject);
+  });
+  console.log(`Real Estate API listening on http://localhost:${port}`);
+
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, async () => {
+      server.close(async (error) => {
+        if (error) console.error("Error closing HTTP server:", error);
+        await prisma.$disconnect();
+        process.exit(error ? 1 : 0);
+      });
+    });
+  }
+}
+
+export default app;

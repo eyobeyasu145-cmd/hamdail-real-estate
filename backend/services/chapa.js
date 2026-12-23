@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const CHAPA_API_URL = "https://api.chapa.co/v1";
+const CHAPA_SECRET_KEY_PATTERN = /^CHASECK(_TEST)?-[A-Za-z0-9]{10,}$/;
 
 export class ChapaApiError extends Error {
   constructor(message, status = 502, options = {}) {
@@ -10,8 +11,12 @@ export class ChapaApiError extends Error {
   }
 }
 
+export function hasValidChapaKeyFormat(key) {
+  return Boolean(key && CHAPA_SECRET_KEY_PATTERN.test(String(key).trim()));
+}
+
 export function isChapaConfigured() {
-  return Boolean(process.env.CHAPA_SECRET_KEY?.trim());
+  return hasValidChapaKeyFormat(process.env.CHAPA_SECRET_KEY?.trim());
 }
 
 export function isChapaWebhookConfigured() {
@@ -73,7 +78,7 @@ async function chapaRequest(path, options = {}) {
   if (!response.ok || !result || typeof result !== "object") {
     if (response.status === 401) {
       throw new ChapaApiError(
-        "Chapa rejected the API key. Replace CHAPA_SECRET_KEY with a valid key and ensure the Chapa account can accept payments.",
+        "Chapa rejected the API key. Set a valid CHASECK_TEST-... or CHASECK-... key in backend/.env and restart the backend.",
         502,
       );
     }

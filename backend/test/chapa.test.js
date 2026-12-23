@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import {
   ChapaApiError,
+  hasValidChapaKeyFormat,
   initializeChapaPayment,
+  isChapaConfigured,
   verifyChapaPayment,
   verifyChapaWebhookSignature,
 } from "../services/chapa.js";
@@ -125,8 +127,28 @@ test("returns an actionable error for a rejected Chapa API key", async (t) => {
     (error) =>
       error instanceof ChapaApiError &&
       error.status === 502 &&
-      error.message.includes("Replace CHAPA_SECRET_KEY"),
+      error.message.includes("CHASECK_TEST-"),
   );
+});
+
+test("detects invalid or placeholder CHAPA_SECRET_KEY formats", (t) => {
+  const originalSecret = process.env.CHAPA_SECRET_KEY;
+  t.after(() => {
+    if (originalSecret === undefined) {
+      delete process.env.CHAPA_SECRET_KEY;
+    } else {
+      process.env.CHAPA_SECRET_KEY = originalSecret;
+    }
+  });
+
+  assert.equal(hasValidChapaKeyFormat("CHAPA_TEST_PLACEHOLDER12345"), false);
+  assert.equal(hasValidChapaKeyFormat("CHASECK_TEST-abc123456789"), true);
+  assert.equal(hasValidChapaKeyFormat("CHASECK-abc123456789"), true);
+
+  process.env.CHAPA_SECRET_KEY = "CHAPA_TEST_PLACEHOLDER12345";
+  assert.equal(isChapaConfigured(), false);
+  process.env.CHAPA_SECRET_KEY = "CHASECK_TEST-validFormat12345";
+  assert.equal(isChapaConfigured(), true);
 });
 
 test("returns a service-unavailable error when the secret is not configured", async (t) => {

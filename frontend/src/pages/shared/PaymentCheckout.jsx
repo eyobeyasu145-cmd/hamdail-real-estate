@@ -235,8 +235,22 @@ export default function PaymentCheckout() {
               )}
 
               {paymentError && (
-                <div className="alert alert-danger mb-0" role="alert">
-                  {paymentError}
+                <div className="alert alert-danger d-flex flex-column gap-2 mb-0" role="alert">
+                  <span>{paymentError}</span>
+                  {isChapa && (
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => {
+                          setMethod("demo_manual");
+                          setPaymentError("");
+                        }}
+                      >
+                        Switch to Offline / Admin Approval Request
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

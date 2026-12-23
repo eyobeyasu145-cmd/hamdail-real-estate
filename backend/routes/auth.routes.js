@@ -56,7 +56,7 @@ function signToken(user) {
 async function requestAuthCredential(user, purpose) {
   const now = new Date();
   const where = { userId_purpose: { userId: user.id, purpose } };
-  const credential = await prisma.$transaction(async (transaction) => {
+  const requestedCredential = await prisma.$transaction(async (transaction) => {
     await transaction.$executeRaw`
       SELECT pg_advisory_xact_lock(hashtextextended(${`${user.id}:${purpose}`}, 0))
     `;
@@ -69,25 +69,26 @@ async function requestAuthCredential(user, purpose) {
       purpose === "email_verification"
         ? generateEmailVerificationToken()
         : generateAuthCode();
+    const codeHash = hashAuthCode(user.id, purpose, generatedCredential);
     await transaction.authCode.upsert({
       where,
       create: {
         userId: user.id,
         purpose,
-        codeHash: hashAuthCode(user.id, purpose, generatedCredential),
+        codeHash,
         expiresAt: new Date(now.getTime() + AUTH_CODE_TTL_MS),
         createdAt: now,
       },
       update: {
-        codeHash: hashAuthCode(user.id, purpose, generatedCredential),
+        codeHash,
         expiresAt: new Date(now.getTime() + AUTH_CODE_TTL_MS),
         attempts: 0,
         createdAt: now,
       },
     });
-    return generatedCredential;
+    return { credential: generatedCredential, codeHash };
   });
-  if (!credential) return false;
+  if (!requestedCredential) return false;
   try {
     if (purpose === "email_verification") {
       const frontendUrl = (
@@ -97,15 +98,21 @@ async function requestAuthCredential(user, purpose) {
         .trim();
       const verificationUrl = new URL("/verify-email", frontendUrl);
       verificationUrl.searchParams.set("userId", user.id);
-      verificationUrl.searchParams.set("token", credential);
+      verificationUrl.searchParams.set("token", requestedCredential.credential);
       await sendVerificationEmail({
         email: user.email,
         verificationUrl: verificationUrl.toString(),
       });
     } else {
-      await sendAuthCodeEmail({ email: user.email, code: credential });
+      await sendAuthCodeEmail({ email: user.email, code: requestedCredential.credential });
     }
   } catch (error) {
+    await prisma.authCode.deleteMany({
+      where: {
+        ...where.userId_purpose,
+        codeHash: requestedCredential.codeHash,
+      },
+    });
     throw new AuthEmailDeliveryError(error);
   }
   return true;
@@ -366,6 +373,9 @@ router.post("/resend-verification", codeRequestLimiter, async (req, res) => {
       } catch (error) {
         if (!(error instanceof AuthEmailDeliveryError)) throw error;
         logEmailFailure(error);
+        return res.status(503).json({
+          message: "We couldn't send the verification email. Please try again later.",
+        });
       }
     }
   }

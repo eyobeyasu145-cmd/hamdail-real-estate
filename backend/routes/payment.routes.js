@@ -231,6 +231,7 @@ router.post("/request", requireAuth, requireRole("buyer"), async (req, res) => {
   const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173")
     .split(",")[0]
     .trim();
+  let emailNotified = false;
   try {
     await sendPaymentRequestEmail({
       recipients: recipients.map(({ email }) => email),
@@ -242,24 +243,21 @@ router.post("/request", requireAuth, requireRole("buyer"), async (req, res) => {
       txRef: outcome.payment.txRef,
       reviewUrl: new URL("/admin/payments", frontendUrl).toString(),
     });
+    emailNotified = true;
   } catch (error) {
-    console.error("Payment request email failed:", error);
-    await prisma.$transaction([
-      prisma.payment.update({
-        where: { id: outcome.payment.id },
-        data: { status: "failed" },
-      }),
-      prisma.property.updateMany({
-        where: { id: outcome.payment.propertyId, status: "pending" },
-        data: { status: outcome.payment.intent },
-      }),
-    ]);
-    return res.status(503).json({
-      message: "The admin could not be notified, so the demo request was not submitted. Please try again later.",
-    });
+    console.warn(
+      "Payment request email notification failed (request kept for admin dashboard review):",
+      error.message || error,
+    );
   }
 
-  return res.status(201).json({ payment: paymentResponse(outcome.payment) });
+  return res.status(201).json({
+    payment: paymentResponse(outcome.payment),
+    emailNotified,
+    message: emailNotified
+      ? "Request submitted and admin notified by email."
+      : "Request submitted for admin review in the dashboard (email notification was unavailable).",
+  });
 });
 
 router.get("/history", requireAuth, requireRole("buyer", "seller", "agent"), async (req, res) => {
