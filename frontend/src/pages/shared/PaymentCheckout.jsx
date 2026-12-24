@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { HiCheckCircle, HiCreditCard, HiClipboardDocumentCheck } from "react-icons/hi2";
 import { API_URL } from "../../api";
 import { useAuth } from "../../context/AuthContext";
-import "./PaymentCheckout.css";
 
 const formatPrice = (amount) =>
   `ETB ${Number(amount || 0).toLocaleString("en-ET", {
@@ -10,17 +10,13 @@ const formatPrice = (amount) =>
     maximumFractionDigits: 2,
   })}`;
 
-const paymentMethods = [
-  { id: "cbe", name: "CBE", description: "Commercial Bank", className: "cbe" },
-  { id: "telebirr", name: "telebirr", description: "Telebirr", className: "telebirr" },
-  { id: "boa", name: "BoA", description: "Bank of Abyssinia", className: "boa" },
-  { id: "chapa", name: "Chapa", description: "Chapa", className: "chapa" },
-];
-
 export default function PaymentCheckout() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { token } = useAuth();
   const [property, setProperty] = useState(null);
+  const [config, setConfig] = useState({ chapaEnabled: false, vatRatePercent: 15 });
+  const [method, setMethod] = useState("demo_manual");
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -29,41 +25,75 @@ export default function PaymentCheckout() {
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadProperty() {
+    async function loadCheckout() {
       setLoading(true);
       setLoadError("");
       try {
-        const response = await fetch(
-          `${API_URL}/api/properties/${encodeURIComponent(id)}`,
-          { signal: controller.signal },
-        );
-        const result = await response.json();
-        if (!response.ok) {
-          throw new Error(result.message || "Unable to load this listing.");
+        const [propertyRes, configRes] = await Promise.all([
+          fetch(`${API_URL}/api/properties/${encodeURIComponent(id)}`, {
+            signal: controller.signal,
+          }),
+          fetch(`${API_URL}/api/payments/config`, { signal: controller.signal }),
+        ]);
+
+        const propertyResult = await propertyRes.json();
+        if (!propertyRes.ok) {
+          throw new Error(propertyResult.message || "Unable to load this listing.");
         }
-        setProperty(result.property || null);
-      } catch (loadError) {
-        if (loadError.name !== "AbortError") {
-          setLoadError(loadError.message || "Unable to load this listing.");
+        setProperty(propertyResult.property || null);
+
+        if (configRes.ok) {
+          const configResult = await configRes.json();
+          const chapaEnabled = Boolean(configResult.chapaEnabled);
+          setConfig({
+            chapaEnabled,
+            vatRatePercent: Number(configResult.vatRatePercent) || 15,
+          });
+          setMethod(chapaEnabled ? "chapa" : "demo_manual");
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setLoadError(err.message || "Unable to load this listing.");
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     }
 
-    loadProperty();
+    loadCheckout();
     return () => controller.abort();
   }, [id]);
 
+  const vatRate = config.vatRatePercent;
   const subtotalCents = Math.round(Number(property?.price || 0) * 100);
-  const vatCents = Math.round((subtotalCents * 15) / 100);
+  const vatCents = Math.round((subtotalCents * vatRate) / 100);
   const total = (subtotalCents + vatCents) / 100;
 
   const startPayment = async () => {
     setPaying(true);
     setPaymentError("");
     try {
-      const response = await fetch(`${API_URL}/api/payments/initialize`, {
+      if (method === "chapa") {
+        const response = await fetch(`${API_URL}/api/payments/initialize`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ propertyId: id }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Unable to start Chapa checkout.");
+        }
+        if (typeof result.checkoutUrl !== "string") {
+          throw new Error("Chapa did not return a checkout link.");
+        }
+        window.location.assign(result.checkoutUrl);
+        return;
+      }
+
+      const response = await fetch(`${API_URL}/api/payments/request`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -72,134 +102,206 @@ export default function PaymentCheckout() {
         body: JSON.stringify({ propertyId: id }),
       });
       const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message || "Unable to start payment.");
+      if (!response.ok) throw new Error(result.message || "Unable to submit request.");
+      if (typeof result.payment?.txRef !== "string") {
+        throw new Error("The approval request did not return a reference.");
       }
-      if (typeof result.checkoutUrl !== "string") {
-        throw new Error("Chapa did not provide a checkout link.");
-      }
-      window.location.assign(result.checkoutUrl);
-    } catch (paymentError) {
-      setPaymentError(
-        paymentError.message || "Unable to connect to the payment service.",
-      );
+      navigate(`/payment/return?tx_ref=${encodeURIComponent(result.payment.txRef)}`);
+    } catch (err) {
+      setPaymentError(err.message || "Unable to connect to the payment service.");
       setPaying(false);
     }
   };
 
   if (loading) {
-    return <div className="payment-checkout-loading">Loading checkout...</div>;
+    return (
+      <div className="container py-5 text-center text-body-secondary">
+        <div className="spinner-border text-success mb-2" role="status" />
+        <div>Loading checkout...</div>
+      </div>
+    );
   }
 
   if (!property || loadError) {
     return (
-      <main className="payment-checkout-page">
-        <section className="payment-checkout-card payment-checkout-error">
-          <h1>Checkout unavailable</h1>
-          <p>{loadError || "This listing could not be found."}</p>
-          <Link to={`/property/${encodeURIComponent(id)}`}>Back to listing</Link>
+      <div className="container py-5">
+        <section className="card border shadow-sm rounded-4 mx-auto" style={{ maxWidth: 640 }}>
+          <div className="card-body p-4 p-md-5">
+            <h1 className="h4 fw-bold">Checkout unavailable</h1>
+            <p className="text-body-secondary">{loadError || "This listing could not be found."}</p>
+            <Link to={`/property/${encodeURIComponent(id)}`} className="btn btn-outline-success">
+              Back to listing
+            </Link>
+          </div>
         </section>
-      </main>
+      </div>
     );
   }
 
   const propertyLink = `/property/${encodeURIComponent(id)}`;
+  const isChapa = method === "chapa";
 
   return (
-    <main className="payment-checkout-page">
-      <div className="payment-checkout-layout">
-        <section className="payment-checkout-card payment-checkout-main">
-          <header className="payment-checkout-header">
-            <div>
-              <div className="payment-checkout-step">Step 2 of 2</div>
-              <h1>Payment method</h1>
-              <p>Choose how you&apos;d like to pay in Ethiopian birr.</p>
-            </div>
-            <span className="payment-checkout-secure">
-              <span aria-hidden="true">✓</span> Encrypted &amp; secure
-            </span>
-          </header>
+    <div className="container py-4 py-md-5" style={{ maxWidth: 1080 }}>
+      <div className="row g-4 align-items-start">
+        <div className="col-12 col-lg-8">
+          <section className="card border shadow-sm rounded-4">
+            <div className="card-body p-4 p-md-5 d-flex flex-column gap-4">
+              <header className="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                  <span className="text-uppercase small fw-bold text-success">Checkout</span>
+                  <h1 className="h3 fw-bold mt-1 mb-1">Choose payment method</h1>
+                  <p className="text-body-secondary mb-0">
+                    Complete your payment securely with Chapa or submit an offline approval request.
+                  </p>
+                </div>
+                <span className="badge rounded-pill bg-success-subtle text-success-emphasis d-inline-flex align-items-center gap-1 px-3 py-2">
+                  <HiCheckCircle /> Server-verified
+                </span>
+              </header>
 
-          <div className="payment-method-grid" aria-label="Payment methods">
-            {paymentMethods.map((method) => {
-              const isAvailable = method.id === "chapa";
-              return (
+              <div className="row g-3" role="radiogroup" aria-label="Payment method">
+                <div className="col-12 col-md-6">
+                  <button
+                    type="button"
+                    disabled={!config.chapaEnabled || paying}
+                    aria-pressed={isChapa}
+                    onClick={() => setMethod("chapa")}
+                    className={`card w-100 h-100 text-start p-3 rounded-4 border-2 ${
+                      isChapa
+                        ? "border-success bg-success-subtle bg-opacity-25"
+                        : "border bg-body"
+                    }`}
+                  >
+                    <div className="d-flex justify-content-between align-items-start mb-2">
+                      <HiCreditCard size={24} className="text-success" />
+                      {config.chapaEnabled ? (
+                        <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
+                          Recommended
+                        </span>
+                      ) : (
+                        <span className="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">
+                          Not configured
+                        </span>
+                      )}
+                    </div>
+                    <strong className="d-block mb-1">Pay online with Chapa</strong>
+                    <span className="small text-body-secondary">
+                      CBE, Telebirr, Awash, Abyssinia &amp; cards via Chapa hosted checkout.
+                    </span>
+                  </button>
+                </div>
+
+                <div className="col-12 col-md-6">
+                  <button
+                    type="button"
+                    disabled={paying}
+                    aria-pressed={!isChapa}
+                    onClick={() => setMethod("demo_manual")}
+                    className={`card w-100 h-100 text-start p-3 rounded-4 border-2 ${
+                      !isChapa
+                        ? "border-success bg-success-subtle bg-opacity-25"
+                        : "border bg-body"
+                    }`}
+                  >
+                    <div className="d-flex justify-content-between align-items-start mb-2">
+                      <HiClipboardDocumentCheck size={24} className="text-success" />
+                      <span className="badge rounded-pill bg-warning-subtle text-warning-emphasis">
+                        Offline / Demo
+                      </span>
+                    </div>
+                    <strong className="d-block mb-1">Admin approval request</strong>
+                    <span className="small text-body-secondary">
+                      Hold this listing and request admin review. No online charge is made.
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {isChapa ? (
+                <div className="alert alert-success mb-0" role="note">
+                  <strong className="d-block mb-1">Chapa hosted checkout</strong>
+                  <span className="small">
+                    You will be redirected to Chapa&apos;s secure HTTPS page to complete payment in ETB. Once verified by our backend, the listing is automatically updated.
+                  </span>
+                </div>
+              ) : (
+                <div className="alert alert-info mb-0" role="note">
+                  <strong className="d-block mb-1">Offline / demo process — no money charged online</strong>
+                  <span className="small">
+                    Submitting sends a request to the admin for review. The listing will be held while it is reviewed. Use this option for office settlement or academic demonstrations.
+                  </span>
+                </div>
+              )}
+
+              {paymentError && (
+                <div className="alert alert-danger d-flex flex-column gap-2 mb-0" role="alert">
+                  <span>{paymentError}</span>
+                  {isChapa && (
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => {
+                          setMethod("demo_manual");
+                          setPaymentError("");
+                        }}
+                      >
+                        Switch to Offline / Admin Approval Request
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="d-grid gap-2">
                 <button
                   type="button"
-                  className={`payment-method-card payment-method-${method.className}${isAvailable ? " is-selected" : ""}`}
-                  aria-pressed={isAvailable}
-                  aria-disabled={!isAvailable}
-                  disabled={!isAvailable}
-                  title={isAvailable ? "Available" : "Coming soon"}
-                  key={method.id}
+                  className="btn btn-success btn-lg fw-semibold"
+                  onClick={startPayment}
+                  disabled={paying}
                 >
-                  {isAvailable && (
-                    <span className="payment-method-check" aria-hidden="true">
-                      ✓
-                    </span>
-                  )}
-                  <span className="payment-method-logo">{method.name}</span>
-                  <span className="payment-method-description">
-                    {method.description}
-                    {!isAvailable && (
-                      <span className="payment-method-coming">Coming soon</span>
-                    )}
-                  </span>
+                  {paying
+                    ? isChapa
+                      ? "Redirecting to Chapa..."
+                      : "Sending request..."
+                    : isChapa
+                      ? `Pay ${formatPrice(total)} with Chapa →`
+                      : "Send request to admin →"}
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="payment-provider-note">
-            <strong>Pay securely with Chapa</strong>
-            <p>
-              You&apos;ll continue to Chapa&apos;s secure checkout to choose an
-              available payment option and complete your payment.
-            </p>
-          </div>
-
-          <div className="payment-checkout-actions">
-            {paymentError && (
-              <div className="payment-checkout-alert" role="alert">
-                {paymentError}
+                <Link className="btn btn-link text-success text-decoration-none fw-semibold" to={propertyLink}>
+                  ← Back to property details
+                </Link>
               </div>
-            )}
-            <button
-              type="button"
-              className="payment-submit-button"
-              onClick={startPayment}
-              disabled={paying}
-            >
-              {paying ? "Connecting to Chapa..." : `Pay ${formatPrice(total)}`}
-              <span aria-hidden="true">→</span>
-            </button>
-            <Link className="payment-back-link" to={propertyLink}>
-              ← Back to order details
-            </Link>
-          </div>
-        </section>
+            </div>
+          </section>
+        </div>
 
-        <aside className="payment-checkout-card payment-order-summary">
-          <h2>Order summary</h2>
-          <p>
-            <span>Subtotal</span>
-            <strong>{formatPrice(subtotalCents / 100)}</strong>
-          </p>
-          <p>
-            <span>VAT (15%)</span>
-            <strong>{formatPrice(vatCents / 100)}</strong>
-          </p>
-          <div className="payment-summary-divider" />
-          <p className="payment-summary-total">
-            <span>Total</span>
-            <strong>{formatPrice(total)}</strong>
-          </p>
-          <div className="payment-summary-note">
-            Paying for <strong>{property.title}</strong> with Chapa. Your total
-            includes 15% VAT.
+        <aside className="col-12 col-lg-4 order-first order-lg-last">
+          <div className="card border shadow-sm rounded-4">
+            <div className="card-body p-4 d-flex flex-column gap-3">
+              <h2 className="h6 fw-bold mb-0">Order summary</h2>
+              <div className="d-flex justify-content-between small text-body-secondary">
+                <span>Subtotal</span>
+                <strong className="text-body">{formatPrice(subtotalCents / 100)}</strong>
+              </div>
+              <div className="d-flex justify-content-between small text-body-secondary">
+                <span>VAT ({vatRate}%)</span>
+                <strong className="text-body">{formatPrice(vatCents / 100)}</strong>
+              </div>
+              <hr className="my-1" />
+              <div className="d-flex justify-content-between align-items-baseline fw-bold">
+                <span>Total</span>
+                <span className="h5 fw-bold text-success mb-0">{formatPrice(total)}</span>
+              </div>
+              <div className="rounded-3 bg-body-tertiary border p-3 small text-body-secondary">
+                {isChapa ? "Chapa payment" : "Approval request"} for{" "}
+                <strong className="text-body">{property.title}</strong>. Amount shown includes {vatRate}% VAT.
+              </div>
+            </div>
           </div>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

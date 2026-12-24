@@ -26,6 +26,7 @@ const [
   authRoutes,
   propertyRoutes,
   paymentRoutes,
+  tenantRoutes,
   userRoutes,
   adminRoutes,
   contactRoutes,
@@ -38,6 +39,7 @@ const [
   import("./routes/auth.routes.js"),
   import("./routes/property.routes.js"),
   import("./routes/payment.routes.js"),
+  import("./routes/tenant.routes.js"),
   import("./routes/user.routes.js"),
   import("./routes/admin.routes.js"),
   import("./routes/contact.routes.js"),
@@ -62,13 +64,25 @@ app.use(
     },
   }),
 );
-app.use(express.json({ limit: "1mb" }));
+app.use(
+  express.json({
+    limit: "1mb",
+    verify(req, res, buf) {
+      if (req.originalUrl === "/api/payments/webhook") {
+        req.rawBody = buf;
+      }
+    },
+  }),
+);
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
-app.use("/uploads", express.static(uploads.uploadRoot, { maxAge: "1d" }));
+if (!uploads.useMemoryStorage()) {
+  app.use("/uploads", express.static(uploads.uploadRoot, { maxAge: "1d" }));
+}
 app.use("/api", authMiddleware.optionalAuth);
 app.use("/api/auth", authRoutes.default);
 app.use("/api/properties", propertyRoutes.default);
 app.use("/api/payments", paymentRoutes.default);
+app.use("/api/tenants", tenantRoutes.default);
 app.use("/api/users", userRoutes.default);
 app.use(
   "/api/admin",
@@ -97,6 +111,9 @@ app.use((error, req, res, next) => {
     return res
       .status(400)
       .json({ message: "Request body must contain valid JSON." });
+  }
+  if (error.status === 400 && error.name === "TenantWorkflowValidationError") {
+    return res.status(400).json({ message: error.message });
   }
   if (error.message === "This origin is not allowed by CORS.") {
     return res.status(403).json({ message: error.message });
@@ -297,23 +314,37 @@ async function provisionAgent() {
   console.log(`Initial agent account provisioned for ${email}.`);
 }
 
-await provisionAdmin();
-await provisionOwner();
-await provisionAgent();
-
-const port = Number(process.env.PORT || 5000);
-const server = await new Promise((resolve, reject) => {
-  const listeningServer = app.listen(port, () => resolve(listeningServer));
-  listeningServer.once("error", reject);
-});
-console.log(`Real Estate API listening on http://localhost:${port}`);
-
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.once(signal, async () => {
-    server.close(async (error) => {
-      if (error) console.error("Error closing HTTP server:", error);
-      await prisma.$disconnect();
-      process.exit(error ? 1 : 0);
-    });
-  });
+async function ensureProvisioned() {
+  await provisionAdmin();
+  await provisionOwner();
+  await provisionAgent();
 }
+
+const isVercel = Boolean(process.env.VERCEL);
+
+if (isVercel) {
+  await ensureProvisioned().catch((error) => {
+    console.error("Account provisioning skipped or failed on startup:", error.message || error);
+  });
+} else {
+  await ensureProvisioned();
+
+  const port = Number(process.env.PORT || 5000);
+  const server = await new Promise((resolve, reject) => {
+    const listeningServer = app.listen(port, () => resolve(listeningServer));
+    listeningServer.once("error", reject);
+  });
+  console.log(`Real Estate API listening on http://localhost:${port}`);
+
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, async () => {
+      server.close(async (error) => {
+        if (error) console.error("Error closing HTTP server:", error);
+        await prisma.$disconnect();
+        process.exit(error ? 1 : 0);
+      });
+    });
+  }
+}
+
+export default app;

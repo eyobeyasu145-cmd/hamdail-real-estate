@@ -1,11 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { HiLocationMarker, HiHome, HiArrowsExpand } from "react-icons/hi";
-import "./PropertyCard.css";
 
-// Format property prices in Ethiopian birr (ETB)
 const formatPrice = (price, status) => {
   const amount = Number(price);
-
   if (!Number.isFinite(amount)) return "Price on request";
 
   const formatted = new Intl.NumberFormat("en-ET", {
@@ -17,14 +14,15 @@ const formatPrice = (price, status) => {
 
 const PropertyCard = ({ property }) => {
   const navigate = useNavigate();
-
   if (!property) return null;
 
   const {
     _id,
+    id,
     title = "Property listing",
     images = [],
     status = "sale",
+    listingIntent,
     propertyType = "property",
     locality = "",
     city = "Dire Dawa",
@@ -34,92 +32,84 @@ const PropertyCard = ({ property }) => {
     price,
   } = property;
 
+  const propertyId = _id || id;
   const type = String(propertyType || "property").toLowerCase();
   const listingStatus = String(status || "sale").toLowerCase();
+  const listingType = ["sold", "rented"].includes(listingStatus)
+    ? listingStatus
+    : String(listingIntent || listingStatus).toLowerCase();
 
   const statusOptions = {
-    rent: {
-      className: "text-bg-info",
-      label: "For Rent",
-    },
-    sale: {
-      className: "text-bg-success",
-      label: "For Sale",
-    },
-    sold: {
-      className: "text-bg-secondary",
-      label: "Sold",
-    },
+    rent: { className: "bg-info-subtle text-info-emphasis border border-info-subtle", label: "For Rent" },
+    sale: { className: "bg-success-subtle text-success-emphasis border border-success-subtle", label: "For Sale" },
+    sold: { className: "bg-secondary-subtle text-secondary-emphasis", label: "Sold" },
+    rented: { className: "bg-secondary-subtle text-secondary-emphasis", label: "Rented" },
   };
 
-  const currentStatus = statusOptions[listingStatus] || {
-    className: "text-bg-light",
+  const currentStatus = statusOptions[listingType] || {
+    className: "bg-secondary-subtle text-secondary-emphasis",
     label: "Other",
   };
 
-  const statusClass = currentStatus.className;
-  const statusLabel = currentStatus.label;
-
   const location = [locality, city].filter(Boolean).join(", ");
+
   return (
-    <article className="card property-card h-100">
-      {/* Property image */}
-      <img
-        src={images?.[0] || "/real-estate/Real-estate.png"}
-        alt={title}
-        className="card-img-top property-image"
-        loading="lazy"
-      />
+    <article className="card card-hover h-100 overflow-hidden rounded-4 shadow-sm border">
+      <div className="ratio ratio-4x3 bg-body-secondary">
+        <img
+          src={images?.[0] || "/real-estate/Real-estate.png"}
+          alt={title}
+          className="object-fit-cover w-100 h-100"
+          loading="lazy"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/real-estate/Real-estate.png";
+          }}
+        />
+      </div>
 
-      <div className="card-body d-flex flex-column">
-        {/* Property type and status */}
+      <div className="card-body d-flex flex-column p-3 p-md-4">
         <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
-          <span className="badge property-type text-capitalize">{type}</span>
-
-          <span className={`badge ${statusClass}`}>{statusLabel}</span>
+          <span className="badge rounded-pill bg-success-subtle text-success-emphasis text-capitalize fw-semibold px-3 py-2">
+            {type}
+          </span>
+          <span className={`badge rounded-pill fw-semibold px-3 py-2 ${currentStatus.className}`}>
+            {currentStatus.label}
+          </span>
         </div>
 
-        {/* Title */}
-        <h5 className="card-title fw-bold">{title}</h5>
+        <h5 className="card-title fw-bold mb-2">{title}</h5>
 
-        {/* Location */}
-        <p className="text-secondary small mb-3">
-          <HiLocationMarker className="me-1" />
-          {location || "Location available on request"}
+        <p className="text-body-secondary small mb-3 d-flex align-items-center gap-1">
+          <HiLocationMarker className="text-success flex-shrink-0" />
+          <span className="text-truncate">{location || "Location available on request"}</span>
         </p>
 
-        {/* Property specifications */}
-        <div className="property-specs d-flex justify-content-between gap-2 py-3 mb-3">
+        <div className="d-flex flex-wrap justify-content-between gap-2 border-top border-bottom py-2 mb-3 text-body-secondary small">
           {type !== "commercial" && (
             <>
-              <div className="small">
-                <HiHome className="property-icon me-1" />
+              <span className="d-inline-flex align-items-center gap-1">
+                <HiHome className="text-success" />
                 {bhk != null ? `${bhk} Beds` : "Beds —"}
-              </div>
-
-              <div className="small">
-                {bathrooms != null ? `${bathrooms} Baths` : "Baths —"}
-              </div>
+              </span>
+              <span>{bathrooms != null ? `${bathrooms} Baths` : "Baths —"}</span>
             </>
           )}
-
-          <div className="small">
-            <HiArrowsExpand className="property-icon me-1" />
+          <span className="d-inline-flex align-items-center gap-1">
+            <HiArrowsExpand className="text-success" />
             {areaSize != null ? `${areaSize} m²` : "Area —"}
-          </div>
+          </span>
         </div>
 
-        {/* Price and details */}
         <div className="mt-auto d-flex justify-content-between align-items-center gap-2">
-          <strong className="property-price">
-            {formatPrice(price, listingStatus)}
+          <strong className="text-success fs-6 text-break">
+            {formatPrice(price, listingType)}
           </strong>
-
           <button
             type="button"
-            className="btn btn-property btn-sm"
-            disabled={!_id}
-            onClick={() => navigate(`/property/${_id}`)}
+            className="btn btn-success btn-sm rounded-3 px-3 flex-shrink-0"
+            disabled={!propertyId}
+            onClick={() => navigate(`/property/${propertyId}`)}
           >
             Details
           </button>

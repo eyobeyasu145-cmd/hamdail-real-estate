@@ -44,8 +44,76 @@ enum PaymentStatus {
   pending
   succeeded
   failed
+  awaiting_approval
+  approved
+  rejected
 
   @@map("payment_status")
+}
+
+enum PaymentMethod {
+  chapa
+  demo_manual
+
+  @@map("payment_method")
+}
+
+enum PaymentIntent {
+  sale
+  rent
+
+  @@map("payment_intent")
+}
+
+enum RentalApplicationStatus {
+  pending
+  approved
+  rejected
+
+  @@map("rental_application_status")
+}
+
+enum LeaseStatus {
+  active
+  expired
+  terminated
+
+  @@map("lease_status")
+}
+
+enum TenantRequestStatus {
+  pending
+  in_progress
+  resolved
+  rejected
+
+  @@map("tenant_request_status")
+}
+
+enum TenantAppointmentStatus {
+  pending
+  confirmed
+  rejected
+  completed
+  canceled
+
+  @@map("tenant_appointment_status")
+}
+
+enum TenantPaymentRequestStatus {
+  pending
+  approved
+  rejected
+
+  @@map("tenant_payment_request_status")
+}
+
+enum LeaseRenewalStatus {
+  pending
+  approved
+  rejected
+
+  @@map("lease_renewal_status")
 }
 
 enum AuthCodePurpose {
@@ -116,6 +184,17 @@ model User {
   propertyDocuments PropertyDocument[]
   propertyRooms PropertyRoom[]
   propertyMedia PropertyMedia[]
+  rentalApplications RentalApplication[] @relation("RentalApplicationTenant")
+  reviewedRentalApplications RentalApplication[] @relation("RentalApplicationReviewer")
+  tenantLeases Lease[] @relation("LeaseTenant")
+  createdLeases Lease[] @relation("LeaseCreatedBy")
+  reviewedLeaseRenewals LeaseRenewalRequest[] @relation("LeaseRenewalReviewer")
+  tenantRentPaymentRequests RentPaymentRequest[] @relation("RentPaymentTenant")
+  reviewedRentPaymentRequests RentPaymentRequest[] @relation("RentPaymentReviewer")
+  tenantMaintenanceRequests MaintenanceRequest[] @relation("MaintenanceTenant")
+  reviewedMaintenanceRequests MaintenanceRequest[] @relation("MaintenanceReviewer")
+  tenantAppointments TenantAppointment[] @relation("TenantAppointmentTenant")
+  reviewedTenantAppointments TenantAppointment[] @relation("TenantAppointmentReviewer")
 
   @@map("users")
 }
@@ -152,6 +231,7 @@ model Property {
   furnishing      String?
   amenities       String[]       @default([])
   status          PropertyStatus @default(sale)
+  listingIntent   PaymentIntent  @default(sale) @map("listing_intent")
   images          String[]       @default([])
   isVerified      Boolean        @default(false) @map("is_verified")
   verificationStatus VerificationStatus @default(DRAFT) @map("verification_status")
@@ -184,6 +264,9 @@ model Property {
   rooms           PropertyRoom[]
   documents       PropertyDocument[]
   verification    PropertyVerification?
+  rentalApplications RentalApplication[]
+  leases          Lease[]
+  tenantAppointments TenantAppointment[]
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -272,6 +355,9 @@ model Payment {
   amount     Decimal       @db.Decimal(15, 2)
   currency   String        @default("ETB") @db.VarChar(3)
   status     PaymentStatus @default(pending)
+  paymentMethod PaymentMethod @default(chapa) @map("payment_method")
+  intent     PaymentIntent  @default(sale)
+  previousPropertyStatus PropertyStatus? @map("previous_property_status")
   user       User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   property   Property      @relation(fields: [propertyId], references: [id], onDelete: Restrict)
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
@@ -280,6 +366,139 @@ model Payment {
   @@index([userId, createdAt(sort: Desc)])
   @@index([propertyId, status])
   @@map("payments")
+}
+
+model RentalApplication {
+  id            String                  @id @default(uuid()) @db.Uuid
+  tenantId      String                  @map("tenant_id") @db.Uuid
+  tenant        User                    @relation("RentalApplicationTenant", fields: [tenantId], references: [id], onDelete: Cascade)
+  propertyId    String                  @map("property_id") @db.Uuid
+  property      Property                @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  message       String?
+  status        RentalApplicationStatus @default(pending)
+  reviewerId    String?                 @map("reviewer_id") @db.Uuid
+  reviewer      User?                   @relation("RentalApplicationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewNote    String?                 @map("review_note")
+  reviewedAt    DateTime?               @map("reviewed_at") @db.Timestamptz
+  lease         Lease?
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime                @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tenantId, propertyId])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("rental_applications")
+}
+
+model Lease {
+  id            String                  @id @default(uuid()) @db.Uuid
+  tenantId      String                  @map("tenant_id") @db.Uuid
+  tenant        User                    @relation("LeaseTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  propertyId    String                  @map("property_id") @db.Uuid
+  property      Property                @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  applicationId String                  @unique @map("application_id") @db.Uuid
+  application   RentalApplication       @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  createdById   String                  @map("created_by_id") @db.Uuid
+  createdBy     User                    @relation("LeaseCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  startDate     DateTime                @map("start_date") @db.Date
+  endDate       DateTime                @map("end_date") @db.Date
+  monthlyRent   Decimal                 @map("monthly_rent") @db.Decimal(15, 2)
+  paymentDueDay Int                     @default(1) @map("payment_due_day")
+  status        LeaseStatus             @default(active)
+  renewalRequests LeaseRenewalRequest[]
+  rentRequests  RentPaymentRequest[]
+  maintenanceRequests MaintenanceRequest[]
+  appointments  TenantAppointment[]
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime                @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([tenantId, status])
+  @@index([propertyId, status])
+  @@map("leases")
+}
+
+model LeaseRenewalRequest {
+  id               String            @id @default(uuid()) @db.Uuid
+  leaseId          String            @map("lease_id") @db.Uuid
+  lease            Lease             @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  requestedEndDate DateTime          @map("requested_end_date") @db.Date
+  message          String?
+  status           LeaseRenewalStatus @default(pending)
+  reviewerId       String?           @map("reviewer_id") @db.Uuid
+  reviewer         User?             @relation("LeaseRenewalReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewNote       String?           @map("review_note")
+  reviewedAt       DateTime?         @map("reviewed_at") @db.Timestamptz
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("lease_renewal_requests")
+}
+
+model RentPaymentRequest {
+  id          String                    @id @default(uuid()) @db.Uuid
+  leaseId     String                    @map("lease_id") @db.Uuid
+  lease       Lease                     @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  tenantId    String                    @map("tenant_id") @db.Uuid
+  tenant      User                      @relation("RentPaymentTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  periodKey   String                    @map("period_key") @db.VarChar(7)
+  amount      Decimal                   @db.Decimal(15, 2)
+  dueDate     DateTime                  @map("due_date") @db.Date
+  status      TenantPaymentRequestStatus @default(pending)
+  reviewerId  String?                   @map("reviewer_id") @db.Uuid
+  reviewer    User?                     @relation("RentPaymentReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewNote  String?                   @map("review_note")
+  reviewedAt  DateTime?                 @map("reviewed_at") @db.Timestamptz
+  createdAt   DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime                  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([leaseId, periodKey])
+  @@index([tenantId, status, dueDate])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("rent_payment_requests")
+}
+
+model MaintenanceRequest {
+  id           String              @id @default(uuid()) @db.Uuid
+  leaseId      String              @map("lease_id") @db.Uuid
+  lease        Lease               @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  tenantId     String              @map("tenant_id") @db.Uuid
+  tenant       User                @relation("MaintenanceTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  title        String
+  description  String
+  status       TenantRequestStatus @default(pending)
+  reviewerId   String?             @map("reviewer_id") @db.Uuid
+  reviewer     User?               @relation("MaintenanceReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewNote   String?             @map("review_note")
+  reviewedAt   DateTime?           @map("reviewed_at") @db.Timestamptz
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([tenantId, status, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("maintenance_requests")
+}
+
+model TenantAppointment {
+  id           String                   @id @default(uuid()) @db.Uuid
+  tenantId     String                   @map("tenant_id") @db.Uuid
+  tenant       User                     @relation("TenantAppointmentTenant", fields: [tenantId], references: [id], onDelete: Cascade)
+  propertyId   String?                  @map("property_id") @db.Uuid
+  property     Property?                @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  leaseId      String?                  @map("lease_id") @db.Uuid
+  lease        Lease?                   @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  scheduledAt  DateTime                 @map("scheduled_at") @db.Timestamptz
+  purpose      String
+  status       TenantAppointmentStatus  @default(pending)
+  reviewerId   String?                  @map("reviewer_id") @db.Uuid
+  reviewer     User?                    @relation("TenantAppointmentReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewNote   String?                  @map("review_note")
+  reviewedAt   DateTime?                @map("reviewed_at") @db.Timestamptz
+  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime                 @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([tenantId, status, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("tenant_appointments")
 }
 
 model ContactMessage {

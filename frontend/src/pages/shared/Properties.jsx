@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { HiAdjustments, HiSearch, HiX } from "react-icons/hi";
 import PropertyCard from "../../components/common/PropertyCard";
@@ -86,16 +86,16 @@ const Properties = () => {
     if (search.trim()) {
       const query = search.trim().toLowerCase();
       list = list.filter((property) =>
-        [property.title, property.city, property.locality].some((value) =>
-          String(value || "")
-            .toLowerCase()
-            .includes(query),
+        [property.title, property.city, property.locality, property.area].some((value) =>
+          String(value || "").toLowerCase().includes(query),
         ),
       );
     }
 
     if (filters.status !== "all") {
-      list = list.filter((property) => property.status === filters.status);
+      list = list.filter(
+        (property) => (property.listingIntent || property.status) === filters.status,
+      );
     }
 
     if (filters.propertyType.length) {
@@ -144,21 +144,21 @@ const Properties = () => {
   const formatPrice = (price) => `ETB ${Number(price).toLocaleString("en-ET")}`;
 
   return (
-    <div className="bg-light min-vh-100">
-      <section className="bg-success text-white py-5">
+    <div className="bg-body-tertiary min-vh-100">
+      <section className="brand-surface text-white py-5">
         <div className="container">
           <h1 className="fw-bold mb-2">Find Your Property</h1>
-          <p className="mb-4">
+          <p className="text-white-50 mb-4">
             Browse available properties across Dire Dawa and find a place that suits you.
           </p>
 
-          <div className="input-group bg-white rounded overflow-hidden shadow-sm">
-            <span className="input-group-text bg-white border-0 text-success">
+          <div className="input-group input-group-lg bg-body rounded-3 overflow-hidden shadow">
+            <span className="input-group-text bg-body border-0 text-success">
               <HiSearch size={20} />
             </span>
             <input
               type="search"
-              className="form-control border-0 py-3"
+              className="form-control border-0 bg-body"
               placeholder="Search by property name or neighborhood..."
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -166,7 +166,7 @@ const Properties = () => {
             {search && (
               <button
                 type="button"
-                className="btn btn-light border-0"
+                className="btn bg-body border-0 text-body-secondary"
                 onClick={() => setSearch("")}
                 aria-label="Clear search"
               >
@@ -177,21 +177,15 @@ const Properties = () => {
         </div>
       </section>
 
-      <main className="container py-4">
+      <div className="container py-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-          <div
-            className="btn-group flex-wrap"
-            role="group"
-            aria-label="Listing type"
-          >
+          <div className="btn-group flex-wrap" role="group" aria-label="Listing type">
             {statusOptions.map((status) => (
               <button
                 key={status}
                 type="button"
                 className={`btn ${
-                  filters.status === status
-                    ? "btn-success"
-                    : "btn-outline-success"
+                  filters.status === status ? "btn-success" : "btn-outline-success"
                 }`}
                 onClick={() => updateFilter("status", status)}
               >
@@ -204,7 +198,7 @@ const Properties = () => {
 
           <div className="d-flex flex-wrap align-items-center gap-2">
             <select
-              className="form-select"
+              className="form-select w-auto"
               value={sort}
               onChange={(event) => setSort(event.target.value)}
               aria-label="Sort properties"
@@ -218,9 +212,7 @@ const Properties = () => {
 
             <button
               type="button"
-              className={`btn ${
-                showFilters ? "btn-success" : "btn-outline-success"
-              }`}
+              className={`btn ${showFilters ? "btn-success" : "btn-outline-success"}`}
               onClick={() => setShowFilters((visible) => !visible)}
             >
               <HiAdjustments className="me-1" />
@@ -241,11 +233,11 @@ const Properties = () => {
         </div>
 
         {showFilters && (
-          <div className="card border-0 shadow-sm mb-4">
-            <div className="card-body">
+          <div className="card border shadow-sm rounded-4 mb-4">
+            <div className="card-body p-4">
               <div className="row g-4">
                 <div className="col-md-6 col-lg-3">
-                  <h6 className="fw-bold">Property Type</h6>
+                  <h6 className="fw-bold mb-2">Property Type</h6>
                   <div className="d-flex flex-wrap gap-2">
                     {propertyTypes.map((type) => (
                       <button
@@ -265,7 +257,7 @@ const Properties = () => {
                 </div>
 
                 <div className="col-md-6 col-lg-3">
-                  <h6 className="fw-bold">Bedrooms (BHK)</h6>
+                  <h6 className="fw-bold mb-2">Bedrooms (BHK)</h6>
                   <div className="d-flex flex-wrap gap-2">
                     {bhkOptions.map((bedrooms) => (
                       <button
@@ -285,7 +277,7 @@ const Properties = () => {
                 </div>
 
                 <div className="col-md-6 col-lg-3">
-                  <h6 className="fw-bold">Furnishing</h6>
+                  <h6 className="fw-bold mb-2">Furnishing</h6>
                   {furnishingOptions.map((furnishing) => (
                     <div className="form-check" key={furnishing}>
                       <input
@@ -293,9 +285,7 @@ const Properties = () => {
                         type="checkbox"
                         id={`furnishing-${furnishing}`}
                         checked={filters.furnishing.includes(furnishing)}
-                        onChange={() =>
-                          toggleArrayFilter("furnishing", furnishing)
-                        }
+                        onChange={() => toggleArrayFilter("furnishing", furnishing)}
                       />
                       <label
                         className="form-check-label text-capitalize"
@@ -319,11 +309,9 @@ const Properties = () => {
                     max={DEFAULT_MAX_PRICE}
                     step="500000"
                     value={filters.maxPrice}
-                    onChange={(event) =>
-                      updateFilter("maxPrice", Number(event.target.value))
-                    }
+                    onChange={(event) => updateFilter("maxPrice", Number(event.target.value))}
                   />
-                  <div className="d-flex justify-content-between small text-muted">
+                  <div className="d-flex justify-content-between small text-body-secondary">
                     <span>ETB 500,000</span>
                     <span>{formatPrice(DEFAULT_MAX_PRICE)}</span>
                   </div>
@@ -333,24 +321,27 @@ const Properties = () => {
           </div>
         )}
 
-        <p className="text-secondary mb-3">
+        <p className="text-body-secondary mb-3">
           Showing <strong>{filteredProperties.length}</strong> properties
           {hasActiveFilters ? " (filtered)" : ""}
         </p>
 
         {error && <div className="alert alert-danger">{error}</div>}
-        {loading && <p className="text-secondary">Loading properties...</p>}
+        {loading && (
+          <div className="d-flex align-items-center gap-2 text-body-secondary mb-3">
+            <span className="spinner-border spinner-border-sm text-success" aria-hidden="true" />
+            Loading properties...
+          </div>
+        )}
 
         {filteredProperties.length === 0 ? (
-          <div className="card border-0 shadow-sm text-center py-5">
+          <div className="card border shadow-sm rounded-4 text-center py-5">
             <div className="card-body">
-              <div className="display-4 mb-3" aria-hidden="true">
-                🏠
-              </div>
+              <div className="display-4 mb-3" aria-hidden="true">🏠</div>
               <h3 className="h4 fw-bold">
                 {loading ? "Loading properties" : "No properties found"}
               </h3>
-              <p className="text-secondary">
+              <p className="text-body-secondary">
                 {error
                   ? "Please try again when the property service is available."
                   : "Try changing your search or filters, or check back later."}
@@ -367,16 +358,13 @@ const Properties = () => {
         ) : (
           <div className="row g-4">
             {filteredProperties.map((property) => (
-              <div
-                className="col-sm-6 col-lg-4"
-                key={property._id || property.id}
-              >
+              <div className="col-12 col-sm-6 col-lg-4" key={property._id || property.id}>
                 <PropertyCard property={property} />
               </div>
             ))}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 };

@@ -2,7 +2,12 @@ import { Router } from "express";
 import path from "node:path";
 import { prisma } from "../db.js";
 import { optionalAuth, requireAuth, requireRole } from "../middleware/auth.js";
-import { privateUploadRoot, propertyImages, propertySubmissionFiles } from "../middleware/uploads.js";
+import {
+  privateUploadRoot,
+  propertyImages,
+  propertySubmissionFiles,
+  resolveUploadedUrl,
+} from "../middleware/uploads.js";
 import {
   parseOptionalNumber,
   parseStringArray,
@@ -26,16 +31,12 @@ const propertyWithSeller = {
 };
 const serviceCity = "Dire Dawa";
 
-function uploadedImageUrls(req) {
-  return (req.files || []).map(
-    (file) => `${req.protocol}://${req.get("host")}/uploads/properties/${file.filename}`,
+async function uploadedImageUrls(req) {
+  return Promise.all(
+    (req.files || []).map((file) =>
+      resolveUploadedUrl(req, file, { folder: "properties" }),
+    ),
   );
-}
-
-function fileUrl(req, file, privateFile = false) {
-  if (!file) return null;
-  if (privateFile) return null;
-  return `${req.protocol}://${req.get("host")}/uploads/properties/${file.filename}`;
 }
 
 function parsePropertyBody(body, { create = false } = {}) {
@@ -100,6 +101,7 @@ function parsePropertyBody(body, { create = false } = {}) {
     const status = String(body.status).toLowerCase();
     if (!selectableStatuses.has(status)) throw new Error("Invalid property status.");
     data.status = status;
+    if (["sale", "rent"].includes(status)) data.listingIntent = status;
   }
 
   return data;
@@ -108,7 +110,7 @@ function parsePropertyBody(body, { create = false } = {}) {
 async function requirePropertyOwner(req, res, next) {
   const property = await prisma.property.findUnique({
     where: { id: req.params.id },
-    select: { id: true, sellerId: true, images: true },
+    select: { id: true, sellerId: true, images: true, status: true },
   });
   if (!property) return res.status(404).json({ message: "Property not found." });
   if (req.user.role !== "admin" && property.sellerId !== req.user.id) {
@@ -152,7 +154,19 @@ router.get("/", optionalAuth, async (req, res) => {
     if (where.status && !publicStatuses.includes(status)) {
       return res.json({ success: true, count: 0, properties: [] });
     }
-    where.status = status;
+    if (["sale", "rent"].includes(status)) {
+      where.AND = [
+        ...(where.AND || []),
+        {
+          OR: [
+            { status },
+            { status: "active", listingIntent: status },
+          ],
+        },
+      ];
+    } else {
+      where.status = status;
+    }
   }
   if (req.query.minPrice !== undefined) {
     let minPrice;
@@ -206,11 +220,17 @@ router.post("/", requireAuth, requireRole("seller", "agent", "admin"), propertyI
     return res.status(400).json({ message: error.message });
   }
 
-  const images = uploadedImageUrls(req);
+  const images = await uploadedImageUrls(req);
   if (images.length === 0) return res.status(400).json({ message: "Upload at least one property image." });
 
   const property = await prisma.property.create({
-    data: { ...data, images, sellerId: req.user.id, isVerified: req.user.role === "admin" },
+    data: {
+      ...data,
+      listingIntent: data.listingIntent || "sale",
+      images,
+      sellerId: req.user.id,
+      isVerified: req.user.role === "admin",
+    },
     include: propertyWithSeller,
   });
   return res.status(201).json({ success: true, property: publicProperty(property) });
@@ -246,11 +266,57 @@ router.post("/:id/submit", requireAuth, requireRole("seller", "agent", "admin"),
     return res.status(400).json({ message: "Invalid floor photo metadata." });
   }
 
-  const publicFileUrl = (file) =>
-    `${req.protocol}://${req.get("host")}/uploads/properties/${file.filename}`;
-  const privateFileUrl = (file) => `private:${file.filename}`;
-
   try {
+    const mediaRows = [];
+    const addMedia = async (file, mediaType, category, floor = null, room = null, isPrimary = false) => {
+      if (!file) return;
+      const uploadedUrl = await resolveUploadedUrl(req, file, { folder: "properties" });
+      mediaRows.push({
+        propertyId: req.params.id,
+        uploadedById: req.user.id,
+        mediaType,
+        category,
+        floor,
+        room,
+        fileUrl: uploadedUrl,
+        fileName: file.originalname,
+        displayOrder: mediaRows.length,
+        isPrimary,
+      });
+    };
+
+    await addMedia(req.files.mainPhoto?.[0], "IMAGE", "MAIN", null, null, true);
+    for (const file of req.files.exteriorPhotos || []) await addMedia(file, "IMAGE", "EXTERIOR");
+    for (const file of req.files.additionalPhotos || []) await addMedia(file, "IMAGE", "ADDITIONAL");
+    for (const [index, file] of (req.files.floorPlans || []).entries()) {
+      await addMedia(file, "FLOOR_PLAN", "FLOOR_PLAN", floorPhotosMeta.floorPlans?.[index]?.floor || null);
+    }
+    await addMedia(req.files.propertyVideo?.[0], "VIDEO", "ADDITIONAL");
+
+    const floorFiles = req.files.floorPhotos || [];
+    for (const [index, file] of floorFiles.entries()) {
+      const meta = floorPhotosMeta[index] || {};
+      await addMedia(file, "IMAGE", "INTERIOR", meta.floor || null, meta.room || null);
+    }
+
+    const documentRows = [];
+    const addDocument = async (file, documentType, referenceNumber = null) => {
+      if (!file) return;
+      const uploadedUrl = await resolveUploadedUrl(req, file, { isPrivate: true });
+      documentRows.push({
+        propertyId: req.params.id,
+        uploadedById: req.user.id,
+        documentType,
+        fileUrl: uploadedUrl,
+        fileName: file.originalname,
+        referenceNumber,
+      });
+    };
+    await addDocument(req.files.identityDocument?.[0], "IDENTITY", ownershipInfo.idNumber || null);
+    await addDocument(req.files.ownershipDocument?.[0], "OWNERSHIP", ownershipInfo.propertyReferenceNumber || ownershipInfo.documentReferenceNumber || null);
+    await addDocument(req.files.authorizationDocument?.[0], "AUTHORIZATION");
+    await addDocument(req.files.companyDocument?.[0], "COMPANY", ownershipInfo.companyRegistrationNumber || null);
+
     const result = await prisma.$transaction(async (transaction) => {
       await transaction.property.update({
         where: { id: req.params.id },
@@ -268,54 +334,7 @@ router.post("/:id/submit", requireAuth, requireRole("seller", "agent", "admin"),
         update: { status: "SUBMITTED", reason: null, decision: null, reviewerId: null, decidedAt: null, submittedAt: new Date() },
       });
 
-      const mediaRows = [];
-      const addMedia = (file, mediaType, category, floor = null, room = null, isPrimary = false) => {
-        if (file) mediaRows.push({
-          propertyId: req.params.id,
-          uploadedById: req.user.id,
-          mediaType,
-          category,
-          floor,
-          room,
-          fileUrl: publicFileUrl(file),
-          fileName: file.originalname,
-          displayOrder: mediaRows.length,
-          isPrimary,
-        });
-      };
-
-      addMedia(req.files.mainPhoto?.[0], "IMAGE", "MAIN", null, null, true);
-      for (const file of req.files.exteriorPhotos || []) addMedia(file, "IMAGE", "EXTERIOR");
-      for (const file of req.files.additionalPhotos || []) addMedia(file, "IMAGE", "ADDITIONAL");
-      for (const file of req.files.floorPlans || []) {
-        const index = (req.files.floorPlans || []).indexOf(file);
-        addMedia(file, "FLOOR_PLAN", "FLOOR_PLAN", floorPhotosMeta.floorPlans?.[index]?.floor || null);
-      }
-      addMedia(req.files.propertyVideo?.[0], "VIDEO", "ADDITIONAL");
-
-      const floorFiles = req.files.floorPhotos || [];
-      floorFiles.forEach((file, index) => {
-        const meta = floorPhotosMeta[index] || {};
-        addMedia(file, "IMAGE", "INTERIOR", meta.floor || null, meta.room || null);
-      });
-
       if (mediaRows.length) await transaction.propertyMedia.createMany({ data: mediaRows });
-
-      const documentRows = [];
-      const addDocument = (file, documentType, referenceNumber = null) => {
-        if (file) documentRows.push({
-          propertyId: req.params.id,
-          uploadedById: req.user.id,
-          documentType,
-          fileUrl: privateFileUrl(file),
-          fileName: file.originalname,
-          referenceNumber,
-        });
-      };
-      addDocument(req.files.identityDocument?.[0], "IDENTITY", ownershipInfo.idNumber || null);
-      addDocument(req.files.ownershipDocument?.[0], "OWNERSHIP", ownershipInfo.propertyReferenceNumber || ownershipInfo.documentReferenceNumber || null);
-      addDocument(req.files.authorizationDocument?.[0], "AUTHORIZATION");
-      addDocument(req.files.companyDocument?.[0], "COMPANY", ownershipInfo.companyRegistrationNumber || null);
       if (documentRows.length) await transaction.propertyDocument.createMany({ data: documentRows });
 
       return transaction.property.findUnique({
@@ -357,7 +376,11 @@ router.get("/:id/documents/:documentId", requireAuth, requireRole("admin"), asyn
     where: { id: req.params.documentId, propertyId: req.params.id },
   });
   if (!document) return res.status(404).json({ message: "Verification document not found." });
-  const filename = String(document.fileUrl || "").replace(/^private:/, "");
+  const storedUrl = String(document.fileUrl || "");
+  if (storedUrl.startsWith("https://")) {
+    return res.redirect(storedUrl);
+  }
+  const filename = storedUrl.replace(/^private:/, "");
   if (!filename || filename.includes("/") || filename.includes("\\")) {
     return res.status(404).json({ message: "Verification document not found." });
   }
@@ -449,6 +472,25 @@ router.put(
   requirePropertyOwner,
   propertyImages,
   async (req, res) => {
+    if (["sold", "rented"].includes(req.property.status)) {
+      return res.status(409).json({
+        message: "Closed properties are kept as history and cannot be edited.",
+      });
+    }
+    const pendingRequest = await prisma.payment.findFirst({
+      where: {
+        propertyId: req.property.id,
+        paymentMethod: "demo_manual",
+        status: "awaiting_approval",
+      },
+      select: { id: true },
+    });
+    if (pendingRequest) {
+      return res.status(409).json({
+        message: "This property cannot be edited while a payment request is under review.",
+      });
+    }
+
     let data;
     try {
       data = parsePropertyBody(req.body);
@@ -466,7 +508,7 @@ router.put(
         return res.status(400).json({ message: "existingImages must be a valid JSON array." });
       }
     }
-    images = [...images, ...uploadedImageUrls(req)];
+    images = [...images, ...(await uploadedImageUrls(req))];
     if (images.length > 10) return res.status(400).json({ message: "A listing can have at most 10 images." });
     if (images.length === 0) return res.status(400).json({ message: "A listing must have at least one image." });
 
@@ -486,11 +528,24 @@ router.put(
 router.delete("/:id", requireAuth, requireRole("seller", "agent", "admin"), async (req, res) => {
   const property = await prisma.property.findUnique({
     where: { id: req.params.id },
-    select: { id: true, sellerId: true },
+    select: {
+      id: true,
+      sellerId: true,
+      status: true,
+      _count: { select: { payments: true } },
+    },
   });
   if (!property) return res.status(404).json({ message: "Property not found." });
   if (req.user.role !== "admin" && property.sellerId !== req.user.id) {
     return res.status(403).json({ message: "You may only delete your own listings." });
+  }
+  if (
+    ["sold", "rented"].includes(property.status) ||
+    property._count.payments > 0
+  ) {
+    return res.status(409).json({
+      message: "Properties with closed status or payment history cannot be deleted.",
+    });
   }
 
   await prisma.property.delete({ where: { id: property.id } });

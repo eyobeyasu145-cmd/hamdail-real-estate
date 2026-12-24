@@ -82,6 +82,8 @@ export function publicProperty(row) {
     furnishing: row.furnishing,
     amenities: row.amenities,
     status: row.status,
+    listingIntent:
+      row.listingIntent || (["sale", "rent"].includes(row.status) ? row.status : "sale"),
     images: row.images,
     isVerified: row.isVerified,
     verificationStatus: row.verificationStatus,

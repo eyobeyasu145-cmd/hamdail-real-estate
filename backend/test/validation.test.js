@@ -132,7 +132,8 @@ test("publicProperty translates PostgreSQL columns into frontend fields", () => 
     areaSize: "120.00",
     furnishing: "unfurnished",
     amenities: ["Parking"],
-    status: "sale",
+    status: "active",
+    listingIntent: "rent",
     images: [],
     isVerified: false,
     views: 0,
@@ -149,6 +150,8 @@ test("publicProperty translates PostgreSQL columns into frontend fields", () => 
   });
 
   assert.equal(property._id, "property-id");
+  assert.equal(property.status, "active");
+  assert.equal(property.listingIntent, "rent");
   assert.equal(property.price, 5000000);
   assert.equal(property.locality, "Kezira");
   assert.equal(property.maintenance, 500);

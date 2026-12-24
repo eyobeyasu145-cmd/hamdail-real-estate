@@ -1,47 +1,55 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import {
-  HiOutlineViewGrid,
-  HiOutlineClipboardList,
-  HiOutlinePlus,
-} from "react-icons/hi";
+  HiOutlineBanknotes,
+  HiOutlineBuildingOffice2,
+  HiOutlinePlusCircle,
+  HiOutlineSquares2X2,
+} from "react-icons/hi2";
+import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 const navItems = [
-  { name: "Dashboard", icon: HiOutlineViewGrid, path: "/dashboard" },
-  {
-    name: "My Listings",
-    icon: HiOutlineClipboardList,
-    path: "/my-properties",
-  },
-  { name: "Add Property", icon: HiOutlinePlus, path: "/add-property" },
+  { key: "dashboard", icon: HiOutlineSquares2X2, path: "/dashboard", en: "Dashboard", am: "ዳሽቦርድ" },
+  { key: "listings", icon: HiOutlineBuildingOffice2, path: "/my-properties", en: "My Listings", am: "የእኔ ንብረቶች" },
+  { key: "add", icon: HiOutlinePlusCircle, path: "/add-property", en: "Add Property", am: "ንብረት ጨምር" },
+  { key: "payments", icon: HiOutlineBanknotes, path: "/payment-history", en: "Payment History", am: "የክፍያ ታሪክ" },
 ];
 
 export default function SellerSidebar() {
   const { user } = useAuth();
+  const { language } = useLanguage();
   const { pathname } = useLocation();
+  const am = language === "am";
   const panelName =
-    user?.role === "agent" ? "Agent navigation" : "Owner navigation";
+    user?.role === "agent"
+      ? am
+        ? "የወኪል ማውጫ"
+        : "Agent navigation"
+      : am
+        ? "የንብረት ባለቤት ማውጫ"
+        : "Property Owner navigation";
 
   return (
-    <nav className="dashboard-nav" aria-label={panelName}>
+    <nav className="nav nav-pills flex-column gap-1 sidebar-nav" aria-label={panelName}>
       {navItems.map((item) => {
         const Icon = item.icon;
-
+        const label = am ? item.am : item.en;
         return (
           <NavLink
             key={item.path}
             to={item.path}
-            className={({ isActive }) =>
-              `dashboard-nav-link${
+            end={item.key === "dashboard"}
+            className={({ isActive }) => {
+              const active =
                 isActive ||
-                (item.path === "/dashboard" && pathname === "/seller-dashboard")
-                  ? " active"
-                  : ""
-              }`
-            }
+                (item.key === "dashboard" && pathname === "/seller-dashboard");
+              return `nav-link rounded-3 d-flex align-items-center gap-2 px-3 py-2${
+                active ? " active" : ""
+              }`;
+            }}
           >
-            <Icon size={20} />
-            <span>{item.name}</span>
+            <Icon size={20} className="flex-shrink-0" aria-hidden="true" />
+            <span className="text-truncate">{label}</span>
           </NavLink>
         );
       })}

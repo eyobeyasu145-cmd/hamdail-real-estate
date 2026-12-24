@@ -1,263 +1,477 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  HiOutlineUserGroup,
-  HiOutlineBuildingLibrary,
-  HiOutlineTicket,
-  HiOutlineCheckCircle,
   HiOutlineArrowPath,
+  HiOutlineBanknotes,
+  HiOutlineBuildingLibrary,
+  HiOutlineCheckCircle,
   HiOutlineCircleStack,
-  HiOutlinePhoto,
+  HiOutlineClock,
+  HiOutlineDocumentText,
+  HiOutlineEnvelope,
   HiOutlineShieldCheck,
-  HiOutlineGlobeAlt,
+  HiOutlineUserGroup,
 } from "react-icons/hi2";
 import { API_URL } from "../../api";
+import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
+
+const formatEtb = (amount) =>
+  `ETB ${Number(amount || 0).toLocaleString("en-ET", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  })}`;
 
 export default function AdminDashboard() {
+  const { token } = useAuth();
+  const { language } = useLanguage();
+  const am = language === "am";
+
+  const copy = am
+    ? {
+        title: "የአስተዳዳሪ ዳሽቦርድ",
+        subtitle: "የሃምዳይል ሪል እስቴት አጠቃላይ እይታ።",
+        refresh: "አድስ",
+        refreshing: "በማደስ ላይ…",
+        errorTitle: "መረጃ ማግኘት አልተቻለም።",
+        totalUsers: "ጠቅላላ ተጠቃሚዎች",
+        properties: "ንብረቶች",
+        activeLabel: "ንቁ",
+        pendingLabel: "በመጠባበቅ ላይ",
+        approvedRevenue: "የተፈቀዱ ክፍያዎች",
+        pendingPayments: "በመጠባበቅ ላይ ያሉ ክፍያዎች",
+        openRequests: "ክፍት የተከራይ ጥያቄዎች",
+        contactMessages: "የመገናኛ መልዕክቶች",
+        quickActions: "ፈጣን እርምጃዎች",
+        manageUsers: "ተጠቃሚዎችን አስተዳድር",
+        reviewProperties: "ንብረቶችን ገምግም",
+        reviewPayments: "ክፍያዎችን ገምግም",
+        tenantRequests: "የተከራይ ጥያቄዎች",
+        openInbox: "መልዕክቶችን ክፈት",
+        recentActivity: "የቅርብ ጊዜ እንቅስቃሴ",
+        noActivity: "እስካሁን የተመዘገበ እንቅስቃሴ የለም።",
+        systemHealth: "የሲስተም ጤና",
+        healthy: "ይሰራል",
+        unavailable: "አልተገኘም",
+        checking: "በመፈተሽ ላይ…",
+        tenants: "ተከራይ",
+        owners: "ባለቤት",
+        agents: "ወኪል",
+        admins: "አስተዳዳሪ",
+        soldRented: "የተሸጡ / የተከራዩ",
+        paymentActivity: "የክፍያ ጥያቄ",
+        contactActivity: "የመገናኛ መልዕክት",
+        propertyActivity: "ንብረት",
+        serviceApi: "የአስተዳዳሪ ስታቲስቲክስ API",
+        serviceUsers: "የተጠቃሚ አገልግሎት",
+        servicePayments: "የክፍያ አገልግሎት",
+        serviceTenants: "የተከራይ ጥያቄ አገልግሎት",
+        serviceContacts: "የመገናኛ መልዕክት አገልግሎት",
+        noteDemo: "ማሳሰቢያ፡ የክፍያ ድምሩ የተፈቀዱ የማኑዋል/ዴሞ ጥያቄዎችን ብቻ ያካትታል።",
+      }
+    : {
+        title: "Admin Dashboard",
+        subtitle: "Live overview of Hamdail Real Estate.",
+        refresh: "Refresh",
+        refreshing: "Refreshing...",
+        errorTitle: "Statistics unavailable.",
+        totalUsers: "Total Users",
+        properties: "Properties",
+        activeLabel: "Active",
+        pendingLabel: "Pending",
+        approvedRevenue: "Approved Payments",
+        pendingPayments: "Pending Payment Approvals",
+        openRequests: "Open Tenant Requests",
+        contactMessages: "Contact Messages",
+        quickActions: "Quick Actions",
+        manageUsers: "Manage Users",
+        reviewProperties: "Review Properties",
+        reviewPayments: "Review Payments",
+        tenantRequests: "Tenant Requests",
+        openInbox: "Open Contact Inbox",
+        recentActivity: "Recent Activity",
+        noActivity: "No recent activity yet.",
+        systemHealth: "System Health",
+        healthy: "Online",
+        unavailable: "Unavailable",
+        checking: "Checking...",
+        tenants: "Tenants",
+        owners: "Owners",
+        agents: "Agents",
+        admins: "Admins",
+        soldRented: "Sold / Rented",
+        paymentActivity: "Payment request",
+        contactActivity: "Contact message",
+        propertyActivity: "Property",
+        serviceApi: "Admin Stats API",
+        serviceUsers: "Users Service",
+        servicePayments: "Payments Service",
+        serviceTenants: "Tenant Workflows API",
+        serviceContacts: "Contact Inbox API",
+        noteDemo: "Note: Approved Payments total reflects approved manual/demo payment requests in the admin queue.",
+      };
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalProperties: 0,
     activeListings: 0,
     soldProperties: 0,
+    pendingProperties: 0,
+    roles: { buyer: 0, seller: 0, agent: 0, admin: 0 },
+    approvedAmount: 0,
+    pendingPayments: 0,
+    openTenantRequests: 0,
+    contactMessages: 0,
   });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [activities, setActivities] = useState([]);
+  const [health, setHealth] = useState({});
 
-  // Load dashboard totals from the backend.
-  const loadStats = async () => {
+  const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError("");
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
 
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`${API_URL}/api/admin/stats`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
+      const [statsRes, usersRes, paymentsRes, tenantsRes, contactsRes, propsRes] =
+        await Promise.allSettled([
+          fetch(`${API_URL}/api/admin/stats`, { headers: authHeaders }),
+          fetch(`${API_URL}/api/admin/users`, { headers: authHeaders }),
+          fetch(`${API_URL}/api/payments/admin/requests?status=all`, { headers: authHeaders }),
+          fetch(`${API_URL}/api/tenants/admin/dashboard`, { headers: authHeaders }),
+          fetch(`${API_URL}/api/admin/contacts`, { headers: authHeaders }),
+          fetch(`${API_URL}/api/properties`, { headers: authHeaders }),
+        ]);
 
-      if (!response.ok) {
-        throw new Error(
-          `Could not load admin statistics (HTTP ${response.status}).`,
-        );
+      const serviceOk = {
+        api: statsRes.status === "fulfilled" && statsRes.value.ok,
+        users: usersRes.status === "fulfilled" && usersRes.value.ok,
+        payments: paymentsRes.status === "fulfilled" && paymentsRes.value.ok,
+        tenants: tenantsRes.status === "fulfilled" && tenantsRes.value.ok,
+        contacts: contactsRes.status === "fulfilled" && contactsRes.value.ok,
+      };
+      setHealth(serviceOk);
+
+      const nextStats = {
+        totalUsers: 0,
+        totalProperties: 0,
+        activeListings: 0,
+        soldProperties: 0,
+        pendingProperties: 0,
+        roles: { buyer: 0, seller: 0, agent: 0, admin: 0 },
+        approvedAmount: 0,
+        pendingPayments: 0,
+        openTenantRequests: 0,
+        contactMessages: 0,
+      };
+      const feed = [];
+
+      if (serviceOk.api) {
+        const data = await statsRes.value.json();
+        const result = data.stats || data.data || data;
+        nextStats.totalUsers = Number(result.totalUsers) || 0;
+        nextStats.totalProperties = Number(result.totalProperties) || 0;
+        nextStats.activeListings = Number(result.activeListings) || 0;
+        nextStats.soldProperties = Number(result.soldProperties) || 0;
       }
 
-      const data = await response.json();
-      const result = data.stats || data.data || data;
+      if (serviceOk.users) {
+        const data = await usersRes.value.json();
+        const users = data.users || [];
+        if (!nextStats.totalUsers) nextStats.totalUsers = users.length;
+        users.forEach((u) => {
+          if (u.role in nextStats.roles) nextStats.roles[u.role] += 1;
+        });
+      }
 
-      setStats({
-        totalUsers: Number(result.totalUsers) || 0,
-        totalProperties: Number(result.totalProperties) || 0,
-        activeListings: Number(result.activeListings) || 0,
-        soldProperties: Number(result.soldProperties) || 0,
-      });
+      if (propsRes.status === "fulfilled" && propsRes.value.ok) {
+        const data = await propsRes.value.json();
+        const list = Array.isArray(data) ? data : data.properties || data.data || [];
+        nextStats.pendingProperties = list.filter((p) => !p.isVerified || p.status === "pending").length;
+        list.slice(0, 3).forEach((p) => {
+          feed.push({
+            id: `prop-${p.id || p._id}`,
+            type: "property",
+            title: p.title || "Property listing",
+            meta: `${p.city || ""} · ${p.status || ""}`,
+            date: p.createdAt,
+            to: "/admin/properties",
+          });
+        });
+      }
+
+      if (serviceOk.payments) {
+        const data = await paymentsRes.value.json();
+        const payments = data.payments || [];
+        nextStats.pendingPayments = payments.filter((p) => p.status === "awaiting_approval").length;
+        nextStats.approvedAmount = payments
+          .filter((p) => p.status === "approved")
+          .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+        payments.slice(0, 4).forEach((p) => {
+          feed.push({
+            id: `pay-${p.id}`,
+            type: "payment",
+            title: `${p.propertyTitle} (${p.status.replaceAll("_", " ")})`,
+            meta: `${p.buyer?.name || "Client"} · ${formatEtb(p.amount)}`,
+            date: p.createdAt,
+            to: "/admin/payments",
+          });
+        });
+      }
+
+      if (serviceOk.tenants) {
+        const data = await tenantsRes.value.json();
+        nextStats.openTenantRequests =
+          (data.applications || []).length +
+          (data.renewals || []).length +
+          (data.rentRequests || []).length +
+          (data.maintenanceRequests || []).length +
+          (data.appointments || []).length;
+      }
+
+      if (serviceOk.contacts) {
+        const data = await contactsRes.value.json();
+        const messages = data.messages || [];
+        nextStats.contactMessages = messages.length;
+        messages.slice(0, 3).forEach((m) => {
+          feed.push({
+            id: `contact-${m.id || m._id}`,
+            type: "contact",
+            title: m.name || "Visitor",
+            meta: m.email || "",
+            date: m.createdAt,
+            to: "/admin/contacts",
+          });
+        });
+      }
+
+      feed.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+      setActivities(feed.slice(0, 8));
+      setStats(nextStats);
+
+      if (!Object.values(serviceOk).some(Boolean)) {
+        setError("Could not reach backend admin services.");
+      }
     } catch (err) {
-      setError(
-        err.message ||
-          "Unable to load dashboard statistics. Check that your backend is running.",
-      );
+      setError(err.message || "Unable to load dashboard statistics.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
-    loadStats();
-  }, []);
+    loadDashboard();
+  }, [loadDashboard]);
 
-  const statCards = [
+  const kpiCards = [
     {
-      title: "Total Users",
-      value: stats.totalUsers,
+      title: copy.totalUsers,
+      value: stats.totalUsers.toLocaleString(),
+      sub: `${copy.tenants}: ${stats.roles.buyer} · ${copy.owners}: ${stats.roles.seller} · ${copy.agents}: ${stats.roles.agent}`,
       icon: HiOutlineUserGroup,
-      color: "#0d9488",
-      bg: "#ccfbf1",
+      badgeClass: "bg-success-subtle text-success",
+      to: "/admin/users",
     },
     {
-      title: "Total Properties",
-      value: stats.totalProperties,
+      title: copy.properties,
+      value: stats.totalProperties.toLocaleString(),
+      sub: `${copy.activeLabel}: ${stats.activeListings} · ${copy.pendingLabel}: ${stats.pendingProperties} · ${copy.soldRented}: ${stats.soldProperties}`,
       icon: HiOutlineBuildingLibrary,
-      color: "#f59e0b",
-      bg: "#fef3c7",
+      badgeClass: "bg-warning-subtle text-warning-emphasis",
+      to: "/admin/properties",
     },
     {
-      title: "Active Listings",
-      value: stats.activeListings,
-      icon: HiOutlineTicket,
-      color: "#3b82f6",
-      bg: "#dbeafe",
+      title: copy.approvedRevenue,
+      value: formatEtb(stats.approvedAmount),
+      sub: `${copy.pendingPayments}: ${stats.pendingPayments}`,
+      icon: HiOutlineBanknotes,
+      badgeClass: "bg-primary-subtle text-primary-emphasis",
+      to: "/admin/payments",
     },
     {
-      title: "Sold Properties",
-      value: stats.soldProperties,
-      icon: HiOutlineCheckCircle,
-      color: "#10b981",
-      bg: "#dcfce7",
+      title: copy.pendingPayments,
+      value: stats.pendingPayments.toLocaleString(),
+      sub: copy.reviewPayments,
+      icon: HiOutlineClock,
+      badgeClass: "bg-danger-subtle text-danger-emphasis",
+      to: "/admin/payments",
+    },
+    {
+      title: copy.openRequests,
+      value: stats.openTenantRequests.toLocaleString(),
+      sub: copy.tenantRequests,
+      icon: HiOutlineDocumentText,
+      badgeClass: "bg-info-subtle text-info-emphasis",
+      to: "/admin/tenant-requests",
+    },
+    {
+      title: copy.contactMessages,
+      value: stats.contactMessages.toLocaleString(),
+      sub: copy.openInbox,
+      icon: HiOutlineEnvelope,
+      badgeClass: "bg-secondary-subtle text-secondary-emphasis",
+      to: "/admin/contacts",
     },
   ];
 
-  // These are informational placeholders until real health-check APIs exist.
   const services = [
-    {
-      name: "Database",
-      description: "Stores user accounts and property listings",
-      icon: HiOutlineCircleStack,
-    },
-    {
-      name: "Media Storage",
-      description: "Stores property photos",
-      icon: HiOutlinePhoto,
-    },
-    {
-      name: "Auth Service",
-      description: "Handles sign-in and account access",
-      icon: HiOutlineShieldCheck,
-    },
-    {
-      name: "API Gateway",
-      description: "Connects the frontend to backend services",
-      icon: HiOutlineGlobeAlt,
-    },
+    { key: "api", label: copy.serviceApi, icon: HiOutlineShieldCheck },
+    { key: "users", label: copy.serviceUsers, icon: HiOutlineUserGroup },
+    { key: "payments", label: copy.servicePayments, icon: HiOutlineBanknotes },
+    { key: "tenants", label: copy.serviceTenants, icon: HiOutlineCircleStack },
+    { key: "contacts", label: copy.serviceContacts, icon: HiOutlineEnvelope },
+  ];
+
+  const quickLinks = [
+    { label: copy.manageUsers, to: "/admin/users" },
+    { label: copy.reviewProperties, to: "/admin/properties" },
+    { label: copy.reviewPayments, to: "/admin/payments" },
+    { label: copy.tenantRequests, to: "/admin/tenant-requests" },
+    { label: copy.openInbox, to: "/admin/contacts" },
   ];
 
   return (
-    <div className="container-fluid bg-light min-vh-100 py-4">
-      <div className="container">
+    <div className="container-fluid py-4 px-3 px-lg-4">
+      <div className="mx-auto" style={{ maxWidth: 1320 }}>
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
           <div>
-            <h1 className="h3 fw-bold mb-1">Admin Dashboard</h1>
-            <p className="text-secondary mb-0">
-              Overview of Hamdail Real Estate.
-            </p>
+            <h1 className="h3 fw-bold mb-1">{copy.title}</h1>
+            <p className="text-body-secondary mb-0">{copy.subtitle}</p>
           </div>
-
           <button
             type="button"
             className="btn btn-outline-success"
-            onClick={loadStats}
+            onClick={loadDashboard}
             disabled={loading}
           >
-            <HiOutlineArrowPath className="me-2" />
-            {loading ? "Refreshing..." : "Refresh"}
+            <HiOutlineArrowPath className="me-1" aria-hidden="true" />
+            {loading ? copy.refreshing : copy.refresh}
           </button>
         </div>
 
         {error && (
           <div className="alert alert-warning" role="alert">
-            <strong>Statistics unavailable.</strong> {error}
-            <div className="small mt-1">
-              Confirm the API URL and make sure your backend provides this
-              endpoint.
-            </div>
+            <strong>{copy.errorTitle}</strong> {error}
           </div>
         )}
 
         <div className="row g-3 mb-4">
-          {statCards.map((card) => {
+          {kpiCards.map((card) => {
             const Icon = card.icon;
-
             return (
-              <div className="col-12 col-sm-6 col-xl-3" key={card.title}>
-                <div className="card border-0 shadow-sm h-100">
-                  <div className="card-body d-flex align-items-center justify-content-between">
-                    <div>
-                      <p className="text-secondary mb-2">{card.title}</p>
-                      <h2 className="h3 fw-bold mb-0">
-                        {loading ? "—" : card.value.toLocaleString()}
-                      </h2>
+              <div className="col-12 col-sm-6 col-xl-4" key={card.title}>
+                <Link
+                  to={card.to}
+                  className="card border shadow-sm rounded-4 h-100 text-decoration-none text-body card-hover"
+                >
+                  <div className="card-body d-flex align-items-start justify-content-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-body-secondary small mb-1">{card.title}</p>
+                      <h2 className="h3 fw-bold mb-1">{loading ? "—" : card.value}</h2>
+                      <p className="small text-body-secondary mb-0 text-truncate">{card.sub}</p>
                     </div>
-                    <div
-                      className="rounded-3 p-3"
-                      style={{ backgroundColor: card.bg, color: card.color }}
-                    >
-                      <Icon size={26} />
+                    <div className={`rounded-3 p-3 flex-shrink-0 ${card.badgeClass}`}>
+                      <Icon size={24} aria-hidden="true" />
                     </div>
                   </div>
-                </div>
+                </Link>
               </div>
             );
           })}
         </div>
 
+        <div className="card border shadow-sm rounded-4 mb-4">
+          <div className="card-body p-3 px-4 d-flex flex-wrap align-items-center gap-2">
+            <span className="small fw-bold text-body-secondary me-2">{copy.quickActions}:</span>
+            {quickLinks.map((link) => (
+              <Link key={link.to} to={link.to} className="btn btn-sm btn-outline-success rounded-pill">
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+
         <div className="row g-4">
           <div className="col-12 col-lg-7">
-            <div className="card border-0 shadow-sm h-100">
-              <div className="card-header bg-white border-0 px-4 pt-4">
-                <h2 className="h5 fw-bold mb-1">Platform Overview</h2>
-                <p className="text-secondary small mb-0">
-                  Current totals returned by your backend.
-                </p>
+            <div className="card border shadow-sm rounded-4 h-100">
+              <div className="card-header bg-transparent px-4 pt-4 pb-3 border-bottom">
+                <h2 className="h5 fw-bold mb-0">{copy.recentActivity}</h2>
               </div>
-
               <div className="card-body px-4">
-                <div className="d-flex justify-content-between py-3 border-bottom">
-                  <span className="text-secondary">Registered users</span>
-                  <strong>
-                    {loading ? "—" : stats.totalUsers.toLocaleString()}
-                  </strong>
-                </div>
-                <div className="d-flex justify-content-between py-3 border-bottom">
-                  <span className="text-secondary">All properties</span>
-                  <strong>
-                    {loading ? "—" : stats.totalProperties.toLocaleString()}
-                  </strong>
-                </div>
-                <div className="d-flex justify-content-between py-3 border-bottom">
-                  <span className="text-secondary">Active listings</span>
-                  <strong>
-                    {loading ? "—" : stats.activeListings.toLocaleString()}
-                  </strong>
-                </div>
-                <div className="d-flex justify-content-between py-3">
-                  <span className="text-secondary">Sold properties</span>
-                  <strong>
-                    {loading ? "—" : stats.soldProperties.toLocaleString()}
-                  </strong>
-                </div>
+                {activities.length === 0 ? (
+                  <p className="text-body-secondary small mb-0 py-3">
+                    {loading ? copy.checking : copy.noActivity}
+                  </p>
+                ) : (
+                  <div className="list-group list-group-flush">
+                    {activities.map((item) => (
+                      <Link
+                        key={item.id}
+                        to={item.to}
+                        className="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-start gap-3 py-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="d-flex align-items-center gap-2 mb-1">
+                            <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
+                              {item.type === "payment"
+                                ? copy.paymentActivity
+                                : item.type === "contact"
+                                  ? copy.contactActivity
+                                  : copy.propertyActivity}
+                            </span>
+                            <strong className="small text-truncate">{item.title}</strong>
+                          </div>
+                          <div className="small text-body-secondary text-truncate">{item.meta}</div>
+                        </div>
+                        <small className="text-body-secondary text-nowrap">
+                          {item.date ? new Date(item.date).toLocaleDateString() : ""}
+                        </small>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
           <div className="col-12 col-lg-5">
-            <div className="card border-0 shadow-sm h-100">
-              <div className="card-header bg-white border-0 px-4 pt-4">
-                <h2 className="h5 fw-bold mb-1">System Services</h2>
-                <p className="text-secondary small mb-0">
-                  Service health needs to be connected to backend checks.
-                </p>
+            <div className="card border shadow-sm rounded-4 h-100">
+              <div className="card-header bg-transparent px-4 pt-4 pb-3 border-bottom">
+                <h2 className="h5 fw-bold mb-0">{copy.systemHealth}</h2>
               </div>
-
               <div className="card-body px-4">
-                {services.map((service) => {
-                  const Icon = service.icon;
-
-                  return (
-                    <div
-                      key={service.name}
-                      className="d-flex align-items-start gap-3 py-3 border-bottom"
-                    >
-                      <div className="rounded-3 bg-body-secondary p-2">
-                        <Icon size={22} />
-                      </div>
-                      <div className="flex-grow-1">
-                        <div className="fw-semibold">{service.name}</div>
-                        <div className="small text-secondary">
-                          {service.description}
+                <div className="list-group list-group-flush">
+                  {services.map((service) => {
+                    const Icon = service.icon;
+                    const ok = health[service.key];
+                    return (
+                      <div key={service.key} className="list-group-item px-0 d-flex align-items-center gap-3 py-3">
+                        <div className="rounded-3 bg-body-secondary p-2 text-success">
+                          <Icon size={20} aria-hidden="true" />
                         </div>
-                        <span className="badge bg-secondary-subtle text-secondary mt-2">
-                          Health check not connected
+                        <div className="flex-grow-1 small fw-semibold">{service.label}</div>
+                        <span
+                          className={`badge rounded-pill ${
+                            loading
+                              ? "bg-secondary-subtle text-secondary-emphasis"
+                              : ok
+                                ? "bg-success-subtle text-success-emphasis"
+                                : "bg-danger-subtle text-danger-emphasis"
+                          }`}
+                        >
+                          <HiOutlineCheckCircle className="me-1" aria-hidden="true" />
+                          {loading ? copy.checking : ok ? copy.healthy : copy.unavailable}
                         </span>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+                <p className="small text-body-secondary mt-3 mb-0">{copy.noteDemo}</p>
               </div>
             </div>
           </div>
         </div>
-
-        <p className="text-center text-secondary small mt-4 mb-0">
-          Hamdail Real Estate · Admin Dashboard
-        </p>
       </div>
     </div>
   );

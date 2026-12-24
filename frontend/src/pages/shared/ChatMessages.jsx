@@ -26,9 +26,7 @@ export default function ChatMessages({
   const handleSendMessage = (e) => {
     e.preventDefault();
     const text = newMessage.trim();
-
     if (!text || !activeChat) return;
-
     onSendMessage?.(activeChat._id, text);
     setNewMessage("");
   };
@@ -40,26 +38,26 @@ export default function ChatMessages({
   };
 
   return (
-    <div className="d-flex flex-column h-100">
+    <div className="d-flex flex-column h-100 bg-body rounded-4 border overflow-hidden">
       {activeChat ? (
         <>
-          <div className="d-flex align-items-center gap-2 p-3 border-bottom">
+          <div className="d-flex align-items-center gap-2 p-3 border-bottom bg-body-tertiary">
             <button
               type="button"
               className="btn btn-sm btn-outline-secondary"
               onClick={() => setActiveChat(null)}
               aria-label="Back to conversations"
             >
-              <HiChevronLeft size={22} />
+              <HiChevronLeft size={20} />
             </button>
 
             <div
-              className="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center flex-shrink-0"
+              className="rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden fw-bold"
               style={{ width: 40, height: 40 }}
             >
               {getChatPartner?.(activeChat)?.profilePic ? (
                 <img
-                  className="rounded-circle w-100 h-100 object-fit-cover"
+                  className="w-100 h-100 object-fit-cover"
                   src={getChatPartner(activeChat).profilePic}
                   alt=""
                 />
@@ -73,7 +71,7 @@ export default function ChatMessages({
             </div>
           </div>
 
-          <div className="flex-grow-1 overflow-auto p-3">
+          <div className="flex-grow-1 overflow-auto p-3 bg-body-tertiary">
             {messages.map((msg) => {
               const senderId = msg.sender?._id || msg.sender;
               const isOwnMessage = senderId === user?._id;
@@ -82,32 +80,22 @@ export default function ChatMessages({
                 <div
                   key={msg._id}
                   className={`d-flex mb-3 ${
-                    isOwnMessage
-                      ? "justify-content-end"
-                      : "justify-content-start"
+                    isOwnMessage ? "justify-content-end" : "justify-content-start"
                   }`}
                 >
                   <div
-                    className={`p-2 rounded-3 ${
-                      isOwnMessage ? "bg-primary text-white" : "bg-light border"
+                    className={`p-3 rounded-4 shadow-sm ${
+                      isOwnMessage ? "bg-success text-white" : "bg-body border"
                     }`}
+                    style={{ maxWidth: "75%" }}
                   >
                     {msg.image && (
-                      <img
-                        src={msg.image}
-                        alt="Property reference"
-                        className="img-fluid rounded mb-2"
-                      />
+                      <img src={msg.image} alt="Property reference" className="img-fluid rounded-3 mb-2" />
                     )}
-
                     {msg.text && <div>{msg.text}</div>}
 
                     <div className="d-flex justify-content-between align-items-center gap-3 mt-1">
-                      <small
-                        className={
-                          isOwnMessage ? "text-white-50" : "text-muted"
-                        }
-                      >
+                      <small className={isOwnMessage ? "text-white-50" : "text-body-secondary"}>
                         {msg.createdAt
                           ? new Date(msg.createdAt).toLocaleTimeString([], {
                               hour: "2-digit",
@@ -120,9 +108,7 @@ export default function ChatMessages({
                         <button
                           type="button"
                           className="btn btn-sm p-0 text-white"
-                          onClick={() =>
-                            handleDeleteMessage(activeChat._id, msg._id)
-                          }
+                          onClick={() => handleDeleteMessage(activeChat._id, msg._id)}
                           title="Delete message"
                           aria-label="Delete message"
                         >
@@ -137,10 +123,7 @@ export default function ChatMessages({
             <div ref={messagesEndRef} />
           </div>
 
-          <form
-            className="d-flex gap-2 p-3 border-top"
-            onSubmit={handleSendMessage}
-          >
+          <form className="d-flex gap-2 p-3 border-top bg-body" onSubmit={handleSendMessage}>
             <input
               type="text"
               className="form-control"
@@ -151,7 +134,7 @@ export default function ChatMessages({
             />
             <button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-success"
               disabled={!newMessage.trim()}
               aria-label="Send message"
             >
@@ -161,16 +144,11 @@ export default function ChatMessages({
         </>
       ) : (
         <div className="d-flex flex-column align-items-center justify-content-center text-center h-100 p-4">
-          <HiOutlineChatBubbleLeftRight
-            size={44}
-            className="text-secondary mb-3"
-          />
-          <h3 className="h5">Your Messages</h3>
-          <p className="text-muted mb-0">
-            Select a conversation to start chatting.
-          </p>
+          <HiOutlineChatBubbleLeftRight size={44} className="text-body-secondary mb-3" />
+          <h3 className="h5 fw-bold">Your Messages</h3>
+          <p className="text-body-secondary mb-0">Select a conversation to start chatting.</p>
           {chats.length === 0 && (
-            <small className="text-muted mt-2">No conversations yet.</small>
+            <small className="text-body-secondary mt-2">No conversations yet.</small>
           )}
         </div>
       )}

@@ -2,6 +2,7 @@ import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 
 // Components
 import Navbar from "./components/common/Navbar";
+import DashboardLayout from "./components/DashboardLayout";
 
 // Pages
 import LandingPage from "./pages/shared/LandingPage";
@@ -9,6 +10,7 @@ import Properties from "./pages/shared/Properties";
 import PropertyDetails from "./pages/shared/PropertyDetails";
 import PaymentCheckout from "./pages/shared/PaymentCheckout";
 import PaymentReturn from "./pages/shared/PaymentReturn";
+import PaymentHistory from "./pages/shared/PaymentHistory";
 import Contact from "./pages/shared/Contact";
 import BuyerDashboard from "./pages/shared/BuyerDashboard";
 import SellerDashboard from "./pages/seller/SellerDashboard";
@@ -17,9 +19,10 @@ import EditProperty from "./pages/seller/EditProperty";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminContacts from "./pages/admin/AdminContacts";
+import AdminPayments from "./pages/admin/AdminPayments";
+import AdminTenantWorkflows from "./pages/admin/AdminTenantWorkflows";
 import Profile from "./pages/shared/Profile";
 import { useAuth } from "./context/AuthContext";
-import DashboardLayout from "./components/DashboardLayout";
 
 // Authentication
 import Login from "./pages/auth/Login";
@@ -30,7 +33,13 @@ function RequireRole({ roles, children }) {
   if (!roles.includes(user.role)) {
     return (
       <Navigate
-        to={user.role === "admin" ? "/admin-dashboard" : ["seller", "agent"].includes(user.role) ? "/seller-dashboard" : "/properties"}
+        to={
+          user.role === "admin"
+            ? "/admin-dashboard"
+            : ["seller", "agent"].includes(user.role)
+              ? "/seller-dashboard"
+              : "/properties"
+        }
         replace
       />
     );
@@ -49,6 +58,8 @@ function App() {
       pathname,
     ) ||
     (isDashboardUser && ["/profile", "/contact"].includes(pathname)) ||
+    (["buyer", "seller", "agent"].includes(user?.role) &&
+      pathname === "/payment-history") ||
     (user?.role === "buyer" &&
       (pathname === "/buyer-dashboard" ||
         pathname === "/properties" ||
@@ -70,7 +81,7 @@ function App() {
         path="/*"
         element={
           <div
-            className={`d-flex flex-column${isDashboardPath ? "" : " min-vh-100"}`}
+            className={`d-flex flex-column bg-body-tertiary${isDashboardPath ? "" : " min-vh-100"}`}
           >
             {!isDashboardPath && <Navbar />}
 
@@ -135,6 +146,14 @@ function App() {
                   element={
                     <RequireRole roles={["buyer"]}>
                       {withDashboard(<PaymentCheckout />)}
+                    </RequireRole>
+                  }
+                />
+                <Route
+                  path="/payment-history"
+                  element={
+                    <RequireRole roles={["buyer", "seller", "agent"]}>
+                      {withDashboard(<PaymentHistory />)}
                     </RequireRole>
                   }
                 />
@@ -234,6 +253,22 @@ function App() {
                     </RequireRole>
                   }
                 />
+                <Route
+                  path="/admin/payments"
+                  element={
+                    <RequireRole roles={["admin"]}>
+                      {withDashboard(<AdminPayments />)}
+                    </RequireRole>
+                  }
+                />
+                <Route
+                  path="/admin/tenant-requests"
+                  element={
+                    <RequireRole roles={["admin"]}>
+                      {withDashboard(<AdminTenantWorkflows />)}
+                    </RequireRole>
+                  }
+                />
 
                 {/* Unknown page */}
                 <Route
@@ -241,7 +276,7 @@ function App() {
                   element={
                     <div className="container py-5 text-center">
                       <h1 className="display-5 fw-bold">Page Not Found</h1>
-                      <p className="text-muted">
+                      <p className="text-body-secondary">
                         The page you're looking for doesn't exist or is still
                         under construction.
                       </p>
@@ -252,8 +287,8 @@ function App() {
             </main>
 
             {!isDashboardPath && (
-              <footer className="text-center py-3 border-top">
-                <small className="text-muted">
+              <footer className="bg-body border-top text-center py-4 mt-auto">
+                <small className="text-body-secondary">
                   © {new Date().getFullYear()} Hamdail Real Estate. All rights
                   reserved.
                 </small>

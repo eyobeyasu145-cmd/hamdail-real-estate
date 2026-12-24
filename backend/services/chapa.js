@@ -1,4 +1,7 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 const CHAPA_API_URL = "https://api.chapa.co/v1";
+const CHAPA_SECRET_KEY_PATTERN = /^CHASECK(_TEST)?-[A-Za-z0-9]{10,}$/;
 
 export class ChapaApiError extends Error {
   constructor(message, status = 502, options = {}) {
@@ -8,8 +11,34 @@ export class ChapaApiError extends Error {
   }
 }
 
+export function hasValidChapaKeyFormat(key) {
+  return Boolean(key && CHAPA_SECRET_KEY_PATTERN.test(String(key).trim()));
+}
+
 export function isChapaConfigured() {
-  return Boolean(process.env.CHAPA_SECRET_KEY?.trim());
+  return hasValidChapaKeyFormat(process.env.CHAPA_SECRET_KEY?.trim());
+}
+
+export function isChapaWebhookConfigured() {
+  return Boolean(process.env.CHAPA_WEBHOOK_SECRET?.trim());
+}
+
+export function verifyChapaWebhookSignature(rawBody, signatureHeader) {
+  const secret = process.env.CHAPA_WEBHOOK_SECRET?.trim();
+  if (!secret || !signatureHeader || !rawBody) return false;
+
+  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+  const provided = String(signatureHeader).trim().toLowerCase();
+  if (expected.length !== provided.length) return false;
+
+  try {
+    return timingSafeEqual(
+      Buffer.from(expected, "utf8"),
+      Buffer.from(provided, "utf8"),
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function chapaRequest(path, options = {}) {
@@ -49,7 +78,7 @@ async function chapaRequest(path, options = {}) {
   if (!response.ok || !result || typeof result !== "object") {
     if (response.status === 401) {
       throw new ChapaApiError(
-        "Chapa rejected the API key. Replace CHAPA_SECRET_KEY with a valid key and ensure the Chapa account can accept payments.",
+        "Chapa rejected the API key. Set a valid CHASECK_TEST-... or CHASECK-... key in backend/.env and restart the backend.",
         502,
       );
     }
