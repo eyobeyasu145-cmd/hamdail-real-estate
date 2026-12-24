@@ -80,6 +80,7 @@ async function sendEmail({ to, subject, text, html }) {
   if (!transporter) transporter = createTransporter();
   await transporter.client.sendMail({
     from: transporter.from,
+    replyTo: transporter.from,
     to,
     subject,
     text,
@@ -104,21 +105,23 @@ export async function sendVerificationEmail({ email, verificationUrl }) {
   const safeUrl = verificationUrl.replace(/"/g, "&quot;");
   await sendEmail({
     to: email,
-    subject: "Verify your Hamdail Real Estate email",
+    subject: "Verify your Hamdail Real Estate account",
     text: [
-      "Verify your email address by opening this link:",
+      "Welcome to Hamdail Real Estate.",
+      "",
+      "Please verify your email address by opening this link:",
       verificationUrl,
       "",
       "This link expires in 10 minutes and can only be used once.",
-      "If you did not create this account, you can ignore this email.",
+      "If you did not create this account, you can safely ignore this email.",
     ].join("\n"),
     html: [
-      "<div style=\"font-family: Arial, sans-serif; line-height: 1.6; color: #17231f;\">",
-      "<h2>Verify your Hamdail Real Estate email</h2>",
-      "<p>Click the button below to verify your email address:</p>",
-      `<p><a href="${safeUrl}" style="display:inline-block;padding:10px 18px;background:#145342;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Verify Email</a></p>`,
-      `<p style="font-size:13px;color:#555;">Or open this link directly:<br/><a href="${safeUrl}">${verificationUrl}</a></p>`,
-      "<p style=\"font-size:12px;color:#777;\">This link expires in 10 minutes and can only be used once. If you did not create this account, you can ignore this email.</p>",
+      "<div style=\"font-family: Arial, sans-serif; line-height: 1.6; color: #17231f; max-width: 560px; margin: 0 auto;\">",
+      "<h2 style=\"color: #145342; margin-bottom: 12px;\">Verify your Hamdail Real Estate account</h2>",
+      "<p>Welcome to Hamdail Real Estate. Click the button below to confirm your email address:</p>",
+      `<p style="margin: 24px 0;"><a href="${safeUrl}" style="display:inline-block;padding:12px 20px;background:#145342;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Verify email address</a></p>`,
+      `<p style="font-size:13px;color:#475569;">If the button does not work, copy and paste this link into your browser:<br/><a href="${safeUrl}" style="color:#145342;">${verificationUrl}</a></p>`,
+      "<p style=\"font-size:12px;color:#64748b;margin-top:24px;\">This link expires in 10 minutes and can only be used once. If you did not create this account, you can safely ignore this email.</p>",
       "</div>",
     ].join(""),
   });

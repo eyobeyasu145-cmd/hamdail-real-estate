@@ -175,7 +175,13 @@ export default function Auth() {
     try {
       const result = await postAuth("register", { name, username, role, phone, email, password });
       setEmail(result.email || email);
-      setMessage(result.message);
+      setMessage(
+        amharic
+          ? "የማረጋገጫ ሊንክ ወደ ኢሜይልዎ ልከናል። እባክዎ የገቢ መልዕክት ሳጥንዎን (Inbox) እና ስፓም ወይም ጃንክ አቃፊዎን (Spam/Junk) ይመልከቱ — ስፓም ውስጥ ከተገኘ 'Not Spam' ብለው ምልክት ያድርጉ።"
+          : result.message
+            ? `${result.message} Please check your Inbox as well as your Spam or Junk folder (if found in Spam, mark it as 'Not Spam').`
+            : "We sent a verification link to your email. Please check your Inbox as well as your Spam or Junk folder (if found in Spam, mark it as 'Not Spam').",
+      );
       setCode("");
       setPage("verify");
       setPassword("");
@@ -431,12 +437,14 @@ export default function Auth() {
             {page === "verify" && (
               <div>
                 <p className="text-body-secondary small">
-                  {email
-                    ? "Check your inbox and open the verification link we sent you."
-                    : "Open the verification link sent to your email address."}
+                  {amharic
+                    ? "የማረጋገጫ ሊንክ ወደ ኢሜይልዎ ልከናል። እባክዎ የገቢ መልዕክት ሳጥንዎን (Inbox) እና ስፓም ወይም ጃንክ አቃፊዎን (Spam/Junk) ይመልከቱ (ስፓም ውስጥ ከተገኘ 'Not Spam' ብለው ምልክት ያድርጉ)።"
+                    : "We sent a verification link to your email. Please check your Inbox as well as your Spam or Junk folder (if found in Spam, mark it as 'Not Spam')."}
                 </p>
                 <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="verify-email">Email address</label>
+                  <label className="form-label fw-semibold" htmlFor="verify-email">
+                    {amharic ? "ኢሜይል አድራሻ" : "Email address"}
+                  </label>
                   <input id="verify-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
                 <button
@@ -445,7 +453,13 @@ export default function Auth() {
                   onClick={handleResendVerification}
                   disabled={loading}
                 >
-                  {loading ? "Sending..." : "Resend verification link"}
+                  {loading
+                    ? amharic
+                      ? "በመላክ ላይ…"
+                      : "Sending..."
+                    : amharic
+                      ? "የማረጋገጫ ሊንክ እንደገና ላክ"
+                      : "Resend verification link"}
                 </button>
               </div>
             )}
