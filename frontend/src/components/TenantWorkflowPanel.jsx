@@ -233,26 +233,140 @@ export default function TenantWorkflowPanel({ properties = [] }) {
 
               <article className="card border shadow-sm rounded-4" id="maintenance">
                 <div className="card-body">
-                  <h3 className="h6 fw-bold mb-3">Maintenance updates</h3>
+                  <h3 className="h6 fw-bold mb-2">Maintenance requests</h3>
+                  <div className="alert alert-info small py-2 mb-3" role="note">
+                    Routine building, plumbing, and electrical repairs are covered by the Property Owner.
+                  </div>
+
+                  {(() => {
+                    const activeLeases = (data.leases || []).filter((l) => l.status === "active");
+                    if (!activeLeases.length) {
+                      return (
+                        <div className="p-3 rounded-3 bg-body-tertiary border text-body-secondary small mb-3">
+                          You don&apos;t have an active rental property yet. Maintenance requests are available once your rental application is approved.
+                        </div>
+                      );
+                    }
+                    return (
+                      <form
+                        className="d-grid gap-2 p-3 rounded-3 bg-body-tertiary border mb-3"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const form = new FormData(event.currentTarget);
+                          const leaseId = String(form.get("leaseId") || activeLeases[0].id);
+                          const category = String(form.get("category") || "General");
+                          const priority = String(form.get("priority") || "Medium");
+                          const rawTitle = String(form.get("title") || "").trim();
+                          const rawDescription = String(form.get("description") || "").trim();
+                          submit(
+                            event,
+                            `/api/tenants/leases/${leaseId}/maintenance-requests`,
+                            () => ({
+                              title: `[${category} · ${priority}] ${rawTitle}`.slice(0, 160),
+                              description: rawDescription,
+                            }),
+                          );
+                        }}
+                      >
+                        <div className="fw-semibold small text-success">New Maintenance Request</div>
+                        {activeLeases.length > 1 ? (
+                          <select className="form-select form-select-sm" name="leaseId" defaultValue={activeLeases[0].id}>
+                            {activeLeases.map((lease) => (
+                              <option key={lease.id} value={lease.id}>
+                                {lease.property?.title || "Active Rental"}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <>
+                            <input type="hidden" name="leaseId" value={activeLeases[0].id} />
+                            <div className="small text-body-secondary">
+                              Property: <strong className="text-body">{activeLeases[0].property?.title || "Active Rental"}</strong>
+                            </div>
+                          </>
+                        )}
+                        <div className="row g-2">
+                          <div className="col-6">
+                            <select className="form-select form-select-sm" name="category" aria-label="Category" defaultValue="Plumbing">
+                              <option value="Plumbing">Plumbing</option>
+                              <option value="Electrical">Electrical</option>
+                              <option value="Appliance">Appliance</option>
+                              <option value="Structural">Structural</option>
+                              <option value="General">General</option>
+                            </select>
+                          </div>
+                          <div className="col-6">
+                            <select className="form-select form-select-sm" name="priority" aria-label="Priority" defaultValue="Medium">
+                              <option value="Low">Low priority</option>
+                              <option value="Medium">Medium priority</option>
+                              <option value="Urgent">Urgent</option>
+                            </select>
+                          </div>
+                        </div>
+                        <input
+                          className="form-control form-control-sm"
+                          name="title"
+                          placeholder="Short issue summary (e.g., Leaking kitchen sink)"
+                          minLength="3"
+                          maxLength="120"
+                          required
+                        />
+                        <textarea
+                          className="form-control form-control-sm"
+                          rows="2"
+                          name="description"
+                          placeholder="Describe the issue clearly..."
+                          minLength="5"
+                          maxLength="4000"
+                          required
+                        />
+                        <div>
+                          <button type="submit" className="btn btn-success btn-sm" disabled={busy}>
+                            {busy ? "Submitting…" : "Submit Maintenance Request"}
+                          </button>
+                        </div>
+                      </form>
+                    );
+                  })()}
+
                   {data.maintenanceRequests.length ? (
                     <div className="list-group list-group-flush">
                       {data.maintenanceRequests.map((request) => (
                         <div className="list-group-item px-0" key={request.id}>
                           <div className="d-flex justify-content-between align-items-start gap-2">
                             <strong className="small">{request.title}</strong>
-                            <span className="badge bg-secondary-subtle text-secondary-emphasis text-capitalize">
+                            <span
+                              className={`badge rounded-pill text-capitalize ${
+                                request.status === "resolved"
+                                  ? "bg-success-subtle text-success-emphasis"
+                                  : request.status === "in_progress"
+                                    ? "bg-primary-subtle text-primary-emphasis"
+                                    : request.status === "rejected"
+                                      ? "bg-danger-subtle text-danger-emphasis"
+                                      : "bg-warning-subtle text-warning-emphasis"
+                              }`}
+                            >
                               {request.status.replaceAll("_", " ")}
                             </span>
                           </div>
+                          <div className="small text-body-secondary mt-1">
+                            {request.lease?.property?.title ? `${request.lease.property.title} · ` : ""}
+                            {dateLabel(request.createdAt)}
+                          </div>
+                          {request.description && (
+                            <p className="small mb-1 mt-1">{request.description}</p>
+                          )}
                           {request.reviewNote && (
-                            <p className="small text-body-secondary mb-0 mt-1">{request.reviewNote}</p>
+                            <div className="small p-2 rounded-2 bg-body-tertiary border mt-1">
+                              <strong>Response note:</strong> {request.reviewNote}
+                            </div>
                           )}
                         </div>
                       ))}
                     </div>
                   ) : (
                     <p className="text-body-secondary small mb-0">
-                      Maintenance requests from an active lease will appear here.
+                      No maintenance requests submitted yet.
                     </p>
                   )}
                 </div>

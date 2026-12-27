@@ -264,30 +264,59 @@ export default function AdminTenantWorkflows() {
 
                               {section.key === "maintenanceRequests" && (
                                 <>
-                                  <p className="small text-body-secondary mb-3">
+                                  <p className="small text-body-secondary mb-2">
                                     <strong className="text-body">{request.title}</strong>
                                     <br />
                                     {request.description}
                                   </p>
+                                  <div className="mb-2">
+                                    <label className="form-label small mb-1" htmlFor={`maint-note-${request.id}`}>
+                                      Response / Technician Note (optional)
+                                    </label>
+                                    <input
+                                      id={`maint-note-${request.id}`}
+                                      type="text"
+                                      className="form-control form-control-sm"
+                                      maxLength={2000}
+                                      placeholder="Add technician schedule or resolution note..."
+                                      value={appointmentEdits[`maint-${request.id}`]?.reviewNote || ""}
+                                      onChange={(e) => setAppointmentField(`maint-${request.id}`, "reviewNote", e.target.value)}
+                                    />
+                                  </div>
                                   <div className="d-flex flex-wrap gap-2">
                                     <button
                                       className="btn btn-outline-success btn-sm"
                                       disabled={busyId === request.id}
-                                      onClick={() => update(request.id, `/api/tenants/admin/maintenance-requests/${request.id}`, { status: "in_progress" })}
+                                      onClick={() => update(request.id, `/api/tenants/admin/maintenance-requests/${request.id}`, {
+                                        status: "in_progress",
+                                        ...(appointmentEdits[`maint-${request.id}`]?.reviewNote
+                                          ? { reviewNote: appointmentEdits[`maint-${request.id}`].reviewNote }
+                                          : {}),
+                                      })}
                                     >
                                       Mark in progress
                                     </button>
                                     <button
                                       className="btn btn-success btn-sm"
                                       disabled={busyId === request.id}
-                                      onClick={() => update(request.id, `/api/tenants/admin/maintenance-requests/${request.id}`, { status: "resolved" })}
+                                      onClick={() => update(request.id, `/api/tenants/admin/maintenance-requests/${request.id}`, {
+                                        status: "resolved",
+                                        ...(appointmentEdits[`maint-${request.id}`]?.reviewNote
+                                          ? { reviewNote: appointmentEdits[`maint-${request.id}`].reviewNote }
+                                          : {}),
+                                      })}
                                     >
                                       Resolve
                                     </button>
                                     <button
                                       className="btn btn-outline-danger btn-sm"
                                       disabled={busyId === request.id}
-                                      onClick={() => update(request.id, `/api/tenants/admin/maintenance-requests/${request.id}`, { status: "rejected" })}
+                                      onClick={() => update(request.id, `/api/tenants/admin/maintenance-requests/${request.id}`, {
+                                        status: "rejected",
+                                        ...(appointmentEdits[`maint-${request.id}`]?.reviewNote
+                                          ? { reviewNote: appointmentEdits[`maint-${request.id}`].reviewNote }
+                                          : {}),
+                                      })}
                                     >
                                       Reject
                                     </button>
