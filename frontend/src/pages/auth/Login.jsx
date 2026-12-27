@@ -7,14 +7,12 @@ import ThemeToggle from "../../components/common/ThemeToggle";
 import { API_URL } from "../../api";
 
 function PasswordRequirements({ password, id }) {
-  const passwordBytes = new TextEncoder().encode(password).length;
   const requirements = [
-    { label: "At least 8 characters", met: password.length >= 8 },
+    { label: "Use 8 to 64 characters", met: password.length >= 8 && password.length <= 64 },
     { label: "A lowercase letter", met: /[a-z]/.test(password) },
     { label: "An uppercase letter", met: /[A-Z]/.test(password) },
     { label: "A number", met: /[0-9]/.test(password) },
     { label: "A special character", met: /[^A-Za-z0-9]/.test(password) },
-    { label: "No more than 72 UTF-8 bytes", met: password.length > 0 && passwordBytes <= 72 },
   ];
 
   return (
@@ -34,6 +32,7 @@ export default function Auth() {
   const { login } = useAuth();
   const { language, setLanguage } = useLanguage();
   const processedVerificationLink = useRef("");
+  const messageRef = useRef(null);
   const [page, setPage] = useState(
     pathname === "/register"
       ? "register"
@@ -54,9 +53,20 @@ export default function Auth() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(() => {
+    const params = new URLSearchParams(search);
+    return params.get("expired") === "1"
+      ? "Session expired, please sign in again."
+      : "";
+  });
   const [loading, setLoading] = useState(false);
   const amharic = language === "am";
+
+  useEffect(() => {
+    if (message && messageRef.current) {
+      messageRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [message]);
 
   useEffect(() => {
     if (page === "login") {
@@ -124,8 +134,8 @@ export default function Auth() {
     ) {
       return "Use uppercase and lowercase letters, a number, and a symbol.";
     }
-    if (new TextEncoder().encode(candidate).length > 72) {
-      return "Password must be no more than 72 UTF-8 bytes.";
+    if (candidate.length > 64) {
+      return "Use 8 to 64 characters for your password.";
     }
     return null;
   };
@@ -334,7 +344,11 @@ export default function Auth() {
               </p>
             )}
 
-            {message && <div className="alert alert-info small py-2 mb-3">{message}</div>}
+            {message && (
+              <div ref={messageRef} className="alert alert-info small py-2 mb-3" role="alert">
+                {message}
+              </div>
+            )}
 
             {page === "register" && (
               <form onSubmit={handleRegister}>

@@ -25,6 +25,7 @@ export default function DashboardLayout({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [adminPendingCount, setAdminPendingCount] = useState(0);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [quickSearch, setQuickSearch] = useState("");
 
   const isAdmin = user?.role === "admin";
@@ -163,7 +164,7 @@ export default function DashboardLayout({ children }) {
       <aside
         className={`offcanvas-lg offcanvas-start ${
           isAdmin ? "admin-surface" : isTenant ? "brand-surface" : "owner-surface"
-        } text-white sidebar-lg-fixed d-flex flex-column shadow`}
+        } text-white sidebar-lg-fixed d-flex flex-column shadow${sidebarCollapsed ? " d-lg-none" : ""}`}
         tabIndex="-1"
         id="dashboardSidebar"
         aria-labelledby="dashboardSidebarLabel"
@@ -313,6 +314,15 @@ export default function DashboardLayout({ children }) {
             </button>
             <button
               type="button"
+              className="btn btn-outline-secondary btn-sm d-none d-lg-inline-flex align-items-center justify-content-center"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              <HiOutlineBars3 size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 flex-shrink-0"
               onClick={handleBack}
               aria-label={copy.back}
@@ -324,38 +334,42 @@ export default function DashboardLayout({ children }) {
 
           <div className="d-flex align-items-center gap-2">
             {isAdmin && (
-              <>
-                <form onSubmit={handleQuickSearch} className="d-none d-lg-flex">
-                  <div className="input-group input-group-sm" style={{ width: 210 }}>
-                    <span className="input-group-text bg-body-tertiary border-end-0">
-                      <HiOutlineMagnifyingGlass size={14} aria-hidden="true" />
-                    </span>
-                    <input
-                      type="search"
-                      className="form-control border-start-0 bg-body-tertiary"
-                      placeholder={copy.searchPlaceholder}
-                      aria-label={copy.searchPlaceholder}
-                      value={quickSearch}
-                      onChange={(event) => setQuickSearch(event.target.value)}
-                    />
-                  </div>
-                </form>
-
-                <Link
-                  to="/admin/payments"
-                  className="btn btn-outline-secondary btn-sm position-relative d-inline-flex align-items-center justify-content-center"
-                  aria-label={copy.pendingAlerts}
-                  title={copy.pendingAlerts}
-                >
-                  <HiOutlineBell size={18} aria-hidden="true" />
-                  {adminPendingCount > 0 && (
-                    <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                      {adminPendingCount > 99 ? "99+" : adminPendingCount}
-                    </span>
-                  )}
-                </Link>
-              </>
+              <form onSubmit={handleQuickSearch} className="d-none d-lg-flex">
+                <div className="input-group input-group-sm" style={{ width: 210 }}>
+                  <span className="input-group-text bg-body-tertiary border-end-0">
+                    <HiOutlineMagnifyingGlass size={14} aria-hidden="true" />
+                  </span>
+                  <input
+                    type="search"
+                    className="form-control border-start-0 bg-body-tertiary"
+                    placeholder={copy.searchPlaceholder}
+                    aria-label={copy.searchPlaceholder}
+                    value={quickSearch}
+                    onChange={(event) => setQuickSearch(event.target.value)}
+                  />
+                </div>
+              </form>
             )}
+
+            <Link
+              to={
+                isAdmin
+                  ? "/admin/payments"
+                  : isTenant
+                    ? "/buyer-dashboard#notifications"
+                    : "/payment-history"
+              }
+              className="btn btn-outline-secondary btn-sm position-relative d-inline-flex align-items-center justify-content-center"
+              aria-label={copy.pendingAlerts}
+              title={copy.pendingAlerts}
+            >
+              <HiOutlineBell size={18} aria-hidden="true" />
+              {isAdmin && adminPendingCount > 0 && (
+                <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                  {adminPendingCount > 99 ? "99+" : adminPendingCount}
+                </span>
+              )}
+            </Link>
 
             <ThemeToggle className="btn-outline-secondary" />
             <ProfileDropdown variant="auto" />

@@ -223,13 +223,15 @@ router.post("/", requireAuth, requireRole("seller", "agent", "admin"), propertyI
   const images = await uploadedImageUrls(req);
   if (images.length === 0) return res.status(400).json({ message: "Upload at least one property image." });
 
+  const isAdmin = req.user.role === "admin";
   const property = await prisma.property.create({
     data: {
       ...data,
       listingIntent: data.listingIntent || "sale",
       images,
       sellerId: req.user.id,
-      isVerified: req.user.role === "admin",
+      isVerified: isAdmin,
+      verificationStatus: isAdmin ? "PUBLISHED" : "SUBMITTED",
     },
     include: propertyWithSeller,
   });

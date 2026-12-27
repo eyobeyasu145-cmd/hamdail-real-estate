@@ -32,7 +32,7 @@ export default function PaymentHistory() {
         offlineNote: "ኦፍላይን / ዴሞ · ምንም ኦንላይን ክፍያ የለም",
         statuses: {
           awaiting_approval: "የአስተዳዳሪ ማጽደቅ ይጠባበቃል",
-          approved: "ጸድቋል (ዴሞ ብቻ)",
+          approved: "ጸድቋል",
           rejected: "ውድቅ ተደርጓል",
           failed: "ማሳወቂያ አልተሳካም",
           succeeded: "በቻፓ ተከፍሏል",
@@ -41,7 +41,7 @@ export default function PaymentHistory() {
       }
     : {
         title: "Payment history",
-        buyerSubtitle: "Track your Chapa online payments and offline/demo approval requests.",
+        buyerSubtitle: "Track your Chapa online payments and offline payment requests.",
         ownerSubtitle: "Review payments and requests made for your properties.",
         printReceipts: "Print / Save PDF Receipts",
         loading: "Loading history...",
@@ -51,11 +51,11 @@ export default function PaymentHistory() {
         ref: "Ref",
         subtotal: "Subtotal",
         vat: "VAT (15%)",
-        offline: "Offline / Demo",
-        offlineNote: "Offline / demo · no online charge",
+        offline: "Offline payment",
+        offlineNote: "Offline approval request",
         statuses: {
           awaiting_approval: "Awaiting admin approval",
-          approved: "Approved (demo only)",
+          approved: "Approved",
           rejected: "Rejected",
           failed: "Notification failed",
           succeeded: "Paid through Chapa",

@@ -110,12 +110,12 @@ export default function AdminPayments() {
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
           <div>
             <h1 className="h3 fw-bold mb-1">
-              {am ? "የክፍያ ጥያቄዎች" : "Demo payment requests"}
+              {am ? "የክፍያ ጥያቄዎች" : "Payment requests"}
             </h1>
             <p className="text-body-secondary mb-0">
               {am
-                ? "ማጽደቅ የንብረቱን ሁኔታ ብቻ ይለውጣል። ምንም ገንዘብ አይሰበሰብም።"
-                : "Approvals only change the listing status. No funds are collected or verified."}
+                ? "የተላኩ የክፍያ ጥያቄዎችን ይገምግሙ እና ያጽድቁ።"
+                : "Review and approve submitted payment requests."}
             </p>
           </div>
           <div className="d-flex flex-wrap align-items-center gap-2">

@@ -199,8 +199,34 @@ export default function AddProperty() {
             <div className="col-md-6"><label className="form-label fw-semibold">{form.status === "rent" ? "Monthly Rent *" : "Price *"}</label><input type="number" min="1" className="form-control" name="price" value={form.price} onChange={change} /></div>
             {form.status === "rent" && (
               <>
-                <div className="col-md-6"><label className="form-label fw-semibold">Rental Deposit</label><input type="number" min="0" className="form-control" name="securityDeposit" value={form.securityDeposit} onChange={change} /></div>
-                <div className="col-md-6"><label className="form-label fw-semibold">Maintenance Fee</label><input type="number" min="0" className="form-control" name="maintenance" value={form.maintenance} onChange={change} /></div>
+                <div className="col-md-6">
+                  <label className="form-label fw-semibold" htmlFor="security-deposit-input">
+                    Rental Deposit{" "}
+                    <span
+                      className="text-body-secondary"
+                      title="Refundable security deposit held during the lease to cover unpaid rent or property damage."
+                      aria-label="Refundable security deposit held during the lease to cover unpaid rent or property damage."
+                      style={{ cursor: "help" }}
+                    >
+                      ⓘ
+                    </span>
+                  </label>
+                  <input id="security-deposit-input" type="number" min="0" className="form-control" name="securityDeposit" value={form.securityDeposit} onChange={change} />
+                </div>
+                <div className="col-md-6">
+                  <label className="form-label fw-semibold" htmlFor="maintenance-fee-input">
+                    Maintenance Fee{" "}
+                    <span
+                      className="text-body-secondary"
+                      title="Monthly fee covering shared building upkeep, cleaning, security, and minor repairs."
+                      aria-label="Monthly fee covering shared building upkeep, cleaning, security, and minor repairs."
+                      style={{ cursor: "help" }}
+                    >
+                      ⓘ
+                    </span>
+                  </label>
+                  <input id="maintenance-fee-input" type="number" min="0" className="form-control" name="maintenance" value={form.maintenance} onChange={change} />
+                </div>
               </>
             )}
             <div className="col-12"><label className="form-label fw-semibold">Description *</label><textarea className="form-control" rows="4" name="description" value={form.description} onChange={change} /></div>

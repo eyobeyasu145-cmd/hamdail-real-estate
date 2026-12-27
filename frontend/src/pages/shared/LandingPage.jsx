@@ -140,7 +140,15 @@ function LandingPage() {
   return (
     <div className="bg-body-tertiary">
       {/* Hero */}
-      <section className="brand-surface text-white text-center py-5">
+      <section
+        className="text-white text-center py-5"
+        style={{
+          backgroundImage:
+            'linear-gradient(145deg, rgba(13, 59, 46, 0.86) 0%, rgba(15, 23, 42, 0.72) 100%), url("/real-estate/bannerimage.png")',
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
         <div className="container py-lg-5" style={{ maxWidth: 960 }}>
           <span className="badge rounded-pill bg-warning bg-opacity-25 text-warning text-uppercase px-3 py-2 mb-3 fw-semibold">
             {copy.eyebrow}
