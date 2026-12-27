@@ -141,7 +141,7 @@ export default function ProfileDropdown({ variant = "auto" }) {
           </span>
         )}
 
-        <span className="d-flex flex-column text-start lh-sm overflow-hidden" style={{ maxWidth: 145 }}>
+        <span className="d-none d-sm-flex flex-column text-start lh-sm overflow-hidden" style={{ maxWidth: 145 }}>
           <span className="fw-bold small text-truncate">{displayName}</span>
           <span
             className={`text-truncate ${isDarkSurface ? "text-white-50" : "text-body-secondary"}`}

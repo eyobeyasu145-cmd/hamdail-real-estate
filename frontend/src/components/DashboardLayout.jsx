@@ -23,10 +23,36 @@ export default function DashboardLayout({ children }) {
   const { user, token, logout } = useAuth();
   const { language, setLanguage } = useLanguage();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [adminPendingCount, setAdminPendingCount] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [quickSearch, setQuickSearch] = useState("");
+
+  const cleanupMobileDrawer = () => {
+    const sidebarEl = document.getElementById("dashboardSidebar");
+    if (sidebarEl) {
+      const Offcanvas = window.bootstrap?.Offcanvas;
+      const instance = Offcanvas?.getInstance?.(sidebarEl);
+      if (instance) {
+        instance.hide();
+      } else {
+        sidebarEl.classList.remove("show", "hiding", "showing");
+        sidebarEl.removeAttribute("aria-modal");
+        sidebarEl.removeAttribute("role");
+      }
+    }
+    document.querySelectorAll(".offcanvas-backdrop, .modal-backdrop").forEach((el) => el.remove());
+    document.body.classList.remove("modal-open");
+    document.body.style.overflow = "";
+    document.body.style.paddingRight = "";
+  };
+
+  useEffect(() => {
+    cleanupMobileDrawer();
+    return () => {
+      cleanupMobileDrawer();
+    };
+  }, [pathname, hash]);
 
   const isAdmin = user?.role === "admin";
   const isTenant = user?.role === "buyer";
@@ -159,7 +185,7 @@ export default function DashboardLayout({ children }) {
   };
 
   return (
-    <div className="d-lg-flex min-vh-100 bg-body-tertiary">
+    <div className="d-lg-flex min-vh-100 bg-body-tertiary overflow-x-hidden">
       {/* Unified responsive sidebar (Admin: #11382B emerald, Owner/Seller: #162A3E slate navy, Tenant: #0D3B2E green) */}
       <aside
         className={`offcanvas-lg offcanvas-start ${
@@ -168,6 +194,11 @@ export default function DashboardLayout({ children }) {
         tabIndex="-1"
         id="dashboardSidebar"
         aria-labelledby="dashboardSidebarLabel"
+        onClick={(event) => {
+          if (event.target.closest("a") && window.innerWidth < 992) {
+            window.setTimeout(cleanupMobileDrawer, 50);
+          }
+        }}
       >
         <div className="offcanvas-header d-lg-none border-bottom border-light border-opacity-10 px-3 py-3">
           <Link
@@ -328,7 +359,7 @@ export default function DashboardLayout({ children }) {
               aria-label={copy.back}
             >
               <HiOutlineArrowLeft size={16} aria-hidden="true" />
-              <span>{copy.back}</span>
+              <span className="d-none d-sm-inline">{copy.back}</span>
             </button>
           </div>
 
