@@ -96,6 +96,51 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
   }
 }
 
+/* Compact slide-out mobile drawer for dashboards (< 992px) */
+@media (max-width: 991.98px) {
+  .sidebar-lg-fixed.offcanvas-lg {
+    width: 270px !important;
+    max-width: 78vw !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  .sidebar-lg-fixed .sidebar-nav .nav-link {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
+.offcanvas-backdrop.show {
+  opacity: 0.5;
+  background-color: #000000;
+}
+
+/* Compact slide-out drawer for public Navbar on mobile */
+.mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1050;
+}
+
+.mobile-drawer-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 270px;
+  max-width: 78vw;
+  height: 100vh;
+  z-index: 1055;
+  transform: translateX(-100%);
+  transition: transform 200ms ease;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  overflow-y: auto;
+}
+
+.mobile-drawer-panel.open {
+  transform: translateX(0);
+}
+
 .sidebar-nav .nav-link {
   color: rgba(255, 255, 255, 0.9);
   background-color: transparent;
