@@ -12,7 +12,7 @@ import {
 } from "react-icons/hi2";
 import { API_URL } from "../api";
 import { useAuth } from "../context/AuthContext";
-import { useLanguage } from "../context/LanguageContext";
+import { useTranslation } from "../context/LanguageContext";
 import AdminSidebar from "./AdminSidebar";
 import BuyerSidebar from "./BuyerSidebar";
 import SellerSidebar from "./SellerSidebar";
@@ -21,7 +21,7 @@ import ProfileDropdown from "./common/ProfileDropdown";
 
 export default function DashboardLayout({ children }) {
   const { user, token, logout } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useTranslation();
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const [adminPendingCount, setAdminPendingCount] = useState(0);
@@ -56,47 +56,25 @@ export default function DashboardLayout({ children }) {
 
   const isAdmin = user?.role === "admin";
   const isTenant = user?.role === "buyer";
-  const amharic = language === "am";
-
-  const copy = amharic
-    ? {
-        signOut: "ውጣ",
-        support: "ድጋፍ",
-        back: "ተመለስ",
-        menu: "ማውጫ",
-        profile: "መገለጫ ይመልከቱ",
-        roleTenant: "ተከራይ",
-        roleAdmin: "አስተዳዳሪ",
-        roleOwner: "የንብረት ባለቤት",
-        roleAgent: "ወኪል",
-        roleMember: "አባል",
-        verified: "ተረጋግጧል",
-        unverified: "አልተረጋገጠም",
-        closeNav: "ማውጫ ዝጋ",
-        language: "ቋንቋ",
-        searchPlaceholder: "ፈጣን ፍለጋ…",
-        pendingAlerts: "በመጠባበቅ ላይ ያሉ ማሳወቂያዎች",
-        account: "መለያዎ",
-      }
-    : {
-        signOut: "Sign out",
-        support: "Support",
-        back: "Back",
-        menu: "Menu",
-        profile: "View profile",
-        roleTenant: "Tenant",
-        roleAdmin: "Admin",
-        roleOwner: "Property Owner",
-        roleAgent: "Agent",
-        roleMember: "Member",
-        verified: "Verified",
-        unverified: "Unverified",
-        closeNav: "Close navigation",
-        language: "Language",
-        searchPlaceholder: "Quick search…",
-        pendingAlerts: "Pending approvals",
-        account: "Your account",
-      };
+  const copy = {
+    signOut: t("nav.signOut"),
+    support: t("nav.support"),
+    back: t("nav.back"),
+    menu: t("nav.menu"),
+    profile: t("nav.viewProfile"),
+    roleTenant: t("roles.buyer"),
+    roleAdmin: t("roles.admin"),
+    roleOwner: t("roles.seller"),
+    roleAgent: t("roles.agent"),
+    roleMember: t("roles.member"),
+    verified: t("status.verified"),
+    unverified: t("status.unverified"),
+    closeNav: t("nav.close"),
+    language: t("nav.language"),
+    searchPlaceholder: t("nav.quickSearch"),
+    pendingAlerts: t("nav.pendingAlerts"),
+    account: t("common.account"),
+  };
 
   useEffect(() => {
     if (!isAdmin || !token) {
@@ -307,6 +285,7 @@ export default function DashboardLayout({ children }) {
               >
                 <option value="en" className="text-dark">EN</option>
                 <option value="am" className="text-dark">አማ</option>
+                <option value="om" className="text-dark">OM</option>
               </select>
             </div>
             <Link

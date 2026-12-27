@@ -351,7 +351,8 @@ export default function Auth() {
             aria-label="Language"
           >
             <option value="en" className="text-dark">EN</option>
-            <option value="am" className="text-dark">አማርኛ</option>
+            <option value="am" className="text-dark">አማ</option>
+            <option value="om" className="text-dark">OM</option>
           </select>
           <ThemeToggle />
         </div>

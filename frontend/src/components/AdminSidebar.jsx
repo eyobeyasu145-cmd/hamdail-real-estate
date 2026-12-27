@@ -7,29 +7,27 @@ import {
   HiOutlineCurrencyDollar,
   HiOutlineDocumentText,
 } from "react-icons/hi";
-import { useLanguage } from "../context/LanguageContext";
+import { useTranslation } from "../context/LanguageContext";
 
 const navItems = [
-  { key: "overview", icon: HiOutlineViewGrid, path: "/admin-dashboard", en: "Overview", am: "አጠቃላይ እይታ" },
-  { key: "users", icon: HiOutlineUsers, path: "/admin/users", en: "Users", am: "ተጠቃሚዎች" },
-  { key: "properties", icon: HiOutlineLibrary, path: "/admin/properties", en: "Properties", am: "ንብረቶች" },
-  { key: "payments", icon: HiOutlineCurrencyDollar, path: "/admin/payments", en: "Payment Requests", am: "የክፍያ ጥያቄዎች" },
-  { key: "tenants", icon: HiOutlineDocumentText, path: "/admin/tenant-requests", en: "Tenant Requests", am: "የተከራይ ጥያቄዎች" },
-  { key: "contacts", icon: HiOutlineMail, path: "/admin/contacts", en: "Contact Inbox", am: "የመገናኛ መልዕክቶች" },
+  { key: "overview", icon: HiOutlineViewGrid, path: "/admin-dashboard" },
+  { key: "users", icon: HiOutlineUsers, path: "/admin/users" },
+  { key: "properties", icon: HiOutlineLibrary, path: "/admin/properties" },
+  { key: "payments", icon: HiOutlineCurrencyDollar, path: "/admin/payments" },
+  { key: "tenants", icon: HiOutlineDocumentText, path: "/admin/tenant-requests" },
+  { key: "contacts", icon: HiOutlineMail, path: "/admin/contacts" },
 ];
 
 export default function AdminSidebar() {
-  const { language } = useLanguage();
-  const isAmharic = language === "am";
+  const { t } = useTranslation();
 
   return (
     <nav
       className="nav nav-pills flex-column gap-1 sidebar-nav"
-      aria-label={isAmharic ? "የአስተዳዳሪ ማውጫ" : "Admin navigation"}
+      aria-label={t("sidebar.admin.label")}
     >
       {navItems.map((item) => {
         const Icon = item.icon;
-        const label = isAmharic ? item.am : item.en;
         return (
           <NavLink
             key={item.path}
@@ -40,7 +38,7 @@ export default function AdminSidebar() {
             }
           >
             <Icon size={20} className="flex-shrink-0" aria-hidden="true" />
-            <span className="text-truncate">{label}</span>
+            <span className="text-truncate">{t(`sidebar.admin.${item.key}`)}</span>
           </NavLink>
         );
       })}

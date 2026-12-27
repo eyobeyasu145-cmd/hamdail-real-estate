@@ -10,7 +10,7 @@ import {
   HiOutlineCalendarDays,
   HiOutlineBell,
 } from "react-icons/hi2";
-import { useLanguage } from "../context/LanguageContext";
+import { useTranslation } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
 import { API_URL } from "../api";
 
@@ -44,32 +44,11 @@ export function getReadNotificationsKey(userId) {
 
 export default function BuyerSidebar() {
   const { pathname, hash } = useLocation();
-  const { language } = useLanguage();
+  const { t } = useTranslation();
   const { token, user } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const labels =
-    language === "am"
-      ? [
-          "ዳሽቦርድ",
-          "ንብረት ይፈልጉ",
-          "የክፍያ ታሪክ",
-          "ማመልከቻዎች",
-          "ክፍያዎች",
-          "ጥገና",
-          "ቀጠሮዎች",
-          "ማሳወቂያዎች",
-        ]
-      : [
-          "Dashboard",
-          "Search property",
-          "Payment history",
-          "Applications",
-          "Payments",
-          "Maintenance",
-          "Appointments",
-          "Notifications",
-        ];
+  const labels = navItems.map((item) => t(`sidebar.tenant.${item.key}`));
 
   useEffect(() => {
     if (!token || user?.role !== "buyer") return undefined;

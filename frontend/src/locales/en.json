@@ -1,0 +1,81 @@
+{
+  "nav": {
+    "home": "Home",
+    "properties": "Properties",
+    "contact": "Contact",
+    "listProperty": "List your property",
+    "login": "Login",
+    "dashboard": "Dashboard",
+    "profile": "My Profile",
+    "signOut": "Sign out",
+    "language": "Language",
+    "menu": "Menu",
+    "close": "Close menu",
+    "back": "Back",
+    "support": "Support",
+    "viewProfile": "View profile",
+    "quickSearch": "Quick search…",
+    "pendingAlerts": "Pending approvals"
+  },
+  "roles": {
+    "admin": "Admin",
+    "seller": "Property Owner",
+    "agent": "Agent",
+    "buyer": "Tenant",
+    "member": "Member"
+  },
+  "status": {
+    "verified": "Verified",
+    "unverified": "Unverified",
+    "active": "Active",
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "sold": "Sold",
+    "rented": "Rented"
+  },
+  "sidebar": {
+    "admin": {
+      "label": "Admin navigation",
+      "overview": "Overview",
+      "users": "Users",
+      "properties": "Properties",
+      "payments": "Payment Requests",
+      "tenants": "Tenant Requests",
+      "contacts": "Contact Inbox"
+    },
+    "tenant": {
+      "label": "Tenant navigation",
+      "dashboard": "Dashboard",
+      "search": "Search property",
+      "history": "Payment history",
+      "applications": "Applications",
+      "payments": "Payments",
+      "maintenance": "Maintenance",
+      "appointments": "Appointments",
+      "notifications": "Notifications"
+    },
+    "owner": {
+      "label": "Property Owner navigation",
+      "agentLabel": "Agent navigation",
+      "dashboard": "Dashboard",
+      "listings": "My Listings",
+      "add": "Add Property",
+      "payments": "Payment History"
+    }
+  },
+  "theme": {
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode"
+  },
+  "common": {
+    "account": "Your account",
+    "loading": "Loading...",
+    "refresh": "Refresh",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "exportCsv": "Export CSV"
+  }
+}

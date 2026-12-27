@@ -1,0 +1,81 @@
+{
+  "nav": {
+    "home": "Mana",
+    "properties": "Qabeenya",
+    "contact": "Nu qunnamaa",
+    "listProperty": "Qabeenya keessan galmeessaa",
+    "login": "Seeni",
+    "dashboard": "Daashboordii",
+    "profile": "Profaayilii koo",
+    "signOut": "Ba'i",
+    "language": "Afaan",
+    "menu": "Baafata",
+    "close": "Baafata cufi",
+    "back": "Deebi'i",
+    "support": "Deeggarsa",
+    "viewProfile": "Profaayilii ilaali",
+    "quickSearch": "Barbaacha ariifataa…",
+    "pendingAlerts": "Beeksisoota eegaman"
+  },
+  "roles": {
+    "admin": "Bulchaa",
+    "seller": "Abbaa Qabeenyaa",
+    "agent": "Bakka bu'aa",
+    "buyer": "Kireeffataa",
+    "member": "Miseensa"
+  },
+  "status": {
+    "verified": "Mirkaneeffameera",
+    "unverified": "Hin mirkanoofne",
+    "active": "Hojii irra jira",
+    "pending": "Eegaa jira",
+    "approved": "Fudhatameera",
+    "rejected": "Haqameera",
+    "sold": "Gurgurameera",
+    "rented": "Kireeffameera"
+  },
+  "sidebar": {
+    "admin": {
+      "label": "Baafata bulchaa",
+      "overview": "Cuunfaa",
+      "users": "Fayyadamtoota",
+      "properties": "Qabeenya",
+      "payments": "Gaaffii kaffaltii",
+      "tenants": "Gaaffii kireeffataa",
+      "contacts": "Ergaa qunnamtii"
+    },
+    "tenant": {
+      "label": "Baafata kireeffataa",
+      "dashboard": "Daashboordii",
+      "search": "Qabeenya barbaadi",
+      "history": "Seenaa kaffaltii",
+      "applications": "Iyyannoo",
+      "payments": "Kaffaltii",
+      "maintenance": "Suphaa",
+      "appointments": "Beellama",
+      "notifications": "Beeksisoota"
+    },
+    "owner": {
+      "label": "Baafata abbaa qabeenyaa",
+      "agentLabel": "Baafata bakka bu'aa",
+      "dashboard": "Daashboordii",
+      "listings": "Qabeenya koo",
+      "add": "Qabeenya dabali",
+      "payments": "Seenaa kaffaltii"
+    }
+  },
+  "theme": {
+    "toDark": "Gara haala dukkanaatti jijjiiri",
+    "toLight": "Gara haala ifaatti jijjiiri"
+  },
+  "common": {
+    "account": "Herrega keessan",
+    "loading": "Fe'amaa jira…",
+    "refresh": "Haaromsi",
+    "save": "Jijjiirama olkaa'i",
+    "cancel": "Haqi",
+    "delete": "Balleessi",
+    "edit": "Gulaali",
+    "exportCsv": "CSV buusi"
+  }
+}

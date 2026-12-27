@@ -6,34 +6,26 @@ import {
   HiOutlineSquares2X2,
 } from "react-icons/hi2";
 import { useAuth } from "../context/AuthContext";
-import { useLanguage } from "../context/LanguageContext";
+import { useTranslation } from "../context/LanguageContext";
 
 const navItems = [
-  { key: "dashboard", icon: HiOutlineSquares2X2, path: "/dashboard", en: "Dashboard", am: "ዳሽቦርድ" },
-  { key: "listings", icon: HiOutlineBuildingOffice2, path: "/my-properties", en: "My Listings", am: "የእኔ ንብረቶች" },
-  { key: "add", icon: HiOutlinePlusCircle, path: "/add-property", en: "Add Property", am: "ንብረት ጨምር" },
-  { key: "payments", icon: HiOutlineBanknotes, path: "/payment-history", en: "Payment History", am: "የክፍያ ታሪክ" },
+  { key: "dashboard", icon: HiOutlineSquares2X2, path: "/dashboard" },
+  { key: "listings", icon: HiOutlineBuildingOffice2, path: "/my-properties" },
+  { key: "add", icon: HiOutlinePlusCircle, path: "/add-property" },
+  { key: "payments", icon: HiOutlineBanknotes, path: "/payment-history" },
 ];
 
 export default function SellerSidebar() {
   const { user } = useAuth();
-  const { language } = useLanguage();
+  const { t } = useTranslation();
   const { pathname } = useLocation();
-  const am = language === "am";
   const panelName =
-    user?.role === "agent"
-      ? am
-        ? "የወኪል ማውጫ"
-        : "Agent navigation"
-      : am
-        ? "የንብረት ባለቤት ማውጫ"
-        : "Property Owner navigation";
+    user?.role === "agent" ? t("sidebar.owner.agentLabel") : t("sidebar.owner.label");
 
   return (
     <nav className="nav nav-pills flex-column gap-1 sidebar-nav" aria-label={panelName}>
       {navItems.map((item) => {
         const Icon = item.icon;
-        const label = am ? item.am : item.en;
         return (
           <NavLink
             key={item.path}
@@ -49,7 +41,7 @@ export default function SellerSidebar() {
             }}
           >
             <Icon size={20} className="flex-shrink-0" aria-hidden="true" />
-            <span className="text-truncate">{label}</span>
+            <span className="text-truncate">{t(`sidebar.owner.${item.key}`)}</span>
           </NavLink>
         );
       })}

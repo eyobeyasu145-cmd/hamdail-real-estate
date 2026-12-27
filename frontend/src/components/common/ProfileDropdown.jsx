@@ -7,44 +7,30 @@ import {
   HiOutlineUser,
 } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
-import { useLanguage } from "../../context/LanguageContext";
+import { useTranslation } from "../../context/LanguageContext";
 
 export default function ProfileDropdown({ variant = "auto" }) {
   const { user, logout } = useAuth();
-  const { language } = useLanguage();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
   const containerRef = useRef(null);
 
-  const am = language === "am";
   const isDarkSurface = variant === "dark";
 
-  const copy = am
-    ? {
-        dashboard: "ዳሽቦርድ",
-        profile: "የእኔ መገለጫ",
-        signOut: "ውጣ",
-        menuLabel: "የመለያ ማውጫ",
-        roleAdmin: "አስተዳዳሪ",
-        roleOwner: "የንብረት ባለቤት",
-        roleTenant: "ተከራይ",
-        roleAgent: "ወኪል",
-        roleMember: "አባል",
-        fallbackName: "መለያዎ",
-      }
-    : {
-        dashboard: "Dashboard",
-        profile: "My Profile",
-        signOut: "Sign out",
-        menuLabel: "Account menu",
-        roleAdmin: "Admin",
-        roleOwner: "Property Owner",
-        roleTenant: "Tenant",
-        roleAgent: "Agent",
-        roleMember: "Member",
-        fallbackName: "Account",
-      };
+  const copy = {
+    dashboard: t("nav.dashboard"),
+    profile: t("nav.profile"),
+    signOut: t("nav.signOut"),
+    menuLabel: t("nav.menu"),
+    roleAdmin: t("roles.admin"),
+    roleOwner: t("roles.seller"),
+    roleTenant: t("roles.buyer"),
+    roleAgent: t("roles.agent"),
+    roleMember: t("roles.member"),
+    fallbackName: t("common.account"),
+  };
 
   useEffect(() => {
     setAvatarError(false);

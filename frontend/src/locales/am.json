@@ -1,0 +1,81 @@
+{
+  "nav": {
+    "home": "መነሻ",
+    "properties": "ንብረቶች",
+    "contact": "አግኙን",
+    "listProperty": "ንብረትዎን ያስመዝግቡ",
+    "login": "ግባ",
+    "dashboard": "ዳሽቦርድ",
+    "profile": "የእኔ መገለጫ",
+    "signOut": "ውጣ",
+    "language": "ቋንቋ",
+    "menu": "ማውጫ",
+    "close": "ማውጫ ዝጋ",
+    "back": "ተመለስ",
+    "support": "ድጋፍ",
+    "viewProfile": "መገለጫ ይመልከቱ",
+    "quickSearch": "ፈጣን ፍለጋ…",
+    "pendingAlerts": "በመጠባበቅ ላይ ያሉ ማሳወቂያዎች"
+  },
+  "roles": {
+    "admin": "አስተዳዳሪ",
+    "seller": "የንብረት ባለቤት",
+    "agent": "ወኪል",
+    "buyer": "ተከራይ",
+    "member": "አባል"
+  },
+  "status": {
+    "verified": "ተረጋግጧል",
+    "unverified": "አልተረጋገጠም",
+    "active": "ንቁ",
+    "pending": "በመጠባበቅ ላይ",
+    "approved": "ጸድቋል",
+    "rejected": "ውድቅ ተደርጓል",
+    "sold": "ተሽጧል",
+    "rented": "ተከራይቷል"
+  },
+  "sidebar": {
+    "admin": {
+      "label": "የአስተዳዳሪ ማውጫ",
+      "overview": "አጠቃላይ እይታ",
+      "users": "ተጠቃሚዎች",
+      "properties": "ንብረቶች",
+      "payments": "የክፍያ ጥያቄዎች",
+      "tenants": "የተከራይ ጥያቄዎች",
+      "contacts": "የመገናኛ መልዕክቶች"
+    },
+    "tenant": {
+      "label": "የተከራይ ማውጫ",
+      "dashboard": "ዳሽቦርድ",
+      "search": "ንብረት ይፈልጉ",
+      "history": "የክፍያ ታሪክ",
+      "applications": "ማመልከቻዎች",
+      "payments": "ክፍያዎች",
+      "maintenance": "ጥገና",
+      "appointments": "ቀጠሮዎች",
+      "notifications": "ማሳወቂያዎች"
+    },
+    "owner": {
+      "label": "የንብረት ባለቤት ማውጫ",
+      "agentLabel": "የወኪል ማውጫ",
+      "dashboard": "ዳሽቦርድ",
+      "listings": "የእኔ ንብረቶች",
+      "add": "ንብረት ጨምር",
+      "payments": "የክፍያ ታሪክ"
+    }
+  },
+  "theme": {
+    "toDark": "ወደ ጨለማ ሁነታ ቀይር",
+    "toLight": "ወደ ብርሃን ሁነታ ቀይር"
+  },
+  "common": {
+    "account": "መለያዎ",
+    "loading": "በመጫን ላይ…",
+    "refresh": "አድስ",
+    "save": "ለውጦችን አስቀምጥ",
+    "cancel": "ሰርዝ",
+    "delete": "ሰርዝ",
+    "edit": "አርትዕ",
+    "exportCsv": "CSV አውርድ"
+  }
+}

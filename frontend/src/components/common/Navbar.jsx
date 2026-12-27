@@ -3,45 +3,30 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { HiUserCircle } from "react-icons/hi";
 import { HiOutlineBars3, HiOutlineXMark } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
-import { useLanguage } from "../../context/LanguageContext";
+import { useTranslation } from "../../context/LanguageContext";
 import ThemeToggle from "./ThemeToggle";
 import ProfileDropdown from "./ProfileDropdown";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const copy =
-    language === "am"
-      ? {
-          home: "መነሻ",
-          properties: "ንብረቶች",
-          contact: "አግኙን",
-          list: "ንብረትዎን ያስመዝግቡ",
-          login: "ግባ",
-          dashboard: "ዳሽቦርድ",
-          profile: "መገለጫ",
-          signOut: "ውጣ",
-          language: "ቋንቋ",
-          menu: "ማውጫ",
-          close: "ዝጋ",
-        }
-      : {
-          home: "Home",
-          properties: "Properties",
-          contact: "Contact",
-          list: "List your property",
-          login: "Login",
-          dashboard: "Dashboard",
-          profile: "My Profile",
-          signOut: "Sign out",
-          language: "Language",
-          menu: "Menu",
-          close: "Close menu",
-        };
+  const copy = {
+    home: t("nav.home"),
+    properties: t("nav.properties"),
+    contact: t("nav.contact"),
+    list: t("nav.listProperty"),
+    login: t("nav.login"),
+    dashboard: t("nav.dashboard"),
+    profile: t("nav.profile"),
+    signOut: t("nav.signOut"),
+    language: t("nav.language"),
+    menu: t("nav.menu"),
+    close: t("nav.close"),
+  };
 
   const dashboardPath =
     user?.role === "admin"
@@ -133,7 +118,8 @@ export default function Navbar() {
                   aria-label={copy.language}
                 >
                   <option value="en" className="text-dark">EN</option>
-                  <option value="am" className="text-dark">አማርኛ</option>
+                  <option value="am" className="text-dark">አማ</option>
+                  <option value="om" className="text-dark">OM</option>
                 </select>
               </li>
 
@@ -270,7 +256,8 @@ export default function Navbar() {
               aria-label={copy.language}
             >
               <option value="en" className="text-dark">EN</option>
-              <option value="am" className="text-dark">አማርኛ</option>
+              <option value="am" className="text-dark">አማ</option>
+              <option value="om" className="text-dark">OM</option>
             </select>
           </div>
 
