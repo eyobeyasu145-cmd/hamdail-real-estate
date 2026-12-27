@@ -5,36 +5,73 @@ import om from "../locales/om.json";
 
 const LanguageContext = createContext(null);
 const storageKey = "hamdail-language";
-const SUPPORTED_LANGUAGES = new Set(["en", "am", "om"]);
+const ALLOWED_LANGUAGES = ["en", "am", "om"];
+const SUPPORTED_LANGUAGES = new Set(ALLOWED_LANGUAGES);
 const RESOURCES = { en, am, om };
 
 function getInitialLanguage() {
-  const saved = window.localStorage.getItem(storageKey);
-  if (saved && SUPPORTED_LANGUAGES.has(saved)) return saved;
-  const browserLang = (window.navigator?.language || "").slice(0, 2).toLowerCase();
-  if (SUPPORTED_LANGUAGES.has(browserLang)) return browserLang;
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+    if (typeof saved === "string" && SUPPORTED_LANGUAGES.has(saved)) {
+      return saved;
+    }
+    if (saved !== null) {
+      window.localStorage.setItem(storageKey, "en");
+    }
+    const browserLang = String(window.navigator?.language || "")
+      .slice(0, 2)
+      .toLowerCase();
+    if (SUPPORTED_LANGUAGES.has(browserLang)) {
+      return browserLang;
+    }
+  } catch {
+    // Ignore storage access errors in private browsing modes.
+  }
   return "en";
 }
 
 function resolveKey(dict, key) {
-  return key.split(".").reduce((acc, part) => (acc && typeof acc === "object" ? acc[part] : undefined), dict);
+  if (!dict || typeof dict !== "object" || typeof key !== "string" || !key) {
+    return undefined;
+  }
+  return key
+    .split(".")
+    .reduce((acc, part) => (acc && typeof acc === "object" ? acc[part] : undefined), dict);
 }
 
 export function LanguageProvider({ children }) {
   const [language, setLanguage] = useState(getInitialLanguage);
 
   useEffect(() => {
-    window.localStorage.setItem(storageKey, language);
-    document.documentElement.lang = language;
+    const safeLang = SUPPORTED_LANGUAGES.has(language) ? language : "en";
+    try {
+      window.localStorage.setItem(storageKey, safeLang);
+    } catch {
+      // Ignore storage write failures.
+    }
+    document.documentElement.lang = safeLang;
   }, [language]);
 
   const setLanguageWithStorage = (nextLanguage) => {
-    setLanguage(SUPPORTED_LANGUAGES.has(nextLanguage) ? nextLanguage : "en");
+    const safeLang =
+      typeof nextLanguage === "string" && SUPPORTED_LANGUAGES.has(nextLanguage)
+        ? nextLanguage
+        : "en";
+    setLanguage(safeLang);
   };
 
   const t = (key, fallback) => {
-    const value = resolveKey(RESOURCES[language], key) ?? resolveKey(RESOURCES.en, key);
-    return typeof value === "string" ? value : fallback || key;
+    try {
+      if (typeof key !== "string" || !key) {
+        return typeof fallback === "string" ? fallback : "";
+      }
+      const activeDict = RESOURCES[language] || RESOURCES.en;
+      const value = resolveKey(activeDict, key) ?? resolveKey(RESOURCES.en, key);
+      if (typeof value === "string") return value;
+      return typeof fallback === "string" ? fallback : key;
+    } catch {
+      return typeof fallback === "string" ? fallback : String(key ?? "");
+    }
   };
 
   return (
