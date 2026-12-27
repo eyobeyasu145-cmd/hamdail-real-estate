@@ -144,20 +144,29 @@ function LandingPage() {
         className="text-white text-center py-5"
         style={{
           backgroundImage:
-            'linear-gradient(145deg, rgba(13, 59, 46, 0.80) 0%, rgba(15, 23, 42, 0.68) 100%), url("/real-estate/dire-dawa-hero.jpg")',
+            'linear-gradient(145deg, rgba(13, 59, 46, 0.78) 0%, rgba(15, 23, 42, 0.84) 100%), url("/real-estate/dire-dawa-hero.jpg")',
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
       >
         <div className="container py-lg-5" style={{ maxWidth: 960 }}>
-          <span className="badge rounded-pill bg-warning bg-opacity-25 text-warning text-uppercase px-3 py-2 mb-3 fw-semibold">
+          <span
+            className="badge rounded-pill text-warning text-uppercase px-3 py-2 mb-3 fw-semibold border border-warning border-opacity-50"
+            style={{ backgroundColor: "rgba(15, 23, 42, 0.58)", backdropFilter: "blur(6px)" }}
+          >
             {copy.eyebrow}
           </span>
-          <h1 className="display-3 fw-bold mb-3">
+          <h1
+            className="display-3 fw-bold mb-3 text-white"
+            style={{ textShadow: "0 2px 14px rgba(0, 0, 0, 0.55)" }}
+          >
             {copy.title}{" "}
             <span className="d-block text-warning">{copy.location}</span>
           </h1>
-          <p className="lead text-white-50 mx-auto mb-4" style={{ maxWidth: 620 }}>
+          <p
+            className="lead text-white mx-auto mb-4 fw-medium"
+            style={{ maxWidth: 620, textShadow: "0 1px 10px rgba(0, 0, 0, 0.65)" }}
+          >
             {copy.lead}
           </p>
 
@@ -228,12 +237,15 @@ function LandingPage() {
           </form>
 
           <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 mt-3 small">
-            <span className="text-white-50">{copy.popular}</span>
+            <span className="text-white fw-semibold" style={{ textShadow: "0 1px 6px rgba(0, 0, 0, 0.7)" }}>
+              {copy.popular}
+            </span>
             {["Sabian", "Megala", "Kezira", "Addis Herera"].map((area) => (
               <button
                 type="button"
                 key={area}
-                className="btn btn-sm btn-outline-light rounded-pill py-1 px-3 border-opacity-50"
+                className="btn btn-sm btn-outline-light rounded-pill py-1 px-3 fw-medium"
+                style={{ backgroundColor: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(4px)" }}
                 onClick={() => setLocation(area)}
               >
                 {area}
@@ -244,9 +256,12 @@ function LandingPage() {
           <div className="row g-3 mt-4 mx-auto" style={{ maxWidth: 760 }}>
             {copy.trust.map(([title, detail]) => (
               <div className="col-12 col-md-4" key={title}>
-                <div className="p-3 rounded-3 bg-white bg-opacity-10 border border-light border-opacity-10 h-100">
+                <div
+                  className="p-3 rounded-3 border border-light border-opacity-25 h-100"
+                  style={{ backgroundColor: "rgba(15, 23, 42, 0.62)", backdropFilter: "blur(6px)" }}
+                >
                   <strong className="d-block small text-white">{title}</strong>
-                  <span className="small text-white-50">{detail}</span>
+                  <span className="small text-white" style={{ opacity: 0.9 }}>{detail}</span>
                 </div>
               </div>
             ))}
