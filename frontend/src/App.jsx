@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 
 // Components
@@ -67,6 +68,28 @@ function App() {
         /^\/payment\/checkout\/[^/]+\/?$/.test(pathname) ||
         pathname === "/payment/return"));
   const withDashboard = (page) => <DashboardLayout>{page}</DashboardLayout>;
+
+  useEffect(() => {
+    const titles = {
+      "/": "Hamdail Real Estate | Buy, Sell & Rent Properties in Dire Dawa, Ethiopia",
+      "/properties": "Properties for Sale & Rent in Dire Dawa | Hamdail Real Estate",
+      "/contact": "Contact Us | Hamdail Real Estate",
+      "/login": "Log In | Hamdail Real Estate",
+      "/register": "Create an Account | Hamdail Real Estate",
+      "/verify-email": "Verify Email | Hamdail Real Estate",
+      "/reset-password": "Reset Password | Hamdail Real Estate",
+      "/buyer-dashboard": "Tenant Dashboard | Hamdail Real Estate",
+      "/seller-dashboard": "Owner Dashboard | Hamdail Real Estate",
+      "/admin-dashboard": "Admin Dashboard | Hamdail Real Estate",
+      "/profile": "My Profile | Hamdail Real Estate",
+    };
+
+    if (titles[pathname]) {
+      document.title = titles[pathname];
+    } else if (!pathname.startsWith("/property/")) {
+      document.title = "Hamdail Real Estate | Dire Dawa, Ethiopia";
+    }
+  }, [pathname]);
 
   return (
     <Routes>

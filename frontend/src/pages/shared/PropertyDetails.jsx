@@ -45,6 +45,14 @@ const PropertyDetails = () => {
     window.scrollTo(0, 0);
   }, [id]);
 
+  useEffect(() => {
+    if (!property?.title) return;
+    const locationText = [property.area, property.city].filter(Boolean).join(", ");
+    document.title = locationText
+      ? `${property.title} — ${locationText} | Hamdail Real Estate`
+      : `${property.title} | Hamdail Real Estate`;
+  }, [property?.title, property?.area, property?.city]);
+
   if (loading) {
     return (
       <div className="container py-5 text-center text-body-secondary">
