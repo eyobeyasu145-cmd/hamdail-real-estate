@@ -144,7 +144,7 @@ function LandingPage() {
         className="text-white text-center py-5"
         style={{
           backgroundImage:
-            'linear-gradient(145deg, rgba(13, 59, 46, 0.86) 0%, rgba(15, 23, 42, 0.72) 100%), url("/real-estate/bannerimage.png")',
+            'linear-gradient(145deg, rgba(13, 59, 46, 0.80) 0%, rgba(15, 23, 42, 0.68) 100%), url("/real-estate/dire-dawa-hero.jpg")',
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
