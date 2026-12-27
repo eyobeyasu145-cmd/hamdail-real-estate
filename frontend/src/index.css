@@ -154,6 +154,64 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
   transform: rotate(180deg);
 }
 
+/* Finalized dark-navy auth card over Dire Dawa landmark backdrop */
+.auth-backdrop {
+  background-image: linear-gradient(rgba(2, 6, 23, 0.42), rgba(2, 6, 23, 0.42)), url("/real-estate/dire-dawa-hero.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.auth-card {
+  background-color: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1rem;
+  color: #f8fafc;
+}
+
+.auth-input,
+.auth-input:focus {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #ffffff !important;
+  border-radius: 0.75rem;
+}
+
+.auth-input::placeholder {
+  color: #94a3b8;
+}
+
+.auth-input:focus {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.25) !important;
+}
+
+.auth-link {
+  color: #34d399;
+}
+
+.auth-link:hover,
+.auth-link:focus-visible {
+  color: #6ee7b7;
+}
+
+.btn-auth-emerald {
+  background-color: #0e7c54;
+  border-color: #0e7c54;
+  color: #ffffff;
+  border-radius: 0.75rem;
+  font-weight: 600;
+}
+
+.btn-auth-emerald:hover,
+.btn-auth-emerald:focus-visible,
+.btn-auth-emerald:active {
+  background-color: #0b6645;
+  border-color: #0b6645;
+  color: #ffffff;
+}
+
 /* Light-mode contrast guards for cards, dropdowns, and form controls */
 [data-bs-theme="light"] .card,
 [data-bs-theme="light"] .dropdown-menu {

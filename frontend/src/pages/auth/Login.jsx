@@ -18,7 +18,7 @@ function PasswordRequirements({ password, id }) {
   return (
     <ul id={id} className="list-unstyled small mb-3" aria-label="Password requirements" aria-live="polite">
       {requirements.map(({ label, met }) => (
-        <li key={label} className={met ? "text-success" : password ? "text-danger" : "text-body-secondary"}>
+        <li key={label} style={{ color: met ? "#34d399" : password ? "#fca5a5" : "#94a3b8" }}>
           <span aria-hidden="true">{met ? "✓" : "○"}</span> {label}
         </li>
       ))}
@@ -281,15 +281,15 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-vh-100 d-flex flex-column brand-surface">
-      <header className="navbar navbar-dark px-3 px-md-4 border-bottom border-light border-opacity-10">
-        <Link to="/" className="navbar-brand d-flex align-items-center gap-2 fw-bold">
+    <div className="min-vh-100 d-flex flex-column auth-backdrop">
+      <header className="navbar navbar-dark px-3 px-md-4" style={{ backgroundColor: "rgba(2, 6, 23, 0.35)", backdropFilter: "blur(6px)" }}>
+        <Link to="/" className="navbar-brand d-flex align-items-center gap-2 fw-bold text-white">
           <img
             src="/real-estate/hamdail-icon.png"
             alt=""
             width="32"
             height="32"
-            className="rounded-circle object-fit-cover border border-warning border-opacity-50"
+            className="rounded-circle object-fit-cover border border-light border-opacity-25"
           />
           <span>Hamdail Real Estate</span>
         </Link>
@@ -298,7 +298,7 @@ export default function Auth() {
             {amharic ? "← ወደ መነሻ" : "← Back to home"}
           </Link>
           <select
-            className="form-select form-select-sm bg-dark bg-opacity-25 text-white border-light border-opacity-25 w-auto"
+            className="form-select form-select-sm bg-dark bg-opacity-50 text-white border-light border-opacity-25 w-auto"
             value={language}
             onChange={(event) => setLanguage(event.target.value)}
             aria-label="Language"
@@ -311,330 +311,394 @@ export default function Auth() {
       </header>
 
       <main className="flex-grow-1 d-flex align-items-center justify-content-center p-3 p-md-4">
-        <section className="card border-0 shadow-lg rounded-4 w-100" style={{ maxWidth: 460 }}>
-          <div className="card-body p-4 p-md-5">
-            <div className="btn-group w-100 mb-4" role="group" aria-label="Account actions">
+        <section className="auth-card shadow-lg w-100 p-4 p-md-5" style={{ maxWidth: 440 }}>
+          <div className="text-center mb-4">
+            <img
+              src="/real-estate/hamdail-icon.png"
+              alt="Hamdail Real Estate crest"
+              width="64"
+              height="64"
+              className="rounded-circle object-fit-cover border border-2 border-light border-opacity-25 shadow-sm mb-3 mx-auto d-block"
+            />
+            <h1 className="h3 fw-bold text-white mb-1">
+              {page === "login" && (amharic ? "እንኳን ደህና መጡ" : "Welcome Back")}
+              {page === "register" && (amharic ? "መለያ ይፍጠሩ" : "Create an account")}
+              {page === "verify" && (amharic ? "ኢሜይልዎን ያረጋግጡ" : "Verify your email")}
+              {page === "reset" && (amharic ? "የይለፍ ቃል ዳግም ያስጀምሩ" : "Reset password")}
+            </h1>
+            {page === "login" && (
+              <p className="small mb-0" style={{ color: "#94a3b8" }}>
+                {amharic
+                  ? "ቤቶችን ለማስቀመጥ እና ባለቤቶችን ለማግኘት ይግቡ።"
+                  : "Sign in to save homes and connect with owners."}
+              </p>
+            )}
+            {page === "register" && (
+              <p className="small mb-0" style={{ color: "#94a3b8" }}>
+                {amharic
+                  ? "ቤቶችን ለመፈለግ እና ለማስቀመጥ መለያ ይፍጠሩ።"
+                  : "Join Hamdail Real Estate to find your home."}
+              </p>
+            )}
+          </div>
+
+          {page !== "login" && (
+            <div className="btn-group w-100 mb-3" role="group" aria-label="Account actions">
               {[
-                ["login", "Login"],
-                ["register", "Register"],
-                ["reset", "Reset"],
+                ["login", amharic ? "ግባ" : "Login"],
+                ["register", amharic ? "ተመዝገብ" : "Register"],
+                ["reset", amharic ? "ዳግም አስጀምር" : "Reset"],
               ].map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
-                  className={`btn btn-sm fw-semibold ${page === key ? "btn-success" : "btn-outline-secondary"}`}
+                  className={`btn btn-sm fw-semibold ${page === key ? "btn-auth-emerald" : "btn-outline-light"}`}
                   onClick={() => changePage(key)}
                 >
                   {label}
                 </button>
               ))}
             </div>
+          )}
 
-            <h1 className="h4 fw-bold text-center mb-1">
-              {page === "login" && (amharic ? "እንኳን ደህና መጡ" : "Welcome back")}
-              {page === "register" && "Create an account"}
-              {page === "verify" && "Verify your email"}
-              {page === "reset" && "Reset password"}
-            </h1>
-            {page === "login" && (
-              <p className="text-body-secondary small text-center mb-4">
-                {amharic
-                  ? "ቤቶችን ለማስቀመጥ እና ባለቤቶችን ለማግኘት ይግቡ።"
-                  : "Log in to save homes and contact owners."}
-              </p>
-            )}
-
-            {message && (
-              <div ref={messageRef} className="alert alert-info small py-2 mb-3" role="alert">
-                {message}
+          {page === "register" && (
+            <form onSubmit={handleRegister}>
+              <div className="mb-3">
+                <label className="form-label small fw-semibold text-white" htmlFor="reg-name">
+                  {amharic ? "ሙሉ ስም" : "Full name"}
+                </label>
+                <input id="reg-name" className="form-control auth-input py-2 px-3" value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
-            )}
+              <div className="mb-3">
+                <label className="form-label small fw-semibold text-white" htmlFor="registration-username">
+                  {amharic ? "የተጠቃሚ ስም" : "Username"}
+                </label>
+                <input
+                  id="registration-username"
+                  type="text"
+                  className="form-control auth-input py-2 px-3"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  minLength={3}
+                  maxLength={40}
+                  pattern="[A-Za-z0-9._-]{3,40}"
+                  title="Use 3 to 40 letters, numbers, dots, underscores, or hyphens."
+                  required
+                />
+              </div>
+              <div className="mb-3">
+                <label className="form-label small fw-semibold text-white" htmlFor="registration-phone">
+                  {amharic ? "ስልክ ቁጥር" : "Phone number"}
+                </label>
+                <input
+                  id="registration-phone"
+                  type="tel"
+                  className="form-control auth-input py-2 px-3"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  autoComplete="tel"
+                  placeholder="+251 911 000 000"
+                  pattern="\+?[0-9\s().-]{7,25}"
+                  title="Enter a phone number with 7 to 15 digits."
+                  required
+                />
+              </div>
+              <div className="mb-3">
+                <label className="form-label small fw-semibold text-white" htmlFor="reg-email">
+                  {amharic ? "ኢሜይል አድራሻ" : "Email address"}
+                </label>
+                <input id="reg-email" type="email" className="form-control auth-input py-2 px-3" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+              <div className="mb-2">
+                <label className="form-label small fw-semibold text-white" htmlFor="reg-password">
+                  {amharic ? "የይለፍ ቃል" : "Password"}
+                </label>
+                <div className="position-relative">
+                  <input
+                    id="reg-password"
+                    type={showPassword ? "text" : "password"}
+                    className="form-control auth-input py-2 ps-3 pe-5"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    aria-describedby="registration-password-requirements"
+                    minLength={8}
+                    maxLength={64}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-decoration-none pe-3"
+                    style={{ color: "#94a3b8" }}
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <HiEyeOff size={18} /> : <HiEye size={18} />}
+                  </button>
+                </div>
+              </div>
+              <PasswordRequirements password={password} id="registration-password-requirements" />
+              <div className="mb-3">
+                <label className="form-label small fw-semibold text-white" htmlFor="reg-confirm">
+                  {amharic ? "የይለፍ ቃል ያረጋግጡ" : "Confirm password"}
+                </label>
+                <div className="position-relative">
+                  <input
+                    id="reg-confirm"
+                    type={showConfirmPassword ? "text" : "password"}
+                    className="form-control auth-input py-2 ps-3 pe-5"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    minLength={8}
+                    maxLength={64}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-decoration-none pe-3"
+                    style={{ color: "#94a3b8" }}
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label="Toggle confirm password visibility"
+                  >
+                    {showConfirmPassword ? <HiEyeOff size={18} /> : <HiEye size={18} />}
+                  </button>
+                </div>
+              </div>
 
-            {page === "register" && (
-              <form onSubmit={handleRegister}>
-                <p className="form-text mb-3">
-                  Public registration is for buyers only. Owner, agent, and admin accounts are created by the administrator.
-                </p>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="reg-name">Full name</label>
-                  <input id="reg-name" className="form-control" value={name} onChange={(e) => setName(e.target.value)} required />
+              {message && (
+                <div ref={messageRef} className="alert alert-danger small py-2 mb-3" role="alert">
+                  {message}
                 </div>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="registration-username">Username</label>
-                  <input
-                    id="registration-username"
-                    type="text"
-                    className="form-control"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    autoComplete="username"
-                    minLength={3}
-                    maxLength={40}
-                    pattern="[A-Za-z0-9._-]{3,40}"
-                    title="Use 3 to 40 letters, numbers, dots, underscores, or hyphens."
-                    required
-                  />
+              )}
+
+              <button className="btn btn-auth-emerald w-100 py-2" type="submit" disabled={loading}>
+                {loading
+                  ? amharic ? "መለያ በመፍጠር ላይ…" : "Creating account..."
+                  : amharic ? "መለያ ይፍጠሩ" : "Create Account"}
+              </button>
+
+              <p className="text-center small mt-3 mb-0" style={{ color: "#94a3b8" }}>
+                {amharic ? "መለያ አለዎት?" : "Already have an account?"}{" "}
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm p-0 fw-semibold text-decoration-none auth-link align-baseline"
+                  onClick={() => changePage("login")}
+                >
+                  {amharic ? "ግባ" : "Log In"}
+                </button>
+              </p>
+            </form>
+          )}
+
+          {page === "verify" && (
+            <div>
+              {message && (
+                <div ref={messageRef} className="alert alert-info small py-2 mb-3" role="alert">
+                  {message}
                 </div>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="registration-phone">Phone number</label>
-                  <input
-                    id="registration-phone"
-                    type="tel"
-                    className="form-control"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    autoComplete="tel"
-                    placeholder="+251 911 000 000"
-                    pattern="\+?[0-9\s().-]{7,25}"
-                    title="Enter a phone number with 7 to 15 digits."
-                    required
-                  />
+              )}
+              <p className="small" style={{ color: "#cbd5e1" }}>
+                {amharic
+                  ? "የማረጋገጫ ሊንክ ወደ ኢሜይልዎ ልከናል። እባክዎ የገቢ መልዕክት ሳጥንዎን (Inbox) እና ስፓም ወይም ጃንክ አቃፊዎን (Spam/Junk) ይመልከቱ (ስፓም ውስጥ ከተገኘ 'Not Spam' ብለው ምልክት ያድርጉ)።"
+                  : "We sent a verification link to your email. Please check your Inbox as well as your Spam or Junk folder (if found in Spam, mark it as 'Not Spam')."}
+              </p>
+              <div className="mb-3">
+                <label className="form-label small fw-semibold text-white" htmlFor="verify-email">
+                  {amharic ? "ኢሜይል አድራሻ" : "Email address"}
+                </label>
+                <input id="verify-email" type="email" className="form-control auth-input py-2 px-3" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+              <button
+                type="button"
+                className="btn btn-auth-emerald w-100 py-2"
+                onClick={handleResendVerification}
+                disabled={loading}
+              >
+                {loading
+                  ? amharic ? "በመላክ ላይ…" : "Sending..."
+                  : amharic ? "የማረጋገጫ ሊንክ እንደገና ላክ" : "Resend verification link"}
+              </button>
+            </div>
+          )}
+
+          {page === "reset" && (
+            <form onSubmit={handleResetPassword}>
+              {message && (
+                <div ref={messageRef} className="alert alert-info small py-2 mb-3" role="alert">
+                  {message}
                 </div>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="reg-email">Email address</label>
-                  <input id="reg-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                </div>
-                <div className="mb-2">
-                  <label className="form-label fw-semibold" htmlFor="reg-password">Password</label>
-                  <div className="input-group">
+              )}
+              <div className="mb-3">
+                <label className="form-label small fw-semibold text-white" htmlFor="reset-email">
+                  {amharic ? "ኢሜይል አድራሻ" : "Email address"}
+                </label>
+                <input id="reset-email" type="email" className="form-control auth-input py-2 px-3" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+
+              {!resetCodeSent ? (
+                <button className="btn btn-auth-emerald w-100 py-2" type="submit" disabled={loading}>
+                  {loading ? (amharic ? "በመላክ ላይ…" : "Sending code...") : amharic ? "የዳግም ማስጀመሪያ ኮድ ላክ" : "Send reset code"}
+                </button>
+              ) : (
+                <>
+                  <p className="small" style={{ color: "#94a3b8" }}>
+                    {amharic
+                      ? "የዳግም ማስጀመሪያ ኮድ የሚላከው ለተረጋገጡ መለያዎች ብቻ ነው።"
+                      : "Reset codes are sent only to active, verified accounts."}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm w-100 mb-2 auth-link text-decoration-none"
+                    onClick={handleResendResetCode}
+                    disabled={loading}
+                  >
+                    {amharic ? "ኮዱን እንደገና ላክ" : "Resend reset code"}
+                  </button>
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-white" htmlFor="reset-code">
+                      {amharic ? "ባለ 6 አሃዝ ኮድ" : "Six-digit reset code"}
+                    </label>
                     <input
-                      id="reg-password"
-                      type={showPassword ? "text" : "password"}
-                      className="form-control"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      aria-describedby="registration-password-requirements"
-                      minLength={8}
-                      maxLength={72}
+                      id="reset-code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      className="form-control auth-input py-2 px-3"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
                       required
                     />
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label="Toggle password visibility"
-                    >
-                      {showPassword ? <HiEyeOff /> : <HiEye />}
-                    </button>
                   </div>
-                </div>
-                <PasswordRequirements password={password} id="registration-password-requirements" />
-                <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="reg-confirm">Confirm password</label>
-                  <div className="input-group">
+                  <div className="mb-2">
+                    <label className="form-label small fw-semibold text-white" htmlFor="reset-password">
+                      {amharic ? "አዲስ የይለፍ ቃል" : "New password"}
+                    </label>
                     <input
-                      id="reg-confirm"
+                      id="reset-password"
+                      type={showPassword ? "text" : "password"}
+                      className="form-control auth-input py-2 px-3"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      aria-describedby="reset-password-requirements"
+                      minLength={8}
+                      maxLength={64}
+                      required
+                    />
+                  </div>
+                  <PasswordRequirements password={password} id="reset-password-requirements" />
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-white" htmlFor="reset-confirm">
+                      {amharic ? "አዲስ የይለፍ ቃል ያረጋግጡ" : "Confirm new password"}
+                    </label>
+                    <input
+                      id="reset-confirm"
                       type={showConfirmPassword ? "text" : "password"}
-                      className="form-control"
+                      className="form-control auth-input py-2 px-3"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       minLength={8}
-                      maxLength={72}
+                      maxLength={64}
                       required
                     />
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label="Toggle confirm password visibility"
-                    >
-                      {showConfirmPassword ? <HiEyeOff /> : <HiEye />}
-                    </button>
                   </div>
-                </div>
-                <button className="btn btn-success w-100 fw-semibold" type="submit" disabled={loading}>
-                  {loading ? "Creating account..." : "Create Account"}
-                </button>
-              </form>
-            )}
-
-            {page === "verify" && (
-              <div>
-                <p className="text-body-secondary small">
-                  {amharic
-                    ? "የማረጋገጫ ሊንክ ወደ ኢሜይልዎ ልከናል። እባክዎ የገቢ መልዕክት ሳጥንዎን (Inbox) እና ስፓም ወይም ጃንክ አቃፊዎን (Spam/Junk) ይመልከቱ (ስፓም ውስጥ ከተገኘ 'Not Spam' ብለው ምልክት ያድርጉ)።"
-                    : "We sent a verification link to your email. Please check your Inbox as well as your Spam or Junk folder (if found in Spam, mark it as 'Not Spam')."}
-                </p>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="verify-email">
-                    {amharic ? "ኢሜይል አድራሻ" : "Email address"}
-                  </label>
-                  <input id="verify-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-outline-success w-100"
-                  onClick={handleResendVerification}
-                  disabled={loading}
-                >
-                  {loading
-                    ? amharic
-                      ? "በመላክ ላይ…"
-                      : "Sending..."
-                    : amharic
-                      ? "የማረጋገጫ ሊንክ እንደገና ላክ"
-                      : "Resend verification link"}
-                </button>
-              </div>
-            )}
-
-            {page === "reset" && (
-              <form onSubmit={handleResetPassword}>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="reset-email">Email address</label>
-                  <input id="reset-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                </div>
-
-                {!resetCodeSent ? (
-                  <button className="btn btn-success w-100 fw-semibold" type="submit" disabled={loading}>
-                    {loading ? "Sending code..." : "Send reset code"}
+                  <button className="btn btn-auth-emerald w-100 py-2 mb-2" type="submit" disabled={loading}>
+                    {loading ? (amharic ? "በማዘመን ላይ…" : "Resetting...") : amharic ? "የይለፍ ቃል ዳግም አስጀምር" : "Reset Password"}
                   </button>
-                ) : (
-                  <>
-                    <p className="form-text">
-                      Reset codes are sent only to active, verified accounts. If you have not verified your email yet, verify it first.
-                    </p>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm w-100 mb-2"
-                      onClick={handleResendResetCode}
-                      disabled={loading}
-                    >
-                      Resend reset code
-                    </button>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold" htmlFor="reset-code">Six-digit reset code</label>
-                      <input
-                        id="reset-code"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        className="form-control"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="mb-2">
-                      <label className="form-label fw-semibold" htmlFor="reset-password">New password</label>
-                      <input
-                        id="reset-password"
-                        type={showPassword ? "text" : "password"}
-                        className="form-control"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        aria-describedby="reset-password-requirements"
-                        minLength={8}
-                        maxLength={72}
-                        required
-                      />
-                    </div>
-                    <PasswordRequirements password={password} id="reset-password-requirements" />
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold" htmlFor="reset-confirm">Confirm new password</label>
-                      <input
-                        id="reset-confirm"
-                        type={showConfirmPassword ? "text" : "password"}
-                        className="form-control"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        minLength={8}
-                        maxLength={72}
-                        required
-                      />
-                    </div>
-                    <button className="btn btn-success w-100 fw-semibold mb-2" type="submit" disabled={loading}>
-                      {loading ? "Resetting..." : "Reset Password"}
-                    </button>
-                  </>
-                )}
+                </>
+              )}
 
-                <button
-                  type="button"
-                  className="btn btn-link btn-sm w-100 mt-1"
-                  onClick={() => changePage("verify")}
-                >
-                  Verify email first
-                </button>
-              </form>
-            )}
+              <button
+                type="button"
+                className="btn btn-link btn-sm w-100 mt-1 auth-link text-decoration-none"
+                onClick={() => changePage("verify")}
+              >
+                {amharic ? "መጀመሪያ ኢሜይል ያረጋግጡ" : "Verify email first"}
+              </button>
+            </form>
+          )}
 
-            {page === "login" && (
-              <form onSubmit={handleLogin}>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold" htmlFor="login-email">
-                    {amharic ? "የተጠቃሚ ስም ወይም ኢሜይል" : "Username or email"}
+          {page === "login" && (
+            <form onSubmit={handleLogin}>
+              <div className="mb-3">
+                <label className="form-label small fw-semibold text-white" htmlFor="login-email">
+                  {amharic ? "የተጠቃሚ ስም ወይም ኢሜይል" : "Username or Email"}
+                </label>
+                <input
+                  id="login-email"
+                  type="text"
+                  className="form-control auth-input py-3 px-3"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="username"
+                  placeholder={amharic ? "የተጠቃሚ ስም ወይም ኢሜይል ያስገቡ" : "you@example.com"}
+                  required
+                />
+              </div>
+
+              <div className="mb-4">
+                <div className="d-flex justify-content-between align-items-baseline mb-1">
+                  <label className="form-label small fw-semibold text-white mb-0" htmlFor="login-password">
+                    {amharic ? "የይለፍ ቃል" : "Password"}
                   </label>
-                  <input
-                    id="login-email"
-                    type="text"
-                    className="form-control"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="username"
-                    placeholder={amharic ? "የተጠቃሚ ስም ወይም ኢሜይል ያስገቡ" : "you@example.com"}
-                    required
-                  />
-                </div>
-
-                <div className="mb-3">
-                  <div className="d-flex justify-content-between align-items-baseline mb-1">
-                    <label className="form-label fw-semibold mb-0" htmlFor="login-password">
-                      {amharic ? "የይለፍ ቃል" : "Password"}
-                    </label>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0 text-decoration-none"
-                      onClick={() => changePage("reset")}
-                    >
-                      {amharic ? "የይለፍ ቃል ረሱ?" : "Forgot password?"}
-                    </button>
-                  </div>
-                  <div className="input-group">
-                    <input
-                      id="login-password"
-                      type={showPassword ? "text" : "password"}
-                      className="form-control"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={amharic ? "የይለፍ ቃልዎን ያስገቡ" : "Enter your password"}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label="Toggle password visibility"
-                    >
-                      {showPassword ? <HiEyeOff /> : <HiEye />}
-                    </button>
-                  </div>
-                </div>
-
-                <button className="btn btn-success w-100 fw-semibold py-2" type="submit" disabled={loading}>
-                  {loading
-                    ? amharic ? "በመግባት ላይ..." : "Logging in..."
-                    : amharic ? "ግባ" : "Login"}
-                </button>
-
-                <p className="text-center small text-body-secondary mt-3 mb-0">
-                  {amharic ? "አዲስ ነዎት?" : "New here?"}{" "}
                   <button
                     type="button"
-                    className="btn btn-link btn-sm p-0 fw-semibold text-decoration-none align-baseline"
-                    onClick={() => changePage("register")}
+                    className="btn btn-link btn-sm p-0 text-decoration-none auth-link"
+                    onClick={() => changePage("reset")}
                   >
-                    {amharic ? "መለያ ይፍጠሩ" : "Create an account"}
+                    {amharic ? "የይለፍ ቃል ረሱ?" : "Forgot password?"}
                   </button>
-                </p>
-              </form>
-            )}
-          </div>
+                </div>
+                <div className="position-relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    className="form-control auth-input py-3 ps-3 pe-5"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={amharic ? "የይለፍ ቃልዎን ያስገቡ" : "Enter your password"}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y text-decoration-none pe-3"
+                    style={{ color: "#94a3b8" }}
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <HiEyeOff size={20} /> : <HiEye size={20} />}
+                  </button>
+                </div>
+              </div>
+
+              {message && (
+                <div ref={messageRef} className="alert alert-danger small py-2 mb-3" role="alert">
+                  {message}
+                </div>
+              )}
+
+              <button className="btn btn-auth-emerald w-100 py-3" type="submit" disabled={loading}>
+                {loading
+                  ? amharic ? "በመግባት ላይ..." : "Logging in..."
+                  : amharic ? "ግባ" : "Log In"}
+              </button>
+
+              <p className="text-center small mt-4 mb-0" style={{ color: "#94a3b8" }}>
+                {amharic ? "አዲስ ነዎት?" : "New here?"}{" "}
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm p-0 fw-semibold text-decoration-none auth-link align-baseline"
+                  onClick={() => changePage("register")}
+                >
+                  {amharic ? "መለያ ይፍጠሩ" : "Create an account"}
+                </button>
+              </p>
+            </form>
+          )}
         </section>
       </main>
 
-      <footer className="text-center py-3 small text-white-50 border-top border-light border-opacity-10">
+      <footer className="text-center py-3 small text-white border-top border-light border-opacity-10" style={{ backgroundColor: "rgba(2, 6, 23, 0.35)" }}>
         © 2026 Dire Dawa University - Department of Computer Science
       </footer>
     </div>
