@@ -91,7 +91,7 @@ export default function BuyerSidebar() {
   return (
     <nav
       className="nav nav-pills flex-column gap-1 sidebar-nav"
-      aria-label={language === "am" ? "የተከራይ ማውጫ" : "Tenant navigation"}
+      aria-label={t("sidebar.tenant.label")}
     >
       {navItems.map((item, index) => {
         const Icon = item.icon;
