@@ -6,23 +6,70 @@ import { useLanguage } from "../../context/LanguageContext";
 import ThemeToggle from "../../components/common/ThemeToggle";
 import { API_URL } from "../../api";
 
-function PasswordRequirements({ password, id }) {
+function PasswordRequirements({ password, id, amharic = false }) {
   const requirements = [
-    { label: "Use 8 to 64 characters", met: password.length >= 8 && password.length <= 64 },
-    { label: "A lowercase letter", met: /[a-z]/.test(password) },
-    { label: "An uppercase letter", met: /[A-Z]/.test(password) },
-    { label: "A number", met: /[0-9]/.test(password) },
-    { label: "A special character", met: /[^A-Za-z0-9]/.test(password) },
+    { label: amharic ? "8 እስከ 64 ቁምፊዎች" : "8 to 64 characters", met: password.length >= 8 && password.length <= 64 },
+    { label: amharic ? "ትንሽ ፊደል (a-z)" : "A lowercase letter", met: /[a-z]/.test(password) },
+    { label: amharic ? "ትልቅ ፊደል (A-Z)" : "An uppercase letter", met: /[A-Z]/.test(password) },
+    { label: amharic ? "ቁጥር (0-9)" : "A number", met: /[0-9]/.test(password) },
+    { label: amharic ? "ልዩ ቁምፊ (!@#$)" : "A special character", met: /[^A-Za-z0-9]/.test(password) },
   ];
+  const metCount = requirements.filter((item) => item.met).length;
+  const filledSegments =
+    metCount === 0 ? 0 : metCount <= 2 ? 1 : metCount === 3 ? 2 : metCount === 4 ? 3 : 4;
+  const strengthMeta = [
+    { label: "", color: "#334155" },
+    { label: amharic ? "ደካማ" : "Weak", color: "#ef4444" },
+    { label: amharic ? "መካከለኛ" : "Fair", color: "#f59e0b" },
+    { label: amharic ? "ጥሩ" : "Good", color: "#10b981" },
+    { label: amharic ? "ጠንካራ" : "Strong", color: "#34d399" },
+  ][filledSegments];
 
   return (
-    <ul id={id} className="list-unstyled small mb-3" aria-label="Password requirements" aria-live="polite">
-      {requirements.map(({ label, met }) => (
-        <li key={label} style={{ color: met ? "#34d399" : password ? "#fca5a5" : "#94a3b8" }}>
-          <span aria-hidden="true">{met ? "✓" : "○"}</span> {label}
-        </li>
-      ))}
-    </ul>
+    <div id={id} className="mb-3" aria-live="polite">
+      <div className="d-flex align-items-center gap-2 mb-2">
+        <div className="d-flex flex-grow-1 gap-1" aria-hidden="true">
+          {[1, 2, 3, 4].map((segment) => (
+            <div
+              key={segment}
+              className="flex-grow-1 rounded-pill"
+              style={{
+                height: 5,
+                backgroundColor: segment <= filledSegments ? strengthMeta.color : "#334155",
+                transition: "background-color 180ms ease",
+              }}
+            />
+          ))}
+        </div>
+        <span
+          className="small fw-semibold"
+          style={{ color: strengthMeta.color, minWidth: 48, textAlign: "right", fontSize: "0.75rem" }}
+        >
+          {password ? strengthMeta.label : ""}
+        </span>
+      </div>
+
+      <div className="row g-1 small" aria-label="Password requirements">
+        <div className="col-12 col-sm-6">
+          <ul className="list-unstyled mb-0">
+            {requirements.slice(0, 3).map(({ label, met }) => (
+              <li key={label} style={{ color: met ? "#34d399" : "#94a3b8", fontSize: "0.8rem" }}>
+                <span aria-hidden="true">{met ? "✓" : "○"}</span> {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="col-12 col-sm-6">
+          <ul className="list-unstyled mb-0">
+            {requirements.slice(3).map(({ label, met }) => (
+              <li key={label} style={{ color: met ? "#34d399" : "#94a3b8", fontSize: "0.8rem" }}>
+                <span aria-hidden="true">{met ? "✓" : "○"}</span> {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -311,7 +358,10 @@ export default function Auth() {
       </header>
 
       <main className="flex-grow-1 d-flex align-items-center justify-content-center p-3 p-md-4">
-        <section className="auth-card shadow-lg w-100 p-4 p-md-5" style={{ maxWidth: 440 }}>
+        <section
+          className="auth-card shadow-lg w-100 p-4 p-md-5"
+          style={{ maxWidth: page === "register" ? 540 : 440 }}
+        >
           <div className="text-center mb-4">
             <img
               src="/real-estate/hamdail-icon.png"
@@ -336,7 +386,7 @@ export default function Auth() {
             {page === "register" && (
               <p className="small mb-0" style={{ color: "#94a3b8" }}>
                 {amharic
-                  ? "ቤቶችን ለመፈለግ እና ለማስቀመጥ መለያ ይፍጠሩ።"
+                  ? "ቤትዎን ለማግኘት ሃምዳይል ሪል እስቴትን ይቀላቀሉ።"
                   : "Join Hamdail Real Estate to find your home."}
               </p>
             )}
@@ -367,49 +417,70 @@ export default function Auth() {
                 <label className="form-label small fw-semibold text-white" htmlFor="reg-name">
                   {amharic ? "ሙሉ ስም" : "Full name"}
                 </label>
-                <input id="reg-name" className="form-control auth-input py-2 px-3" value={name} onChange={(e) => setName(e.target.value)} required />
-              </div>
-              <div className="mb-3">
-                <label className="form-label small fw-semibold text-white" htmlFor="registration-username">
-                  {amharic ? "የተጠቃሚ ስም" : "Username"}
-                </label>
                 <input
-                  id="registration-username"
-                  type="text"
+                  id="reg-name"
                   className="form-control auth-input py-2 px-3"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="username"
-                  minLength={3}
-                  maxLength={40}
-                  pattern="[A-Za-z0-9._-]{3,40}"
-                  title="Use 3 to 40 letters, numbers, dots, underscores, or hyphens."
+                  placeholder={amharic ? "ሙሉ ስም" : "Full name"}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   required
                 />
               </div>
-              <div className="mb-3">
-                <label className="form-label small fw-semibold text-white" htmlFor="registration-phone">
-                  {amharic ? "ስልክ ቁጥር" : "Phone number"}
-                </label>
-                <input
-                  id="registration-phone"
-                  type="tel"
-                  className="form-control auth-input py-2 px-3"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  autoComplete="tel"
-                  placeholder="+251 911 000 000"
-                  pattern="\+?[0-9\s().-]{7,25}"
-                  title="Enter a phone number with 7 to 15 digits."
-                  required
-                />
+
+              <div className="row g-3 mb-3">
+                <div className="col-12 col-sm-6">
+                  <label className="form-label small fw-semibold text-white" htmlFor="registration-username">
+                    {amharic ? "የተጠቃሚ ስም" : "Username"}
+                  </label>
+                  <input
+                    id="registration-username"
+                    type="text"
+                    className="form-control auth-input py-2 px-3"
+                    placeholder={amharic ? "የተጠቃሚ ስም" : "Username"}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    autoComplete="username"
+                    minLength={3}
+                    maxLength={40}
+                    pattern="[A-Za-z0-9._-]{3,40}"
+                    title="Use 3 to 40 letters, numbers, dots, underscores, or hyphens."
+                    required
+                  />
+                </div>
+                <div className="col-12 col-sm-6">
+                  <label className="form-label small fw-semibold text-white" htmlFor="registration-phone">
+                    {amharic ? "ስልክ ቁጥር" : "Phone number"}
+                  </label>
+                  <input
+                    id="registration-phone"
+                    type="tel"
+                    className="form-control auth-input py-2 px-3"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    autoComplete="tel"
+                    placeholder="+251 911 000 000"
+                    pattern="\+?[0-9\s().-]{7,25}"
+                    title="Enter a phone number with 7 to 15 digits."
+                    required
+                  />
+                </div>
               </div>
+
               <div className="mb-3">
                 <label className="form-label small fw-semibold text-white" htmlFor="reg-email">
                   {amharic ? "ኢሜይል አድራሻ" : "Email address"}
                 </label>
-                <input id="reg-email" type="email" className="form-control auth-input py-2 px-3" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <input
+                  id="reg-email"
+                  type="email"
+                  className="form-control auth-input py-2 px-3"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
               </div>
+
               <div className="mb-2">
                 <label className="form-label small fw-semibold text-white" htmlFor="reg-password">
                   {amharic ? "የይለፍ ቃል" : "Password"}
@@ -419,6 +490,7 @@ export default function Auth() {
                     id="reg-password"
                     type={showPassword ? "text" : "password"}
                     className="form-control auth-input py-2 ps-3 pe-5"
+                    placeholder={amharic ? "የይለፍ ቃል" : "Password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     aria-describedby="registration-password-requirements"
@@ -437,7 +509,9 @@ export default function Auth() {
                   </button>
                 </div>
               </div>
-              <PasswordRequirements password={password} id="registration-password-requirements" />
+
+              <PasswordRequirements password={password} id="registration-password-requirements" amharic={amharic} />
+
               <div className="mb-3">
                 <label className="form-label small fw-semibold text-white" htmlFor="reg-confirm">
                   {amharic ? "የይለፍ ቃል ያረጋግጡ" : "Confirm password"}
@@ -447,6 +521,7 @@ export default function Auth() {
                     id="reg-confirm"
                     type={showConfirmPassword ? "text" : "password"}
                     className="form-control auth-input py-2 ps-3 pe-5"
+                    placeholder={amharic ? "የይለፍ ቃል ያረጋግጡ" : "Confirm password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     minLength={8}
@@ -463,6 +538,11 @@ export default function Auth() {
                     {showConfirmPassword ? <HiEyeOff size={18} /> : <HiEye size={18} />}
                   </button>
                 </div>
+                {confirmPassword && password !== confirmPassword && (
+                  <div className="small mt-1" style={{ color: "#fca5a5" }}>
+                    {amharic ? "የይለፍ ቃሎች አይዛመዱም።" : "Passwords do not match."}
+                  </div>
+                )}
               </div>
 
               {message && (
@@ -471,7 +551,7 @@ export default function Auth() {
                 </div>
               )}
 
-              <button className="btn btn-auth-emerald w-100 py-2" type="submit" disabled={loading}>
+              <button className="btn btn-auth-emerald w-100 py-3" type="submit" disabled={loading}>
                 {loading
                   ? amharic ? "መለያ በመፍጠር ላይ…" : "Creating account..."
                   : amharic ? "መለያ ይፍጠሩ" : "Create Account"}
