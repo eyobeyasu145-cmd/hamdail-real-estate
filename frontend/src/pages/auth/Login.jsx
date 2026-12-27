@@ -392,25 +392,6 @@ export default function Auth() {
             )}
           </div>
 
-          {page !== "login" && (
-            <div className="btn-group w-100 mb-3" role="group" aria-label="Account actions">
-              {[
-                ["login", amharic ? "ግባ" : "Login"],
-                ["register", amharic ? "ተመዝገብ" : "Register"],
-                ["reset", amharic ? "ዳግም አስጀምር" : "Reset"],
-              ].map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`btn btn-sm fw-semibold ${page === key ? "btn-auth-emerald" : "btn-outline-light"}`}
-                  onClick={() => changePage(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
           {page === "register" && (
             <form onSubmit={handleRegister}>
               <div className="mb-3">
@@ -598,6 +579,16 @@ export default function Auth() {
                   ? amharic ? "በመላክ ላይ…" : "Sending..."
                   : amharic ? "የማረጋገጫ ሊንክ እንደገና ላክ" : "Resend verification link"}
               </button>
+
+              <p className="text-center small mt-3 mb-0" style={{ color: "#94a3b8" }}>
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm p-0 fw-semibold text-decoration-none auth-link align-baseline"
+                  onClick={() => changePage("login")}
+                >
+                  {amharic ? "← ወደ መግቢያ ተመለስ" : "← Back to Log In"}
+                </button>
+              </p>
             </div>
           )}
 
@@ -688,13 +679,22 @@ export default function Auth() {
                 </>
               )}
 
-              <button
-                type="button"
-                className="btn btn-link btn-sm w-100 mt-1 auth-link text-decoration-none"
-                onClick={() => changePage("verify")}
-              >
-                {amharic ? "መጀመሪያ ኢሜይል ያረጋግጡ" : "Verify email first"}
-              </button>
+              <div className="d-flex justify-content-between align-items-center mt-3 small">
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm p-0 fw-semibold text-decoration-none auth-link"
+                  onClick={() => changePage("login")}
+                >
+                  {amharic ? "← ወደ መግቢያ ተመለስ" : "← Back to Log In"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm p-0 text-decoration-none auth-link"
+                  onClick={() => changePage("verify")}
+                >
+                  {amharic ? "መጀመሪያ ኢሜይል ያረጋግጡ" : "Verify email first"}
+                </button>
+              </div>
             </form>
           )}
 
