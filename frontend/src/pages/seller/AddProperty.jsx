@@ -337,7 +337,31 @@ export default function AddProperty() {
             <p className="text-body-secondary">Your property will be reviewed by Hamdail Real Estate before it is published.</p>
             <div className="row g-3">
               <div className="col-md-6"><label className="form-label fw-semibold">Full Name *</label><input className="form-control" name="fullName" value={ownership.fullName} onChange={changeOwnership} /></div>
-              <div className="col-md-3"><label className="form-label fw-semibold">Phone *</label><input className="form-control" name="phone" value={ownership.phone} onChange={changeOwnership} /></div>
+              <div className="col-md-3">
+                <label className="form-label fw-semibold">Phone *</label>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  className="form-control"
+                  name="phone"
+                  placeholder="0911223344"
+                  maxLength={10}
+                  pattern="0[79][0-9]{8}"
+                  title="Enter a valid 10-digit Ethiopian phone number starting with 09 or 07."
+                  value={ownership.phone}
+                  onChange={(e) =>
+                    setOwnership((previous) => ({
+                      ...previous,
+                      phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                    }))
+                  }
+                />
+                {ownership.phone && !/^0[79]\d{8}$/.test(ownership.phone) && (
+                  <div className="text-danger small mt-1">
+                    Enter a valid 10-digit Ethiopian phone number starting with 09 or 07.
+                  </div>
+                )}
+              </div>
               <div className="col-md-3"><label className="form-label fw-semibold">Email</label><input type="email" className="form-control" name="email" value={ownership.email} onChange={changeOwnership} /></div>
               <div className="col-md-4"><label className="form-label fw-semibold">Ownership Type *</label><select className="form-select" name="ownershipType" value={ownership.ownershipType} onChange={changeOwnership}><option>Property Owner</option><option>Authorized Representative</option><option>Company / Organization</option></select></div>
               <div className="col-md-4"><label className="form-label fw-semibold">ID Type</label><select className="form-select" name="idType" value={ownership.idType} onChange={changeOwnership}><option>National ID</option><option>Passport</option><option>Other Government-issued ID</option></select></div>

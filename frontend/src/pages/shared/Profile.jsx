@@ -367,12 +367,27 @@ function Profile() {
                     <input
                       id="profile-phone"
                       type="tel"
+                      inputMode="numeric"
                       name="phone"
                       className="form-control"
+                      placeholder="0911223344"
+                      maxLength={10}
+                      pattern="0[79][0-9]{8}"
+                      title="Enter a valid 10-digit Ethiopian phone number starting with 09 or 07."
                       value={formData.phone}
-                      onChange={handleChange}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                        })
+                      }
                       autoComplete="tel"
                     />
+                    {formData.phone && !/^0[79]\d{8}$/.test(formData.phone) && (
+                      <div className="text-danger small mt-1">
+                        Enter a valid 10-digit Ethiopian phone number starting with 09 or 07.
+                      </div>
+                    )}
                   </div>
 
                   <div className="col-12 col-md-6">

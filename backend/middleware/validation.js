@@ -28,13 +28,16 @@ export function parseOptionalNumber(value, fieldName, { integer = false } = {}) 
   return number;
 }
 
+export const ETHIOPIAN_PHONE_PATTERN = /^0[79]\d{8}$/;
+export const ETHIOPIAN_PHONE_ERROR =
+  "Enter a valid 10-digit Ethiopian phone number starting with 09 or 07.";
+
 export function normalizePhoneNumber(value) {
-  const phone = String(value ?? "").trim();
-  const digits = phone.replace(/\D/g, "");
-  if (!/^\+?[0-9\s().-]+$/.test(phone) || digits.length < 7 || digits.length > 15) {
-    throw new Error("Enter a valid phone number with 7 to 15 digits.");
+  const digits = String(value ?? "").replace(/\D/g, "");
+  if (!ETHIOPIAN_PHONE_PATTERN.test(digits)) {
+    throw new Error(ETHIOPIAN_PHONE_ERROR);
   }
-  return phone.replace(/[^\d+]/g, "");
+  return digits;
 }
 
 export function normalizeUsername(value) {

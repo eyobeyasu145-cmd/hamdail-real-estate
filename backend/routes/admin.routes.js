@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { prisma } from "../db.js";
+import { normalizePhoneNumber } from "../middleware/validation.js";
 
 const router = Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -61,7 +62,7 @@ router.get("/users", async (req, res) => {
 router.post("/users/agents", async (req, res) => {
   const name = String(req.body.name || "").trim();
   const email = String(req.body.email || "").trim().toLowerCase();
-  const phone = String(req.body.phone || "").trim();
+  const rawPhone = String(req.body.phone || "").trim();
 
   if (!name || name.length > 120) {
     return res.status(400).json({ message: "Enter the agent's name (up to 120 characters)." });
@@ -69,8 +70,13 @@ router.post("/users/agents", async (req, res) => {
   if (!emailPattern.test(email) || email.length > 254) {
     return res.status(400).json({ message: "Enter a valid email address." });
   }
-  if (phone.length > 40) {
-    return res.status(400).json({ message: "Phone number must be under 40 characters." });
+  let phone = null;
+  if (rawPhone) {
+    try {
+      phone = normalizePhoneNumber(rawPhone);
+    } catch (error) {
+      return res.status(400).json({ message: error.message });
+    }
   }
 
   try {

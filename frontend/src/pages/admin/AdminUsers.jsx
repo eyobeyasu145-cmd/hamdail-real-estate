@@ -236,11 +236,25 @@ export default function AdminUsers() {
                 <input
                   id="agent-phone"
                   type="tel"
+                  inputMode="numeric"
                   className="form-control"
+                  placeholder="0911223344"
+                  maxLength={10}
+                  pattern="0[79][0-9]{8}"
+                  title="Enter a valid 10-digit Ethiopian phone number starting with 09 or 07."
                   value={agentForm.phone}
-                  onChange={(event) => setAgentForm({ ...agentForm, phone: event.target.value })}
-                  maxLength={40}
+                  onChange={(event) =>
+                    setAgentForm({
+                      ...agentForm,
+                      phone: event.target.value.replace(/\D/g, "").slice(0, 10),
+                    })
+                  }
                 />
+                {agentForm.phone && !/^0[79]\d{8}$/.test(agentForm.phone) && (
+                  <div className="text-danger small mt-1">
+                    Enter a valid 10-digit Ethiopian phone number starting with 09 or 07.
+                  </div>
+                )}
               </div>
               <div className="col-12 col-md-1 d-flex align-items-end">
                 <button className="btn btn-success w-100" disabled={creatingAgent}>

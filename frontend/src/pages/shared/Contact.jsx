@@ -169,12 +169,26 @@ export default function Contact() {
                           id="phone"
                           name="phone"
                           type="tel"
+                          inputMode="numeric"
                           className="form-control"
-                          placeholder="+251 9xx xxx xxx"
+                          placeholder="0911223344"
+                          maxLength={10}
+                          pattern="0[79][0-9]{8}"
+                          title="Enter a valid 10-digit Ethiopian phone number starting with 09 or 07."
                           value={form.phone}
-                          onChange={handleChange}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                            })
+                          }
                           required
                         />
+                        {form.phone && !/^0[79]\d{8}$/.test(form.phone) && (
+                          <div className="text-danger small mt-1">
+                            Enter a valid 10-digit Ethiopian phone number starting with 09 or 07.
+                          </div>
+                        )}
                       </div>
 
                       <div className="col-12">

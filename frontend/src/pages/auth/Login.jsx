@@ -436,15 +436,22 @@ export default function Auth() {
                   <input
                     id="registration-phone"
                     type="tel"
+                    inputMode="numeric"
                     className="form-control auth-input py-2 px-3"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
                     autoComplete="tel"
-                    placeholder="+251 911 000 000"
-                    pattern="\+?[0-9\s().-]{7,25}"
-                    title="Enter a phone number with 7 to 15 digits."
+                    placeholder="0911223344"
+                    maxLength={10}
+                    pattern="0[79][0-9]{8}"
+                    title="Enter a valid 10-digit Ethiopian phone number starting with 09 or 07."
                     required
                   />
+                  {phone && !/^0[79]\d{8}$/.test(phone) && (
+                    <div className="small mt-1" style={{ color: "#fca5a5" }}>
+                      Enter a valid 10-digit Ethiopian phone number starting with 09 or 07.
+                    </div>
+                  )}
                 </div>
               </div>
 
