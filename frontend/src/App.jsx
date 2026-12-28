@@ -15,6 +15,7 @@ import PaymentHistory from "./pages/shared/PaymentHistory";
 import Contact from "./pages/shared/Contact";
 import BuyerDashboard from "./pages/shared/BuyerDashboard";
 import SellerDashboard from "./pages/seller/SellerDashboard";
+import OwnerMaintenance from "./pages/seller/OwnerMaintenance";
 import AddProperty from "./pages/seller/AddProperty";
 import EditProperty from "./pages/seller/EditProperty";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -55,7 +56,7 @@ function App() {
     user?.role,
   );
   const isDashboardPath =
-    /^\/(?:seller-dashboard|dashboard|my-properties|add-property|edit-property(?:\/.*)?|admin-dashboard|admin(?:\/.*)?|admin-users)\/?$/.test(
+    /^\/(?:seller-dashboard|dashboard|my-properties|add-property|owner\/maintenance|edit-property(?:\/.*)?|admin-dashboard|admin(?:\/.*)?|admin-users)\/?$/.test(
       pathname,
     ) ||
     (isDashboardUser && ["/profile", "/contact"].includes(pathname)) ||
@@ -223,6 +224,14 @@ function App() {
                   element={
                     <RequireRole roles={["admin"]}>
                       {withDashboard(<SellerDashboard isAdmin />)}
+                    </RequireRole>
+                  }
+                />
+                <Route
+                  path="/owner/maintenance"
+                  element={
+                    <RequireRole roles={["seller", "agent", "admin"]}>
+                      {withDashboard(<OwnerMaintenance />)}
                     </RequireRole>
                   }
                 />

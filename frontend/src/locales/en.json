@@ -61,6 +61,7 @@
       "dashboard": "Dashboard",
       "listings": "My Listings",
       "add": "Add Property",
+      "maintenance": "Maintenance",
       "payments": "Payment History"
     }
   },

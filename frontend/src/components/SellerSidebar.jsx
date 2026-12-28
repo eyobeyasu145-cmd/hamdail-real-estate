@@ -4,6 +4,7 @@ import {
   HiOutlineBuildingOffice2,
   HiOutlinePlusCircle,
   HiOutlineSquares2X2,
+  HiOutlineWrenchScrewdriver,
 } from "react-icons/hi2";
 import { useAuth } from "../context/AuthContext";
 import { useTranslation } from "../context/LanguageContext";
@@ -12,6 +13,7 @@ const navItems = [
   { key: "dashboard", icon: HiOutlineSquares2X2, path: "/dashboard" },
   { key: "listings", icon: HiOutlineBuildingOffice2, path: "/my-properties" },
   { key: "add", icon: HiOutlinePlusCircle, path: "/add-property" },
+  { key: "maintenance", icon: HiOutlineWrenchScrewdriver, path: "/owner/maintenance" },
   { key: "payments", icon: HiOutlineBanknotes, path: "/payment-history" },
 ];
 

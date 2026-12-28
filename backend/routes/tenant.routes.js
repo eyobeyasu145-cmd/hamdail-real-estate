@@ -389,10 +389,86 @@ router.patch(
 );
 
 router.get(
+  "/owner/maintenance-requests",
+  requireAuth,
+  requireRole("seller", "agent", "admin"),
+  async (req, res) => {
+    const statusFilter = String(req.query.status || "all").toLowerCase();
+    const allowedStatuses = ["pending", "in_progress", "resolved", "rejected"];
+    const where = {
+      ...(req.user.role === "admin" ? {} : { lease: { property: { sellerId: req.user.id } } }),
+      ...(allowedStatuses.includes(statusFilter) ? { status: statusFilter } : {}),
+    };
+
+    const maintenanceRequests = await prisma.maintenanceRequest.findMany({
+      where,
+      include: {
+        tenant: { select: { id: true, name: true, email: true, phone: true } },
+        lease: { include: { property: { select: includeProperty() } } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    });
+
+    return res.json({ maintenanceRequests });
+  },
+);
+
+router.patch(
+  "/owner/maintenance-requests/:id",
+  requireAuth,
+  requireRole("seller", "agent", "admin"),
+  async (req, res) => {
+    if (!isUuid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid maintenance request ID." });
+    }
+    const status = String(req.body?.status || "");
+    if (!["in_progress", "resolved", "rejected"].includes(status)) {
+      return res.status(400).json({ message: "Maintenance status is invalid." });
+    }
+    const reviewNote = parseText(req.body?.reviewNote, { field: "reviewNote", max: 2000 });
+
+    const existing = await prisma.maintenanceRequest.findUnique({
+      where: { id: req.params.id },
+      include: { lease: { include: { property: { select: { sellerId: true } } } } },
+    });
+    if (!existing) {
+      return res.status(404).json({ message: "Maintenance request not found." });
+    }
+    if (req.user.role !== "admin" && existing.lease?.property?.sellerId !== req.user.id) {
+      return res.status(403).json({ message: "You may only manage maintenance requests for your own properties." });
+    }
+
+    const maintenanceRequest = await prisma.maintenanceRequest.update({
+      where: { id: existing.id },
+      data: {
+        status,
+        ...(reviewNote !== null ? { reviewNote } : {}),
+        reviewerId: req.user.id,
+        reviewedAt: new Date(),
+      },
+      include: {
+        tenant: { select: { id: true, name: true, email: true, phone: true } },
+        lease: { include: { property: { select: includeProperty() } } },
+      },
+    });
+    return res.json({ maintenanceRequest, message: "Maintenance request updated." });
+  },
+);
+
+router.get(
   "/admin/dashboard",
   requireAuth,
   requireRole("admin"),
-  async (_req, res) => {
+  async (req, res) => {
+    const maintenanceStatus = String(req.query.maintenanceStatus || "").toLowerCase();
+    const allowedMaintStatuses = ["pending", "in_progress", "resolved", "rejected"];
+    const maintenanceWhere = allowedMaintStatuses.includes(maintenanceStatus)
+      ? { status: maintenanceStatus }
+      : maintenanceStatus === "all"
+        ? {}
+        : { status: { in: ["pending", "in_progress"] } };
+
     const [applications, renewals, rentRequests, maintenanceRequests, appointments] =
       await Promise.all([
         prisma.rentalApplication.findMany({
@@ -427,12 +503,12 @@ router.get(
           take: 100,
         }),
         prisma.maintenanceRequest.findMany({
-          where: { status: { in: ["pending", "in_progress"] } },
+          where: maintenanceWhere,
           include: {
-            tenant: { select: { id: true, name: true, email: true } },
+            tenant: { select: { id: true, name: true, email: true, phone: true } },
             lease: { include: { property: { select: includeProperty() } } },
           },
-          orderBy: { createdAt: "asc" },
+          orderBy: { createdAt: "desc" },
           take: 100,
         }),
         prisma.tenantAppointment.findMany({
