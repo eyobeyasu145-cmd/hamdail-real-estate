@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   HiOutlineHome,
@@ -8,21 +7,43 @@ import {
   HiOutlineBanknotes,
   HiOutlineWrenchScrewdriver,
   HiOutlineCalendarDays,
-  HiOutlineBell,
+  HiOutlineUser,
 } from "react-icons/hi2";
 import { useTranslation } from "../context/LanguageContext";
-import { useAuth } from "../context/AuthContext";
-import { API_URL } from "../api";
 
-const navItems = [
-  { key: "dashboard", icon: HiOutlineHome, path: "/buyer-dashboard" },
-  { key: "search", icon: HiOutlineMagnifyingGlass, path: "/properties" },
-  { key: "history", icon: HiOutlineClipboardDocumentList, path: "/payment-history" },
-  { key: "applications", icon: HiOutlineDocumentText, path: "/buyer-dashboard#applications" },
-  { key: "payments", icon: HiOutlineBanknotes, path: "/buyer-dashboard#payments" },
-  { key: "maintenance", icon: HiOutlineWrenchScrewdriver, path: "/buyer-dashboard#maintenance" },
-  { key: "appointments", icon: HiOutlineCalendarDays, path: "/buyer-dashboard#appointments" },
-  { key: "notifications", icon: HiOutlineBell, path: "/buyer-dashboard#notifications" },
+const sections = [
+  {
+    key: "main",
+    heading: null,
+    items: [
+      { key: "dashboard", icon: HiOutlineHome, path: "/buyer-dashboard" },
+    ],
+  },
+  {
+    key: "renting",
+    heading: { en: "Renting", am: "ኪራይ", om: "Kireeffannaa" },
+    items: [
+      { key: "search", icon: HiOutlineMagnifyingGlass, path: "/properties" },
+      { key: "applications", icon: HiOutlineDocumentText, path: "/buyer-dashboard#applications" },
+      { key: "appointments", icon: HiOutlineCalendarDays, path: "/buyer-dashboard#appointments" },
+      { key: "maintenance", icon: HiOutlineWrenchScrewdriver, path: "/buyer-dashboard#maintenance" },
+    ],
+  },
+  {
+    key: "money",
+    heading: { en: "Money", am: "ክፍያ", om: "Maallaqa" },
+    items: [
+      { key: "payments", icon: HiOutlineBanknotes, path: "/buyer-dashboard#payments" },
+      { key: "history", icon: HiOutlineClipboardDocumentList, path: "/payment-history" },
+    ],
+  },
+  {
+    key: "account",
+    heading: { en: "Account", am: "መለያ", om: "Herrega" },
+    items: [
+      { key: "profile", icon: HiOutlineUser, path: "/profile" },
+    ],
+  },
 ];
 
 export function getNotificationIds(data) {
@@ -44,100 +65,66 @@ export function getReadNotificationsKey(userId) {
 
 export default function BuyerSidebar() {
   const { pathname, hash } = useLocation();
-  const { t } = useTranslation();
-  const { token, user } = useAuth();
-  const [unreadCount, setUnreadCount] = useState(0);
+  const { language, t } = useTranslation();
 
-  const labels = navItems.map((item) => t(`sidebar.tenant.${item.key}`));
-
-  useEffect(() => {
-    if (!token || user?.role !== "buyer") return undefined;
-    const controller = new AbortController();
-
-    async function loadUnreadCount() {
-      try {
-        const response = await fetch(`${API_URL}/api/tenants/dashboard`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: controller.signal,
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        const ids = getNotificationIds(data);
-        const saved = JSON.parse(
-          window.localStorage.getItem(getReadNotificationsKey(user.id)) || "[]",
-        );
-        const readSet = new Set(Array.isArray(saved) ? saved : []);
-        setUnreadCount(ids.filter((id) => !readSet.has(id)).length);
-      } catch {
-        // Silently ignore background badge fetch errors.
-      }
-    }
-
-    loadUnreadCount();
-    const handleUpdate = (event) => {
-      if (typeof event.detail?.unreadCount === "number") {
-        setUnreadCount(event.detail.unreadCount);
-      } else {
-        loadUnreadCount();
-      }
-    };
-    window.addEventListener("hamdail-notifications-updated", handleUpdate);
-    return () => {
-      controller.abort();
-      window.removeEventListener("hamdail-notifications-updated", handleUpdate);
-    };
-  }, [token, user?.id, user?.role]);
+  const getLabel = (key) =>
+    key === "profile" ? t("nav.profile") : t(`sidebar.tenant.${key}`);
 
   return (
     <nav
       className="nav nav-pills flex-column gap-1 sidebar-nav"
       aria-label={t("sidebar.tenant.label")}
     >
-      {navItems.map((item, index) => {
-        const Icon = item.icon;
-        const [itemPath, itemHash] = item.path.split("#");
+      {sections.map((section) => (
+        <div key={section.key} className="d-flex flex-column gap-1 mb-2">
+          {section.heading && (
+            <div
+              className="sidebar-label text-uppercase fw-bold px-3 pt-2 pb-1 text-white-50"
+              style={{ fontSize: "0.68rem", letterSpacing: "0.06em" }}
+            >
+              {section.heading[language] || section.heading.en}
+            </div>
+          )}
+          {section.items.map((item) => {
+            const Icon = item.icon;
+            const [itemPath, itemHash] = item.path.split("#");
+            const label = getLabel(item.key);
 
-        let isActive = false;
-        if (item.key === "search") {
-          isActive = pathname === "/properties" || pathname.startsWith("/property/");
-        } else if (item.key === "history") {
-          isActive = pathname === "/payment-history";
-        } else if (item.key === "dashboard") {
-          isActive =
-            (pathname === "/buyer-dashboard" || pathname === "/dashboard") &&
-            !hash;
-        } else if (itemHash) {
-          isActive =
-            (pathname === itemPath || pathname === "/dashboard") &&
-            hash === `#${itemHash}`;
-        }
+            let isActive = false;
+            if (item.key === "search") {
+              isActive = pathname === "/properties" || pathname.startsWith("/property/");
+            } else if (item.key === "history") {
+              isActive = pathname === "/payment-history";
+            } else if (item.key === "profile") {
+              isActive = pathname === "/profile";
+            } else if (item.key === "dashboard") {
+              isActive =
+                (pathname === "/buyer-dashboard" || pathname === "/dashboard") &&
+                !hash;
+            } else if (itemHash) {
+              isActive =
+                (pathname === itemPath || pathname === "/dashboard") &&
+                hash === `#${itemHash}`;
+            }
 
-        return (
-          <Link
-            key={item.key}
-            to={item.path}
-            aria-current={isActive ? "page" : undefined}
-            aria-label={labels[index]}
-            title={labels[index]}
-            className={`nav-link rounded-3 d-flex align-items-center gap-3 px-3 py-2${
-              isActive ? " active" : ""
-            }`}
-          >
-            <Icon size={20} className="flex-shrink-0" aria-hidden="true" />
-            <span className="text-truncate flex-grow-1 sidebar-label">{labels[index]}</span>
-            {item.key === "notifications" && unreadCount > 0 && (
-              <span
-                className={`badge rounded-pill sidebar-badge ${
-                  isActive ? "bg-dark text-white" : "bg-warning text-dark"
+            return (
+              <Link
+                key={item.key}
+                to={item.path}
+                aria-current={isActive ? "page" : undefined}
+                aria-label={label}
+                title={label}
+                className={`nav-link rounded-3 d-flex align-items-center gap-3 px-3 py-2${
+                  isActive ? " active" : ""
                 }`}
-                aria-label={`${unreadCount} unread notifications`}
               >
-                {unreadCount > 99 ? "99+" : unreadCount}
-              </span>
-            )}
-          </Link>
-        );
-      })}
+                <Icon size={20} className="flex-shrink-0" aria-hidden="true" />
+                <span className="text-truncate flex-grow-1 sidebar-label">{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }

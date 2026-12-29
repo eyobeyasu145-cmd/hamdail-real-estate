@@ -16,7 +16,7 @@ import { API_URL } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { useTranslation } from "../context/LanguageContext";
 import AdminSidebar from "./AdminSidebar";
-import BuyerSidebar from "./BuyerSidebar";
+import BuyerSidebar, { getNotificationIds, getReadNotificationsKey } from "./BuyerSidebar";
 import SellerSidebar from "./SellerSidebar";
 import ThemeToggle from "./common/ThemeToggle";
 import ProfileDropdown from "./common/ProfileDropdown";
@@ -27,6 +27,7 @@ export default function DashboardLayout({ children }) {
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const [adminPendingCount, setAdminPendingCount] = useState(0);
+  const [tenantUnreadCount, setTenantUnreadCount] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return window.localStorage.getItem("hamdail-sidebar-collapsed") === "true";
@@ -141,6 +142,47 @@ export default function DashboardLayout({ children }) {
     loadPendingAlerts();
     return () => controller.abort();
   }, [isAdmin, token, pathname]);
+
+  useEffect(() => {
+    if (!isTenant || !token) {
+      setTenantUnreadCount(0);
+      return undefined;
+    }
+    const controller = new AbortController();
+
+    async function loadTenantUnread() {
+      try {
+        const response = await fetch(`${API_URL}/api/tenants/dashboard`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        const ids = getNotificationIds(data);
+        const saved = JSON.parse(
+          window.localStorage.getItem(getReadNotificationsKey(user?.id)) || "[]",
+        );
+        const readSet = new Set(Array.isArray(saved) ? saved : []);
+        setTenantUnreadCount(ids.filter((id) => !readSet.has(id)).length);
+      } catch {
+        // Ignore background badge count failures.
+      }
+    }
+
+    loadTenantUnread();
+    const handleUpdate = (event) => {
+      if (typeof event.detail?.unreadCount === "number") {
+        setTenantUnreadCount(event.detail.unreadCount);
+      } else {
+        loadTenantUnread();
+      }
+    };
+    window.addEventListener("hamdail-notifications-updated", handleUpdate);
+    return () => {
+      controller.abort();
+      window.removeEventListener("hamdail-notifications-updated", handleUpdate);
+    };
+  }, [isTenant, token, user?.id, pathname]);
 
   const displayName = user?.name || user?.email || copy.account;
   const initials = displayName
@@ -365,15 +407,6 @@ export default function DashboardLayout({ children }) {
             </button>
             <button
               type="button"
-              className="btn btn-outline-secondary btn-sm d-none d-lg-inline-flex align-items-center justify-content-center"
-              onClick={() => setSidebarCollapsed((prev) => !prev)}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              <HiOutlineBars3 size={18} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
               className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 flex-shrink-0"
               onClick={handleBack}
               aria-label={copy.back}
@@ -415,9 +448,12 @@ export default function DashboardLayout({ children }) {
               title={copy.pendingAlerts}
             >
               <HiOutlineBell size={18} aria-hidden="true" />
-              {isAdmin && adminPendingCount > 0 && (
+              {((isAdmin && adminPendingCount > 0) || (isTenant && tenantUnreadCount > 0)) && (
                 <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                  {adminPendingCount > 99 ? "99+" : adminPendingCount}
+                  {(() => {
+                    const count = isAdmin ? adminPendingCount : tenantUnreadCount;
+                    return count > 99 ? "99+" : count;
+                  })()}
                 </span>
               )}
             </Link>

@@ -465,6 +465,50 @@ function Profile() {
             </Link>
           </div>
         </section>
+
+        {/* Finish your profile checklist (shared across all roles) */}
+        {(() => {
+          const checklist = [
+            { label: am ? "ሙሉ ስም ተሞልቷል" : "Full name added", done: Boolean(user?.name) },
+            { label: am ? "ኢሜይል ተረጋግጧል" : "Email verified", done: Boolean(user?.emailVerified) },
+            { label: am ? "የስልክ ቁጥር (09/07...)" : "10-digit phone number added", done: Boolean(user?.phone && /^0[79]\d{8}$/.test(user.phone)) },
+            { label: am ? "አድራሻ ተሞልቷል" : "Address added", done: Boolean(user?.address) },
+            { label: am ? "የመገለጫ ፎቶ ተሰቅሏል" : "Profile photo uploaded", done: Boolean(user?.profilePic) },
+          ];
+          const doneCount = checklist.filter((item) => item.done).length;
+          const percent = Math.round((doneCount / checklist.length) * 100);
+          return (
+            <section className="card border shadow-sm rounded-4" aria-labelledby="profile-checklist-title">
+              <div className="card-body p-4">
+                <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                  <h2 className="h6 fw-bold mb-0" id="profile-checklist-title">
+                    {am ? "መገለጫዎን ያጠናቅቁ" : "Finish your profile"}
+                  </h2>
+                  <span className="small fw-bold text-success">{percent}%</span>
+                </div>
+                <div className="progress rounded-pill mb-3" style={{ height: 7 }}>
+                  <div
+                    className="progress-bar bg-success rounded-pill"
+                    role="progressbar"
+                    style={{ width: `${percent}%` }}
+                    aria-valuenow={percent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  />
+                </div>
+                <div className="row g-2 small">
+                  {checklist.map((item) => (
+                    <div className="col-12 col-sm-6" key={item.label}>
+                      <span className={item.done ? "text-success fw-semibold" : "text-body-secondary"}>
+                        {item.done ? "✓" : "○"} {item.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        })()}
       </div>
     </div>
   );
