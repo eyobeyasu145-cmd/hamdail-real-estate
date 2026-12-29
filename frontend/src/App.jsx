@@ -24,6 +24,7 @@ import AdminContacts from "./pages/admin/AdminContacts";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminTenantWorkflows from "./pages/admin/AdminTenantWorkflows";
 import Profile from "./pages/shared/Profile";
+import Notifications from "./pages/shared/Notifications";
 import { useAuth } from "./context/AuthContext";
 import { useTranslation } from "./context/LanguageContext";
 
@@ -61,7 +62,7 @@ function App() {
     /^\/(?:seller-dashboard|dashboard|my-properties|add-property|owner\/maintenance|edit-property(?:\/.*)?|admin-dashboard|admin(?:\/.*)?|admin-users)\/?$/.test(
       pathname,
     ) ||
-    (isDashboardUser && ["/profile", "/contact"].includes(pathname)) ||
+    (isDashboardUser && ["/profile", "/contact", "/notifications"].includes(pathname)) ||
     (["buyer", "seller", "agent"].includes(user?.role) &&
       pathname === "/payment-history") ||
     (user?.role === "buyer" &&
@@ -85,6 +86,7 @@ function App() {
       "/seller-dashboard": "Owner Dashboard | Hamdail Real Estate",
       "/admin-dashboard": "Admin Dashboard | Hamdail Real Estate",
       "/profile": "My Profile | Hamdail Real Estate",
+      "/notifications": "Notifications | Hamdail Real Estate",
     };
 
     if (titles[pathname]) {
@@ -132,6 +134,14 @@ function App() {
                   element={
                     <RequireRole roles={["buyer"]}>
                       {withDashboard(<BuyerDashboard />)}
+                    </RequireRole>
+                  }
+                />
+                <Route
+                  path="/notifications"
+                  element={
+                    <RequireRole roles={["buyer", "seller", "agent", "admin"]}>
+                      {withDashboard(<Notifications />)}
                     </RequireRole>
                   }
                 />

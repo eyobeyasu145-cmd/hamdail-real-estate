@@ -92,6 +92,19 @@ export default function NotificationBell() {
   }, [loadNotifications]);
 
   useEffect(() => {
+    const handleSync = () => {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(storageKey) || "[]");
+        setReadIds(Array.isArray(saved) ? saved : []);
+      } catch {
+        setReadIds([]);
+      }
+    };
+    window.addEventListener("hamdail-notifications-updated", handleSync);
+    return () => window.removeEventListener("hamdail-notifications-updated", handleSync);
+  }, [storageKey]);
+
+  useEffect(() => {
     if (!open) return undefined;
     const handleOutside = (event) => {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
@@ -119,6 +132,10 @@ export default function NotificationBell() {
     } catch {
       // Ignore storage failures.
     }
+    const nextUnread = notifications.filter((item) => !new Set(nextIds).has(item.id)).length;
+    window.dispatchEvent(
+      new CustomEvent("hamdail-notifications-updated", { detail: { unreadCount: nextUnread } }),
+    );
   };
 
   const handleOpenItem = (item) => {
@@ -232,6 +249,19 @@ export default function NotificationBell() {
                 );
               })
             )}
+          </div>
+
+          <div className="px-3 py-2 border-top bg-body-tertiary text-center">
+            <button
+              type="button"
+              className="btn btn-link btn-sm p-0 text-decoration-none text-success fw-semibold"
+              onClick={() => {
+                setOpen(false);
+                navigate("/notifications");
+              }}
+            >
+              {language === "am" ? "ሁሉንም ማሳወቂያዎች ይመልከቱ" : language === "om" ? "Beeksisoota hunda ilaali" : "See all notifications"}
+            </button>
           </div>
         </div>
       )}
