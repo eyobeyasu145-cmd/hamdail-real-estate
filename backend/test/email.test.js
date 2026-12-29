@@ -41,9 +41,9 @@ test("sends verification email through Resend with the default sender", async (t
   const payload = JSON.parse(request.options.body);
   assert.equal(payload.from, "Hamdail Real Estate <onboarding@resend.dev>");
   assert.equal(payload.to, "buyer@example.com");
-  assert.equal(payload.subject, "Verify your Hamdail Real Estate email");
+  assert.equal(payload.subject, "Verify your Hamdail Real Estate account");
   assert.match(payload.text, /https:\/\/example\.com\/verify-email/);
-  assert.match(payload.html, /Verify Email/);
+  assert.match(payload.html, /Verify email address/);
 });
 
 test("uses SMTP when the Resend API key is absent", async (t) => {

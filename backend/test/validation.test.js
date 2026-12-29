@@ -41,11 +41,12 @@ test("parseOptionalNumber validates integer and decimal values", () => {
   assert.throws(() => parseOptionalNumber("not a number", "price"));
 });
 
-test("normalizePhoneNumber accepts international formats and rejects invalid numbers", () => {
-  assert.equal(normalizePhoneNumber("+251 911-000-000"), "+251911000000");
-  assert.equal(normalizePhoneNumber("(202) 555.0123"), "2025550123");
-  assert.throws(() => normalizePhoneNumber("12345"), /7 to 15 digits/);
-  assert.throws(() => normalizePhoneNumber("+251abc911000000"), /7 to 15 digits/);
+test("normalizePhoneNumber accepts 10-digit Ethiopian numbers and rejects invalid numbers", () => {
+  assert.equal(normalizePhoneNumber("0911-223-344"), "0911223344");
+  assert.equal(normalizePhoneNumber("0712 345 678"), "0712345678");
+  assert.throws(() => normalizePhoneNumber("12345"), /10-digit Ethiopian phone number/);
+  assert.throws(() => normalizePhoneNumber("+251911000000"), /10-digit Ethiopian phone number/);
+  assert.throws(() => normalizePhoneNumber("0811223344"), /10-digit Ethiopian phone number/);
 });
 
 test("normalizeUsername lowercases valid values and rejects invalid values", () => {
