@@ -67,7 +67,6 @@ export default function AdminDashboard() {
         servicePayments: "የክፍያ አገልግሎት",
         serviceTenants: "የተከራይ ጥያቄ አገልግሎት",
         serviceContacts: "የመገናኛ መልዕክት አገልግሎት",
-        noteDemo: "ማሳሰቢያ፡ የክፍያ ድምሩ የተፈቀዱ የማኑዋል/ዴሞ ጥያቄዎችን ብቻ ያካትታል።",
       }
     : {
         title: "Admin Dashboard",
@@ -108,7 +107,6 @@ export default function AdminDashboard() {
         servicePayments: "Payments Service",
         serviceTenants: "Tenant Workflows API",
         serviceContacts: "Contact Inbox API",
-        noteDemo: "Note: Approved Payments total reflects approved manual/demo payment requests in the admin queue.",
       };
 
   const [loading, setLoading] = useState(true);
@@ -467,7 +465,6 @@ export default function AdminDashboard() {
                     );
                   })}
                 </div>
-                <p className="small text-body-secondary mt-3 mb-0">{copy.noteDemo}</p>
               </div>
             </div>
           </div>
