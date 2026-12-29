@@ -124,10 +124,10 @@ export default function BuyerSidebar() {
             }`}
           >
             <Icon size={20} className="flex-shrink-0" aria-hidden="true" />
-            <span className="text-truncate flex-grow-1">{labels[index]}</span>
+            <span className="text-truncate flex-grow-1 sidebar-label">{labels[index]}</span>
             {item.key === "notifications" && unreadCount > 0 && (
               <span
-                className={`badge rounded-pill ${
+                className={`badge rounded-pill sidebar-badge ${
                   isActive ? "bg-dark text-white" : "bg-warning text-dark"
                 }`}
                 aria-label={`${unreadCount} unread notifications`}

@@ -133,7 +133,85 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
     flex: 0 0 260px;
     height: 100% !important;
     overflow-y: auto;
+    transition: width 200ms ease, flex-basis 200ms ease;
   }
+
+  .sidebar-lg-fixed.sidebar-collapsed {
+    width: 76px !important;
+    flex: 0 0 76px;
+  }
+
+  .sidebar-lg-fixed.sidebar-collapsed .sidebar-label,
+  .sidebar-lg-fixed.sidebar-collapsed .sidebar-profile-meta,
+  .sidebar-lg-fixed.sidebar-collapsed .sidebar-lang-select,
+  .sidebar-lg-fixed.sidebar-collapsed .sidebar-badge {
+    display: none !important;
+  }
+
+  .sidebar-lg-fixed.sidebar-collapsed .sidebar-nav .nav-link {
+    justify-content: center;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+
+  .sidebar-lg-fixed.sidebar-collapsed .sidebar-profile-link {
+    justify-content: center;
+    padding: 0.4rem !important;
+  }
+
+  .sidebar-lg-fixed.sidebar-collapsed .sidebar-brand-row {
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+  }
+}
+
+/* Clean pill-shaped filter tabs with live counts */
+.pill-filter {
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--bs-border-color);
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.pill-filter:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.pill-filter.active {
+  background-color: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .pill-filter.active {
+  background-color: #E9C46A;
+  border-color: #E9C46A;
+  color: #0f172a;
+}
+
+.pill-filter-count {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background-color: rgba(100, 116, 139, 0.18);
+}
+
+.pill-filter.active .pill-filter-count {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: inherit;
+}
+
+[data-bs-theme="dark"] .pill-filter.active .pill-filter-count {
+  background-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
 }
 
 /* Compact slide-out mobile drawer for dashboards (< 992px) */

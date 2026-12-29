@@ -6,6 +6,8 @@ import {
   HiOutlineBars3,
   HiOutlineBell,
   HiOutlineCheckBadge,
+  HiOutlineChevronDoubleLeft,
+  HiOutlineChevronDoubleRight,
   HiOutlineExclamationTriangle,
   HiOutlineLifebuoy,
   HiOutlineMagnifyingGlass,
@@ -25,7 +27,24 @@ export default function DashboardLayout({ children }) {
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const [adminPendingCount, setAdminPendingCount] = useState(0);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem("hamdail-sidebar-collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("hamdail-sidebar-collapsed", String(next));
+      } catch {
+        // Ignore storage failures
+      }
+      return next;
+    });
+  };
   const [quickSearch, setQuickSearch] = useState("");
   const contentRef = useRef(null);
 
@@ -172,7 +191,7 @@ export default function DashboardLayout({ children }) {
       <aside
         className={`offcanvas-lg offcanvas-start ${
           isAdmin ? "admin-surface" : isTenant ? "brand-surface" : "owner-surface"
-        } text-white sidebar-lg-fixed d-flex flex-column shadow${sidebarCollapsed ? " d-lg-none" : ""}`}
+        } text-white sidebar-lg-fixed d-flex flex-column shadow${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
         tabIndex="-1"
         id="dashboardSidebar"
         aria-labelledby="dashboardSidebarLabel"
@@ -207,23 +226,40 @@ export default function DashboardLayout({ children }) {
         </div>
 
         <div className="offcanvas-body d-flex flex-column flex-grow-1 p-3 overflow-y-auto">
-          <Link
-            to="/"
-            className="d-none d-lg-flex align-items-center gap-2 text-white text-decoration-none fw-bold fs-5 px-2 mb-4"
-          >
-            <img
-              src="/real-estate/hamdail-icon.png"
-              alt=""
-              width="34"
-              height="34"
-              className="rounded-circle object-fit-cover border border-light border-opacity-25"
-            />
-            <span>Hamdail</span>
-          </Link>
+          <div className="d-none d-lg-flex align-items-center justify-content-between sidebar-brand-row px-1 mb-4">
+            <Link
+              to="/"
+              className="d-flex align-items-center gap-2 text-white text-decoration-none fw-bold fs-5 overflow-hidden"
+              title="Hamdail Real Estate"
+            >
+              <img
+                src="/real-estate/hamdail-icon.png"
+                alt=""
+                width="34"
+                height="34"
+                className="rounded-circle object-fit-cover border border-light border-opacity-25 flex-shrink-0"
+              />
+              <span className="sidebar-label text-truncate">Hamdail</span>
+            </Link>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-light border-light border-opacity-25 d-inline-flex align-items-center justify-content-center p-1"
+              style={{ width: 30, height: 30 }}
+              onClick={toggleSidebarCollapsed}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {sidebarCollapsed ? (
+                <HiOutlineChevronDoubleRight size={15} aria-hidden="true" />
+              ) : (
+                <HiOutlineChevronDoubleLeft size={15} aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
           <Link
             to="/profile"
-            className="d-flex align-items-center gap-3 p-2 mb-4 rounded-3 border border-light border-opacity-10 bg-white bg-opacity-10 text-white text-decoration-none"
+            className="d-flex align-items-center gap-3 p-2 mb-4 rounded-3 border border-light border-opacity-10 bg-white bg-opacity-10 text-white text-decoration-none sidebar-profile-link"
             title={displayName}
           >
             {user?.profilePic ? (
@@ -242,7 +278,7 @@ export default function DashboardLayout({ children }) {
                 {initials}
               </span>
             )}
-            <span className="d-flex flex-column overflow-hidden">
+            <span className="d-flex flex-column overflow-hidden sidebar-profile-meta">
               <strong className="small text-truncate">{displayName}</strong>
               <span className="d-flex align-items-center gap-1 flex-wrap">
                 <span className="text-white-50 small">{roleLabel}</span>
@@ -282,7 +318,7 @@ export default function DashboardLayout({ children }) {
             <div className="d-flex align-items-center gap-2">
               <ThemeToggle className="btn-outline-light" />
               <select
-                className="form-select form-select-sm bg-dark bg-opacity-25 text-white border-light border-opacity-25 flex-grow-1"
+                className="form-select form-select-sm bg-dark bg-opacity-25 text-white border-light border-opacity-25 flex-grow-1 sidebar-lang-select"
                 value={language}
                 onChange={(event) => setLanguage(event.target.value)}
                 aria-label={copy.language}
@@ -296,16 +332,17 @@ export default function DashboardLayout({ children }) {
               to="/contact"
               className="btn btn-link nav-link text-start text-white-50 text-decoration-none d-flex align-items-center gap-2 px-2 py-2"
             >
-              <HiOutlineLifebuoy size={20} aria-hidden="true" />
-              <span>{copy.support}</span>
+              <HiOutlineLifebuoy size={20} className="flex-shrink-0" aria-hidden="true" />
+              <span className="sidebar-label">{copy.support}</span>
             </Link>
             <button
               type="button"
               className="btn btn-outline-light btn-sm d-flex align-items-center justify-content-center gap-2"
               onClick={handleLogout}
+              title={copy.signOut}
             >
-              <HiOutlineArrowRightOnRectangle size={18} aria-hidden="true" />
-              <span>{copy.signOut}</span>
+              <HiOutlineArrowRightOnRectangle size={18} className="flex-shrink-0" aria-hidden="true" />
+              <span className="sidebar-label">{copy.signOut}</span>
             </button>
           </div>
         </div>

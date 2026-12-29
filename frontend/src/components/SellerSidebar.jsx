@@ -33,6 +33,7 @@ export default function SellerSidebar() {
             key={item.path}
             to={item.path}
             end={item.key === "dashboard"}
+            title={t(`sidebar.owner.${item.key}`)}
             className={({ isActive }) => {
               const active =
                 isActive ||
@@ -43,7 +44,7 @@ export default function SellerSidebar() {
             }}
           >
             <Icon size={20} className="flex-shrink-0" aria-hidden="true" />
-            <span className="text-truncate">{t(`sidebar.owner.${item.key}`)}</span>
+            <span className="text-truncate sidebar-label">{t(`sidebar.owner.${item.key}`)}</span>
           </NavLink>
         );
       })}
