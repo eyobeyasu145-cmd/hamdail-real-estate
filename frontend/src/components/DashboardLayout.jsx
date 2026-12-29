@@ -20,6 +20,7 @@ import BuyerSidebar, { getNotificationIds, getReadNotificationsKey } from "./Buy
 import SellerSidebar from "./SellerSidebar";
 import ThemeToggle from "./common/ThemeToggle";
 import ProfileDropdown from "./common/ProfileDropdown";
+import NotificationBell from "./common/NotificationBell";
 
 export default function DashboardLayout({ children }) {
   const { user, token, logout } = useAuth();
@@ -436,28 +437,7 @@ export default function DashboardLayout({ children }) {
               </form>
             )}
 
-            <Link
-              to={
-                isAdmin
-                  ? "/admin/payments"
-                  : isTenant
-                    ? "/buyer-dashboard#notifications"
-                    : "/payment-history"
-              }
-              className="btn btn-outline-secondary btn-sm position-relative d-inline-flex align-items-center justify-content-center"
-              aria-label={copy.pendingAlerts}
-              title={copy.pendingAlerts}
-            >
-              <HiOutlineBell size={18} aria-hidden="true" />
-              {((isAdmin && adminPendingCount > 0) || (isTenant && tenantUnreadCount > 0)) && (
-                <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                  {(() => {
-                    const count = isAdmin ? adminPendingCount : tenantUnreadCount;
-                    return count > 99 ? "99+" : count;
-                  })()}
-                </span>
-              )}
-            </Link>
+            <NotificationBell />
 
             <ThemeToggle className="btn-outline-secondary" />
             <ProfileDropdown variant="auto" />

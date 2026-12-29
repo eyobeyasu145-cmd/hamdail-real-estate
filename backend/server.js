@@ -30,6 +30,7 @@ const [
   userRoutes,
   adminRoutes,
   contactRoutes,
+  notificationRoutes,
   uploads,
 ] = await Promise.all([
   import("express"),
@@ -43,6 +44,7 @@ const [
   import("./routes/user.routes.js"),
   import("./routes/admin.routes.js"),
   import("./routes/contact.routes.js"),
+  import("./routes/notification.routes.js"),
   import("./middleware/uploads.js"),
 ]);
 
@@ -91,6 +93,7 @@ app.use(
   adminRoutes.default,
 );
 app.use("/api/contact", contactRoutes.default);
+app.use("/api/notifications", notificationRoutes.default);
 
 app.get("/health", async (req, res) => {
   await prisma.$queryRaw`SELECT 1`;
