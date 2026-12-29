@@ -78,5 +78,8 @@
     "delete": "Delete",
     "edit": "Edit",
     "exportCsv": "Export CSV"
+  },
+  "footer": {
+    "copyright": "© 2026 Hamdail Real Estate • Dire Dawa University — Department of Computer Science"
   }
 }

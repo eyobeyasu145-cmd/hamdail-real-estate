@@ -25,6 +25,7 @@ import AdminPayments from "./pages/admin/AdminPayments";
 import AdminTenantWorkflows from "./pages/admin/AdminTenantWorkflows";
 import Profile from "./pages/shared/Profile";
 import { useAuth } from "./context/AuthContext";
+import { useTranslation } from "./context/LanguageContext";
 
 // Authentication
 import Login from "./pages/auth/Login";
@@ -51,6 +52,7 @@ function RequireRole({ roles, children }) {
 
 function App() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const isDashboardUser = ["buyer", "seller", "agent", "admin"].includes(
     user?.role,
@@ -321,8 +323,7 @@ function App() {
             {!isDashboardPath && (
               <footer className="bg-body border-top text-center py-4 mt-auto">
                 <small className="text-body-secondary">
-                  © {new Date().getFullYear()} Hamdail Real Estate. All rights
-                  reserved.
+                  {t("footer.copyright")}
                 </small>
               </footer>
             )}

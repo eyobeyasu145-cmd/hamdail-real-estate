@@ -77,7 +77,7 @@ export default function Auth() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { login } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const processedVerificationLink = useRef("");
   const messageRef = useRef(null);
   const [page, setPage] = useState(
@@ -787,7 +787,7 @@ export default function Auth() {
       </main>
 
       <footer className="text-center py-3 small text-white border-top border-light border-opacity-10" style={{ backgroundColor: "rgba(2, 6, 23, 0.35)" }}>
-        © 2026 Dire Dawa University - Department of Computer Science
+        {t("footer.copyright")}
       </footer>
     </div>
   );
