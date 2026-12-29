@@ -61,7 +61,7 @@ const PaymentReturn = () => {
               <div className="spinner-border text-success mb-3" role="status" />
               <h1 className="h4 fw-bold">Loading your request</h1>
               <p className="text-body-secondary mb-0">
-                Please wait while we load your demo request status.
+                Please wait while we load your payment request status.
               </p>
             </>
           ) : error ? (
@@ -101,7 +101,7 @@ const PaymentReturn = () => {
             <>
               <h1 className="h4 fw-bold text-success">Request sent for review</h1>
               <p className="text-body-secondary">
-                Your demo request for {payment.propertyTitle} is waiting for admin approval. No money was charged.
+                Your offline payment request for {payment.propertyTitle} is waiting for admin approval.
               </p>
               <div className="mx-auto my-3 p-3 rounded-3 bg-body-tertiary border text-start" style={{ maxWidth: 340 }}>
                 <div className="d-flex justify-content-between small text-body-secondary">
@@ -114,7 +114,7 @@ const PaymentReturn = () => {
                 </div>
                 <hr className="my-2" />
                 <div className="d-flex justify-content-between fw-bold small">
-                  <span>Amount shown (not paid)</span>
+                  <span>Total amount</span>
                   <span className="text-success">{formatPrice(payment.amount)}</span>
                 </div>
               </div>
@@ -124,9 +124,9 @@ const PaymentReturn = () => {
             </>
           ) : payment?.status === "approved" ? (
             <>
-              <h1 className="h4 fw-bold text-success">Demo request approved</h1>
+              <h1 className="h4 fw-bold text-success">Payment request approved</h1>
               <p className="text-body-secondary">
-                The admin approved the demo request for {payment.propertyTitle}. This does not confirm that any real money was paid.
+                The admin approved your payment request for {payment.propertyTitle}.
               </p>
               <Link className="btn btn-success" to="/payment-history">
                 View request history
@@ -137,7 +137,7 @@ const PaymentReturn = () => {
             <>
               <h1 className="h4 fw-bold text-danger">Request not approved</h1>
               <p className="text-body-secondary">
-                The demo request was not approved. No money was charged. The property may be available again.
+                The payment request was not approved. The property may be available again.
               </p>
               <Link className="btn btn-success" to="/properties">
                 Browse properties

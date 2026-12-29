@@ -145,7 +145,7 @@ export default function TenantWorkflowPanel({ properties = [] }) {
           ...lease.rentRequests.map((request) => ({
             id: `rent-${request.id}`,
             title: `Rent request ${request.status}`,
-            detail: `${lease.property.title} · ${request.periodKey} · demo only, no funds collected`,
+            detail: `${lease.property.title} · ${request.periodKey}`,
             updatedAt: request.updatedAt || request.createdAt,
           })),
           ...lease.maintenanceRequests.map((request) => ({
@@ -491,7 +491,7 @@ export default function TenantWorkflowPanel({ properties = [] }) {
                             ))}
                             {lease.rentRequests.map((request) => (
                               <span className="badge rounded-pill bg-body-secondary text-body-secondary fw-normal" key={request.id}>
-                                {request.periodKey} rent: {request.status} · ETB {Number(request.amount).toLocaleString("en-ET")} (demo)
+                                {request.periodKey} rent: {request.status} · ETB {Number(request.amount).toLocaleString("en-ET")}
                               </span>
                             ))}
                             {lease.maintenanceRequests.map((request) => (

@@ -321,7 +321,7 @@ const PropertyDetails = () => {
                       <p className="text-body-secondary small">
                         {listingIntent === "rent"
                           ? "Apply for this rental. The admin will review your application."
-                          : "Send a demo purchase request to the admin for approval. No money is charged."}
+                          : "Proceed to checkout to pay with Chapa or submit an offline payment request."}
                       </p>
                       {applicationMessage && (
                         <div className="alert alert-success py-2 small" role="status">{applicationMessage}</div>

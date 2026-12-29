@@ -207,12 +207,12 @@ export default function PaymentCheckout() {
                     <div className="d-flex justify-content-between align-items-start mb-2">
                       <HiClipboardDocumentCheck size={24} className="text-success" />
                       <span className="badge rounded-pill bg-warning-subtle text-warning-emphasis">
-                        Offline / Demo
+                        Offline
                       </span>
                     </div>
                     <strong className="d-block mb-1">Admin approval request</strong>
                     <span className="small text-body-secondary">
-                      Hold this listing and request admin review. No online charge is made.
+                      Hold this listing and submit a payment request for admin review.
                     </span>
                   </button>
                 </div>
@@ -227,9 +227,9 @@ export default function PaymentCheckout() {
                 </div>
               ) : (
                 <div className="alert alert-info mb-0" role="note">
-                  <strong className="d-block mb-1">Offline / demo process — no money charged online</strong>
+                  <strong className="d-block mb-1">Offline payment / office settlement</strong>
                   <span className="small">
-                    Submitting sends a request to the admin for review. The listing will be held while it is reviewed. Use this option for office settlement or academic demonstrations.
+                    Submitting holds the listing and sends your payment request to an admin for verification and approval.
                   </span>
                 </div>
               )}

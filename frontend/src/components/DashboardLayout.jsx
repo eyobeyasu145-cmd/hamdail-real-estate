@@ -80,6 +80,7 @@ export default function DashboardLayout({ children }) {
 
   const isAdmin = user?.role === "admin";
   const isTenant = user?.role === "buyer";
+  const isAgent = user?.role === "agent";
   const copy = {
     signOut: t("nav.signOut"),
     support: t("nav.support"),
@@ -229,10 +230,10 @@ export default function DashboardLayout({ children }) {
 
   return (
     <div className="dashboard-shell bg-body-tertiary">
-      {/* Unified responsive sidebar (Admin: #11382B emerald, Owner/Seller: #162A3E slate navy, Tenant: #0D3B2E green) */}
+      {/* Unified responsive sidebar (Admin: #11382B, Owner: #162A3E, Agent: #134E4A, Tenant: #0D3B2E) */}
       <aside
         className={`offcanvas-lg offcanvas-start ${
-          isAdmin ? "admin-surface" : isTenant ? "brand-surface" : "owner-surface"
+          isAdmin ? "admin-surface" : isTenant ? "brand-surface" : isAgent ? "agent-surface" : "owner-surface"
         } text-white sidebar-lg-fixed d-flex flex-column shadow${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
         tabIndex="-1"
         id="dashboardSidebar"

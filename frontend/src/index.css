@@ -85,6 +85,11 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
   background: linear-gradient(180deg, #162A3E 0%, #0F1E2E 100%);
 }
 
+/* Distinct Teal / Slate Agent theme */
+.agent-surface {
+  background: linear-gradient(180deg, #134E4A 0%, #0F2F33 100%);
+}
+
 /* Locked three-zone dashboard app shell on desktop */
 .dashboard-shell {
   min-height: 100vh;
@@ -289,6 +294,13 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
 .owner-surface .sidebar-nav .nav-link.active:hover,
 .owner-surface .sidebar-nav .nav-link.active:focus-visible {
   color: #162A3E;
+  background-color: #E9C46A;
+}
+
+.agent-surface .sidebar-nav .nav-link.active,
+.agent-surface .sidebar-nav .nav-link.active:hover,
+.agent-surface .sidebar-nav .nav-link.active:focus-visible {
+  color: #134E4A;
   background-color: #E9C46A;
 }
 

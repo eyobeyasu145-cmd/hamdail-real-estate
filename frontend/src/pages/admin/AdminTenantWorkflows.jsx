@@ -89,7 +89,7 @@ export default function AdminTenantWorkflows() {
     ? [
         { key: "applications", title: am ? "የኪራይ ማመልከቻዎች" : "Rental applications", items: data.applications },
         { key: "renewals", title: am ? "የውል እድሳቶች" : "Lease renewals", items: data.renewals },
-        { key: "rentRequests", title: am ? "የዴሞ ኪራይ ጥያቄዎች" : "Demo rent requests", items: data.rentRequests },
+        { key: "rentRequests", title: am ? "የኪራይ ክፍያ ጥያቄዎች" : "Rent payment requests", items: data.rentRequests },
         { key: "maintenanceRequests", title: am ? "ጥገና" : "Maintenance", items: data.maintenanceRequests },
         { key: "appointments", title: am ? "ቀጠሮዎች" : "Appointments", items: data.appointments },
       ]
@@ -121,9 +121,6 @@ export default function AdminTenantWorkflows() {
           </button>
         </header>
 
-        <div className="alert alert-info" role="note">
-          Rent requests are demo records only. Approving one does not collect or confirm receipt of money.
-        </div>
         {error && <div className="alert alert-warning" role="alert">{error}</div>}
         {notice && <div className="alert alert-success" role="status">{notice}</div>}
         {!data && !error && (
@@ -237,11 +234,8 @@ export default function AdminTenantWorkflows() {
 
                               {section.key === "rentRequests" && (
                                 <>
-                                  <p className="small text-body-secondary mb-1">
+                                  <p className="small text-body-secondary mb-3">
                                     {request.periodKey} · ETB {Number(request.amount).toLocaleString("en-ET")} · due {dateLabel(request.dueDate)}
-                                  </p>
-                                  <p className="small fw-semibold text-warning-emphasis mb-3">
-                                    Demo request only — no funds are collected.
                                   </p>
                                   <div className="d-flex flex-wrap gap-2">
                                     <button
@@ -249,7 +243,7 @@ export default function AdminTenantWorkflows() {
                                       disabled={busyId === request.id}
                                       onClick={() => update(request.id, `/api/tenants/admin/rent-requests/${request.id}/review`, { decision: "approve" })}
                                     >
-                                      Approve demo request
+                                      Approve request
                                     </button>
                                     <button
                                       className="btn btn-outline-danger btn-sm"

@@ -229,7 +229,8 @@ function Profile() {
   ];
 
   const isAdmin = user?.role === "admin";
-  const isOwner = user?.role === "seller" || user?.role === "agent";
+  const isOwner = user?.role === "seller";
+  const isAgent = user?.role === "agent";
 
   return (
     <div className="container py-4" style={{ maxWidth: 860 }}>
@@ -254,7 +255,7 @@ function Profile() {
         {/* Identity hero card */}
         <section className="card border shadow-sm rounded-4 overflow-hidden" aria-labelledby="profile-name">
           <div
-            className={isAdmin ? "admin-surface" : isOwner ? "owner-surface" : "brand-surface"}
+            className={isAdmin ? "admin-surface" : isAgent ? "agent-surface" : isOwner ? "owner-surface" : "brand-surface"}
             style={{ height: 84 }}
           />
           <div className="card-body d-flex flex-wrap align-items-center gap-3 px-4 pb-4 pt-0">
