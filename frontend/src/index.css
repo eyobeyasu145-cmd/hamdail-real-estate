@@ -85,14 +85,54 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
   background: linear-gradient(180deg, #162A3E 0%, #0F1E2E 100%);
 }
 
+/* Locked three-zone dashboard app shell on desktop */
+.dashboard-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+.dashboard-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dashboard-content {
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
 /* Fixed desktop sidebar inside Bootstrap offcanvas-lg */
 @media (min-width: 992px) {
+  .dashboard-shell {
+    position: fixed;
+    inset: 0;
+    flex-direction: row;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .dashboard-main {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .dashboard-content {
+    overflow-y: auto;
+    height: 100%;
+  }
+
   .sidebar-lg-fixed {
     width: 260px !important;
     flex: 0 0 260px;
-    height: 100vh;
-    position: sticky;
-    top: 0;
+    height: 100% !important;
+    overflow-y: auto;
   }
 }
 

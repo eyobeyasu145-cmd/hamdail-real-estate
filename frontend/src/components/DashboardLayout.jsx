@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   HiOutlineArrowLeft,
@@ -27,6 +27,7 @@ export default function DashboardLayout({ children }) {
   const [adminPendingCount, setAdminPendingCount] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [quickSearch, setQuickSearch] = useState("");
+  const contentRef = useRef(null);
 
   const cleanupMobileDrawer = () => {
     const sidebarEl = document.getElementById("dashboardSidebar");
@@ -49,6 +50,9 @@ export default function DashboardLayout({ children }) {
 
   useEffect(() => {
     cleanupMobileDrawer();
+    if (!hash && contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
     return () => {
       cleanupMobileDrawer();
     };
@@ -163,7 +167,7 @@ export default function DashboardLayout({ children }) {
   };
 
   return (
-    <div className="d-lg-flex min-vh-100 bg-body-tertiary overflow-x-hidden">
+    <div className="dashboard-shell bg-body-tertiary">
       {/* Unified responsive sidebar (Admin: #11382B emerald, Owner/Seller: #162A3E slate navy, Tenant: #0D3B2E green) */}
       <aside
         className={`offcanvas-lg offcanvas-start ${
@@ -307,9 +311,9 @@ export default function DashboardLayout({ children }) {
         </div>
       </aside>
 
-      {/* Main content area */}
-      <div className="flex-grow-1 d-flex flex-column min-w-0">
-        <header className="sticky-top bg-body border-bottom px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-2 shadow-sm">
+      {/* Main content area (Zone 2 fixed header + Zone 3 scrollable body) */}
+      <div className="dashboard-main">
+        <header className="flex-shrink-0 sticky-top z-3 bg-body border-bottom px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-2 shadow-sm">
           <div className="d-flex align-items-center gap-2 min-w-0">
             <button
               type="button"
@@ -386,7 +390,7 @@ export default function DashboardLayout({ children }) {
           </div>
         </header>
 
-        <div className="flex-grow-1">{children}</div>
+        <div ref={contentRef} className="dashboard-content">{children}</div>
       </div>
     </div>
   );
