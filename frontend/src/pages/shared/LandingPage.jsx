@@ -4,51 +4,43 @@ import {
   HiOfficeBuilding,
   HiHome,
   HiShieldCheck,
-  HiLightningBolt,
   HiCurrencyDollar,
-  HiVideoCamera,
   HiArrowRight,
   HiSearch,
+  HiPhone,
 } from "react-icons/hi";
 import PropertyCard from "../../components/common/PropertyCard";
 import { useLanguage } from "../../context/LanguageContext";
 import { API_URL } from "../../api";
 
 const categories = [
-  { name: "Modern Flats", am: "ዘመናዊ አፓርትመንት", type: "flat", icon: HiOfficeBuilding },
-  { name: "Luxury Villas", am: "የቅንጦት ቪላ", type: "villa", icon: HiHome },
-  { name: "Penthouse", am: "ፔንትሀውስ", type: "penthouse", icon: HiOfficeBuilding },
-  { name: "Commercial", am: "የንግድ ንብረት", type: "commercial", icon: HiOfficeBuilding },
+  { name: "House", am: "መኖሪያ ቤት", types: ["house"], query: "house", icon: HiHome },
+  { name: "Apartment", am: "አፓርትመንት", types: ["apartment", "flat"], query: "apartment", icon: HiOfficeBuilding },
+  { name: "Villa", am: "ቪላ", types: ["villa"], query: "villa", icon: HiHome },
+  { name: "Office / Commercial", am: "ቢሮ / ንግድ", types: ["office", "commercial", "shop"], query: "office", icon: HiOfficeBuilding },
 ];
 
 const features = [
   {
-    title: "Verified Trust",
-    amTitle: "የተረጋገጠ እምነት",
-    desc: "Listings checked for ownership, condition, and legality.",
-    amDesc: "ባለቤትነት፣ ሁኔታ እና ህጋዊነት የተረጋገጡ ንብረቶች።",
+    title: "Verified Ownership",
+    amTitle: "የተረጋገጠ ባለቤትነት",
+    desc: "Every listing is reviewed with ownership documents before publishing.",
+    amDesc: "እያንዳንዱ ንብረት ከመለጠፉ በፊት በሰነድ ይረጋገጣል።",
     icon: HiShieldCheck,
   },
   {
-    title: "Smart Search",
-    amTitle: "ብልህ ፍለጋ",
-    desc: "Find properties that match your preferences.",
-    amDesc: "ከምርጫዎችዎ ጋር የሚገጣጠሙ ንብረቶችን ያግኙ።",
-    icon: HiLightningBolt,
+    title: "Direct Owner Contact",
+    amTitle: "ቀጥተኛ የባለቤት ግንኙነት",
+    desc: "Call, message, or schedule a viewing directly with property owners.",
+    amDesc: "ከባለቤቶች ጋር በቀጥታ ይደውሉ ወይም ቀጠሮ ይያዙ።",
+    icon: HiPhone,
   },
   {
-    title: "Best Value",
-    amTitle: "ምርጥ ዋጋ",
-    desc: "Explore competitive prices and direct-owner listings.",
-    amDesc: "ተወዳዳሪ ዋጋዎችን እና ከባለቤት ቀጥታ ንብረቶችን ያስሱ።",
+    title: "Transparent ETB Pricing",
+    amTitle: "ግልጽ የብር ዋጋ",
+    desc: "Clear prices in ETB with itemized VAT and fee details.",
+    amDesc: "ግልጽ የብር ዋጋ እና የተዘረዘረ ታክስና ክፍያ።",
     icon: HiCurrencyDollar,
-  },
-  {
-    title: "Virtual Tours",
-    amTitle: "ምናባዊ ጉብኝት",
-    desc: "Explore properties from the comfort of your home.",
-    amDesc: "ከቤትዎ በመቀመጥ ንብረቶችን ያስሱ።",
-    icon: HiVideoCamera,
   },
 ];
 
@@ -138,13 +130,13 @@ function LandingPage() {
   };
 
   return (
-    <div className="bg-body-tertiary">
+    <div style={{ backgroundColor: "var(--bs-tertiary-bg)" }}>
       {/* Hero */}
       <section
         className="text-white text-center py-5"
         style={{
           backgroundImage:
-            'linear-gradient(145deg, rgba(13, 59, 46, 0.78) 0%, rgba(15, 23, 42, 0.84) 100%), url("/real-estate/dire-dawa-hero.jpg")',
+            'linear-gradient(180deg, rgba(13, 59, 46, 0.80) 0%, rgba(15, 23, 42, 0.72) 72%, rgba(15, 23, 42, 0.88) 100%), url("/real-estate/dire-dawa-hero.jpg")',
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
@@ -221,7 +213,7 @@ function LandingPage() {
                 >
                   <option value="">{copy.allTypes}</option>
                   {categories.map((cat) => (
-                    <option key={cat.type} value={cat.type}>
+                    <option key={cat.query} value={cat.query}>
                       {amharic ? cat.am : cat.name}
                     </option>
                   ))}
@@ -252,20 +244,6 @@ function LandingPage() {
               </button>
             ))}
           </div>
-
-          <div className="row g-3 mt-4 mx-auto" style={{ maxWidth: 760 }}>
-            {copy.trust.map(([title, detail]) => (
-              <div className="col-12 col-md-4" key={title}>
-                <div
-                  className="p-3 rounded-3 border border-light border-opacity-25 h-100"
-                  style={{ backgroundColor: "rgba(15, 23, 42, 0.62)", backdropFilter: "blur(6px)" }}
-                >
-                  <strong className="d-block small text-white">{title}</strong>
-                  <span className="small text-white" style={{ opacity: 0.9 }}>{detail}</span>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -275,13 +253,15 @@ function LandingPage() {
         <div className="row g-3 g-md-4">
           {categories.map((cat) => {
             const Icon = cat.icon;
-            const count = properties.filter((p) => p.propertyType === cat.type).length;
+            const count = properties.filter((p) =>
+              cat.types.includes(String(p.propertyType || "").toLowerCase()),
+            ).length;
             return (
-              <div className="col-6 col-lg-3" key={cat.type}>
+              <div className="col-6 col-lg-3" key={cat.query}>
                 <button
                   type="button"
                   className="card card-hover border shadow-sm rounded-4 w-100 h-100 p-4 text-center bg-body"
-                  onClick={() => navigate(`/properties?propertyType=${cat.type}`)}
+                  onClick={() => navigate(`/properties?propertyType=${cat.query}`)}
                 >
                   <span
                     className="rounded-4 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mx-auto mb-3 fs-3"
@@ -335,7 +315,7 @@ function LandingPage() {
           {features.map((feature) => {
             const Icon = feature.icon;
             return (
-              <div className="col-12 col-md-6 col-lg-3" key={feature.title}>
+              <div className="col-12 col-md-4" key={feature.title}>
                 <article className="card card-hover border shadow-sm rounded-4 h-100 p-4">
                   <div
                     className="rounded-4 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3 fs-3"

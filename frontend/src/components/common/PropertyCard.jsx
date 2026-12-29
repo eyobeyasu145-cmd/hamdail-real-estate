@@ -88,17 +88,21 @@ const PropertyCard = ({ property }) => {
         <div className="d-flex flex-wrap justify-content-between gap-2 border-top border-bottom py-2 mb-3 text-body-secondary small">
           {type !== "commercial" && (
             <>
-              <span className="d-inline-flex align-items-center gap-1">
-                <HiHome className="text-success" />
-                {bhk != null ? `${bhk} Beds` : "Beds —"}
-              </span>
-              <span>{bathrooms != null ? `${bathrooms} Baths` : "Baths —"}</span>
+              {bhk != null && (
+                <span className="d-inline-flex align-items-center gap-1">
+                  <HiHome className="text-success" />
+                  {bhk} Beds
+                </span>
+              )}
+              {bathrooms != null && <span>{bathrooms} Baths</span>}
             </>
           )}
-          <span className="d-inline-flex align-items-center gap-1">
-            <HiArrowsExpand className="text-success" />
-            {areaSize != null ? `${areaSize} m²` : "Area —"}
-          </span>
+          {areaSize != null && (
+            <span className="d-inline-flex align-items-center gap-1">
+              <HiArrowsExpand className="text-success" />
+              {areaSize} m²
+            </span>
+          )}
         </div>
 
         <div className="mt-auto d-flex justify-content-between align-items-center gap-2">
