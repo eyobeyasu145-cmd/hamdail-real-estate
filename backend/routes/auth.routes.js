@@ -51,9 +51,22 @@ class AuthEmailDeliveryError extends Error {
   }
 }
 
+function resolveJwtExpiresIn(rawValue) {
+  const value = String(rawValue ?? "").trim();
+  if (!value) return "7d";
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    return Number.isFinite(seconds) && seconds >= 3600 ? seconds : "7d";
+  }
+  if (/^\d+\s*(ms|s|m|h|d|w|y)$/i.test(value)) {
+    return value.replace(/\s+/g, "");
+  }
+  return "7d";
+}
+
 function signToken(user) {
   return jwt.sign({ sub: user.id, ver: user.tokenVersion }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+    expiresIn: resolveJwtExpiresIn(process.env.JWT_EXPIRES_IN),
   });
 }
 
