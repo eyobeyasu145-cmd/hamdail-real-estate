@@ -14,7 +14,7 @@ if (!process.env.DATABASE_URL?.trim() && process.env.DIRECT_URL?.trim()) {
     "DATABASE_URL is not set; using DIRECT_URL for runtime. A pooled DATABASE_URL is recommended.",
   );
 }
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+if (!process.env.JWT_SECRET?.trim() || process.env.JWT_SECRET.trim().length < 32) {
   throw new Error("JWT_SECRET must be configured with at least 32 characters.");
 }
 
@@ -192,7 +192,6 @@ async function provisionAdmin() {
       status: "active",
       emailVerified: true,
       phone,
-      tokenVersion: { increment: 1 },
     },
     create: {
       name: process.env.ADMIN_NAME?.trim() || "Administrator",
@@ -244,7 +243,6 @@ async function provisionOwner() {
       status: "active",
       emailVerified: true,
       phone,
-      tokenVersion: { increment: 1 },
     },
     create: {
       name,
@@ -299,7 +297,6 @@ async function provisionAgent() {
       status: "active",
       emailVerified: true,
       phone,
-      tokenVersion: { increment: 1 },
     },
     create: {
       name,

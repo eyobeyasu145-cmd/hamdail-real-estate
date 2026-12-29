@@ -65,7 +65,7 @@ function resolveJwtExpiresIn(rawValue) {
 }
 
 function signToken(user) {
-  return jwt.sign({ sub: user.id, ver: user.tokenVersion }, process.env.JWT_SECRET, {
+  return jwt.sign({ sub: user.id, ver: user.tokenVersion }, process.env.JWT_SECRET?.trim(), {
     expiresIn: resolveJwtExpiresIn(process.env.JWT_EXPIRES_IN),
   });
 }

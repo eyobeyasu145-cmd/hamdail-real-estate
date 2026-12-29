@@ -48,6 +48,7 @@ export function AuthProvider({ children }) {
         localStorage.getItem("token") === sentToken &&
         !redirectingRef.current
       ) {
+        console.error("401 from:", url);
         redirectingRef.current = true;
         setUser(null);
         setToken(null);

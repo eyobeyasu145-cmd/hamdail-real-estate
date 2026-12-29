@@ -11,7 +11,7 @@ export async function optionalAuth(req, res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, process.env.JWT_SECRET?.trim());
     if (typeof payload === "string" || typeof payload.sub !== "string") {
       return res.status(401).json({ message: "Your sign-in has expired. Please sign in again." });
     }
