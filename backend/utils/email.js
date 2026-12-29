@@ -88,16 +88,32 @@ async function sendEmail({ to, subject, text, html }) {
   });
 }
 
-export async function sendAuthCodeEmail({ email, code }) {
+export async function sendAuthCodeEmail({ email, code, resetUrl }) {
+  const safeResetUrl = resetUrl ? resetUrl.replace(/"/g, "&quot;") : "";
   await sendEmail({
     to: email,
-    subject: "Your Hamdail Real Estate password reset code",
+    subject: "Reset your Hamdail Real Estate password",
     text: [
-      `Use this code to reset your password: ${code}`,
+      `Use this 6-digit code to reset your password: ${code}`,
+      ...(resetUrl ? ["", "Or open this link directly:", resetUrl] : []),
       "",
       "This code expires in 10 minutes and can only be used once.",
-      "If you did not request this, you can ignore this email.",
+      "If you did not request this, you can safely ignore this email.",
     ].join("\n"),
+    html: [
+      "<div style=\"font-family: Arial, sans-serif; line-height: 1.6; color: #17231f; max-width: 560px; margin: 0 auto;\">",
+      "<h2 style=\"color: #145342; margin-bottom: 12px;\">Reset your Hamdail Real Estate password</h2>",
+      "<p>Use this 6-digit code to reset your password:</p>",
+      `<p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #0d3b2e; background: #eef2f0; display: inline-block; padding: 10px 20px; border-radius: 8px; margin: 12px 0;">${code}</p>`,
+      ...(safeResetUrl
+        ? [
+            `<p style="margin: 20px 0;"><a href="${safeResetUrl}" style="display:inline-block;padding:12px 20px;background:#145342;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Open Reset Password Page</a></p>`,
+            `<p style="font-size:13px;color:#475569;">Or copy this link into your browser:<br/><a href="${safeResetUrl}" style="color:#145342;">${resetUrl}</a></p>`,
+          ]
+        : []),
+      "<p style=\"font-size:12px;color:#64748b;margin-top:24px;\">This code expires in 10 minutes and can only be used once. If you did not request a password reset, you can safely ignore this email.</p>",
+      "</div>",
+    ].join(""),
   });
 }
 

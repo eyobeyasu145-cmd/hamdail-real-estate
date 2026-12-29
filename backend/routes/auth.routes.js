@@ -129,7 +129,19 @@ async function requestAuthCredential(user, purpose) {
         verificationUrl: verificationUrl.toString(),
       });
     } else {
-      await sendAuthCodeEmail({ email: user.email, code: requestedCredential.credential });
+      const frontendUrl = (
+        process.env.FRONTEND_URL || "http://localhost:5173"
+      )
+        .split(",")[0]
+        .trim();
+      const resetUrl = new URL("/reset-password", frontendUrl);
+      resetUrl.searchParams.set("email", user.email);
+      resetUrl.searchParams.set("code", requestedCredential.credential);
+      await sendAuthCodeEmail({
+        email: user.email,
+        code: requestedCredential.credential,
+        resetUrl: resetUrl.toString(),
+      });
     }
   } catch (error) {
     const keepLocalVerificationCredential =
@@ -421,20 +433,43 @@ router.post("/resend-verification", codeRequestLimiter, async (req, res) => {
 
 router.post("/forgot-password", codeRequestLimiter, async (req, res) => {
   const email = String(requestBody(req).email || "").trim().toLowerCase();
-  if (validEmail(email)) {
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (user?.emailVerified && user.status === "active") {
-      try {
-        await requestAuthCredential(user, "password_reset");
-      } catch (error) {
-        if (!(error instanceof AuthEmailDeliveryError)) throw error;
-        logEmailFailure(error);
-      }
-    }
+  if (!validEmail(email)) {
+    return res.status(400).json({ message: "Enter a valid email address." });
   }
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    return res.status(404).json({
+      code: "EMAIL_NOT_FOUND",
+      message: "No account found with this email address. Please register first.",
+    });
+  }
+  if (user.status !== "active") {
+    return res.status(403).json({
+      message: "This account is inactive. Contact support for help.",
+    });
+  }
+  if (!user.emailVerified) {
+    return res.status(403).json({
+      code: "EMAIL_NOT_VERIFIED",
+      email: user.email,
+      message: "Please verify your email address before resetting your password.",
+    });
+  }
+
+  try {
+    await requestAuthCredential(user, "password_reset");
+  } catch (error) {
+    if (!(error instanceof AuthEmailDeliveryError)) throw error;
+    logEmailFailure(error);
+    return res.status(500).json({
+      message: "We couldn't send the password reset email right now. Please try again later.",
+    });
+  }
+
   return res.json({
     success: true,
-    message: "If a verified account matches that email, a password reset code will be sent.",
+    message: "We sent a 6-digit password reset code to your email.",
   });
 });
 

@@ -106,8 +106,22 @@ export default function Auth() {
       ? "Session expired, please sign in again."
       : "";
   });
+  const [messageTone, setMessageTone] = useState("info");
+  const [showRegisterHint, setShowRegisterHint] = useState(false);
   const [loading, setLoading] = useState(false);
   const amharic = language === "am";
+
+  useEffect(() => {
+    if (!pathname.startsWith("/reset-password")) return;
+    const params = new URLSearchParams(search);
+    const paramEmail = params.get("email");
+    const paramCode = params.get("code");
+    if (paramEmail) setEmail(paramEmail);
+    if (paramCode && /^\d{6}$/.test(paramCode)) {
+      setCode(paramCode);
+      setResetCodeSent(true);
+    }
+  }, [pathname, search]);
 
   useEffect(() => {
     if (message && messageRef.current) {
@@ -271,20 +285,28 @@ export default function Auth() {
     event.preventDefault();
     setLoading(true);
     setMessage("");
+    setShowRegisterHint(false);
     try {
       if (!resetCodeSent) {
         const result = await postAuth("forgot-password", { email });
         setResetCodeSent(true);
-        setMessage(result.message);
+        setMessageTone("success");
+        setMessage(
+          amharic
+            ? "ባለ 6 አሃዝ የዳግም ማስጀመሪያ ኮድ ወደ ኢሜይልዎ ልከናል። እባክዎ የገቢ መልዕክት ሳጥንዎን (Inbox) እና ስፓም/ጃንክ አቃፊዎን ይመልከቱ።"
+            : `${result.message} Please check your Inbox as well as your Spam or Junk folder.`,
+        );
         return;
       }
 
       const passwordError = checkPasswordStrength(password);
       if (passwordError) {
+        setMessageTone("danger");
         setMessage(passwordError);
         return;
       }
       if (password !== confirmPassword) {
+        setMessageTone("danger");
         setMessage("Passwords do not match.");
         return;
       }
@@ -295,8 +317,11 @@ export default function Auth() {
       setConfirmPassword("");
       setCode("");
       setResetCodeSent(false);
+      setMessageTone("success");
       setMessage(result.message);
     } catch (error) {
+      setMessageTone("danger");
+      setShowRegisterHint(error.code === "EMAIL_NOT_FOUND");
       setMessage(error.message || "Unable to reset your password.");
     } finally {
       setLoading(false);
@@ -319,6 +344,8 @@ export default function Auth() {
   const changePage = (nextPage) => {
     setPage(nextPage);
     setMessage("");
+    setMessageTone("info");
+    setShowRegisterHint(false);
     setPassword("");
     setConfirmPassword("");
     setCode("");
@@ -603,8 +630,21 @@ export default function Auth() {
           {page === "reset" && (
             <form onSubmit={handleResetPassword}>
               {message && (
-                <div ref={messageRef} className="alert alert-info small py-2 mb-3" role="alert">
-                  {message}
+                <div
+                  ref={messageRef}
+                  className={`alert alert-${messageTone === "success" ? "success" : messageTone === "danger" ? "danger" : "info"} small py-2 mb-3`}
+                  role="alert"
+                >
+                  <div>{message}</div>
+                  {showRegisterHint && (
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 fw-semibold mt-1 text-decoration-underline"
+                      onClick={() => changePage("register")}
+                    >
+                      {amharic ? "መለያ ይፍጠሩ" : "Create an account"}
+                    </button>
+                  )}
                 </div>
               )}
               <div className="mb-3">
