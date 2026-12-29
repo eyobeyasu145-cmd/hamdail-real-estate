@@ -288,7 +288,7 @@ export default function Auth() {
     setShowRegisterHint(false);
     try {
       if (!resetCodeSent) {
-        const result = await postAuth("forgot-password", { email });
+        const result = await postAuth("forgot-password", { email, phone });
         setResetCodeSent(true);
         setMessageTone("success");
         setMessage(
@@ -332,7 +332,7 @@ export default function Auth() {
     setLoading(true);
     setMessage("");
     try {
-      const result = await postAuth("forgot-password", { email });
+      const result = await postAuth("forgot-password", { email, phone });
       setMessage(result.message);
     } catch (error) {
       setMessage(error.message || "Unable to request a password reset code.");
@@ -655,9 +655,29 @@ export default function Auth() {
               </div>
 
               {!resetCodeSent ? (
-                <button className="btn btn-auth-emerald w-100 py-2" type="submit" disabled={loading}>
-                  {loading ? (amharic ? "በመላክ ላይ…" : "Sending code...") : amharic ? "የዳግም ማስጀመሪያ ኮድ ላክ" : "Send reset code"}
-                </button>
+                <>
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold text-white" htmlFor="reset-phone">
+                      {amharic ? "የተመዘገበ ስልክ ቁጥር" : "Registered phone number"}
+                    </label>
+                    <input
+                      id="reset-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      className="form-control auth-input py-2 px-3"
+                      placeholder="0911223344"
+                      maxLength={10}
+                      pattern="0[79][0-9]{8}"
+                      title="Enter a valid 10-digit Ethiopian phone number starting with 09 or 07."
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      required
+                    />
+                  </div>
+                  <button className="btn btn-auth-emerald w-100 py-2" type="submit" disabled={loading}>
+                    {loading ? (amharic ? "በመላክ ላይ…" : "Sending code...") : amharic ? "የዳግም ማስጀመሪያ ኮድ ላክ" : "Send reset code"}
+                  </button>
+                </>
               ) : (
                 <>
                   <p className="small" style={{ color: "#94a3b8" }}>

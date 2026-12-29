@@ -432,7 +432,8 @@ router.post("/resend-verification", codeRequestLimiter, async (req, res) => {
 });
 
 router.post("/forgot-password", codeRequestLimiter, async (req, res) => {
-  const email = String(requestBody(req).email || "").trim().toLowerCase();
+  const body = requestBody(req);
+  const email = String(body.email || "").trim().toLowerCase();
   if (!validEmail(email)) {
     return res.status(400).json({ message: "Enter a valid email address." });
   }
@@ -443,6 +444,25 @@ router.post("/forgot-password", codeRequestLimiter, async (req, res) => {
       code: "EMAIL_NOT_FOUND",
       message: "No account found with this email address. Please register first.",
     });
+  }
+  if (user.phone) {
+    const rawPhone = String(body.phone || "").trim();
+    if (!rawPhone) {
+      return res.status(400).json({
+        message: "Enter your registered 10-digit phone number to verify your identity.",
+      });
+    }
+    let normalizedPhone;
+    try {
+      normalizedPhone = normalizePhoneNumber(rawPhone);
+    } catch (error) {
+      return res.status(400).json({ message: error.message });
+    }
+    if (normalizedPhone !== String(user.phone).replace(/\D/g, "")) {
+      return res.status(400).json({
+        message: "The phone number does not match our records for this account.",
+      });
+    }
   }
   if (user.status !== "active") {
     return res.status(403).json({

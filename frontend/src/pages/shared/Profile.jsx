@@ -19,7 +19,7 @@ const PROFILE_IMAGE_TYPES = new Set([
 ]);
 
 function Profile() {
-  const { user, setUser, token } = useAuth();
+  const { user, setUser, token, login } = useAuth();
   const { language } = useLanguage();
   const am = language === "am";
 
@@ -94,7 +94,56 @@ function Profile() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [removeProfilePic, setRemoveProfilePic] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
   const profilePhotoInput = useRef(null);
+
+  const handlePasswordChangeSubmit = async (event) => {
+    event.preventDefault();
+    setPasswordError("");
+    setPasswordSuccess("");
+    if (passwordForm.newPassword.length < 8 || passwordForm.newPassword.length > 64) {
+      setPasswordError("Use 8 to 64 characters for your new password.");
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      const response = await fetch(`${API_URL}/api/users/change-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Could not update password.");
+      if (result.user && result.token) {
+        login(result.user, result.token);
+      }
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setPasswordSuccess(result.message || "Your password has been updated.");
+      setShowPasswordForm(false);
+    } catch (err) {
+      setPasswordError(err.message || "Could not update password.");
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
 
   const [formData, setFormData] = useState({
     name: user?.name || "",
@@ -456,14 +505,90 @@ function Profile() {
 
         {/* Security card */}
         <section className="card border shadow-sm rounded-4" aria-labelledby="profile-security-title">
-          <div className="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
-              <h2 className="h6 fw-bold mb-1" id="profile-security-title">{copy.securityTitle}</h2>
-              <p className="text-body-secondary small mb-0">{copy.securityDesc}</p>
+          <div className="card-body p-4">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+              <div>
+                <h2 className="h6 fw-bold mb-1" id="profile-security-title">{copy.securityTitle}</h2>
+                <p className="text-body-secondary small mb-0">{copy.securityDesc}</p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm fw-semibold"
+                onClick={() => {
+                  setPasswordError("");
+                  setPasswordSuccess("");
+                  setShowPasswordForm((prev) => !prev);
+                }}
+              >
+                {showPasswordForm ? copy.cancel : copy.changePassword}
+              </button>
             </div>
-            <Link to="/reset-password" className="btn btn-outline-secondary btn-sm fw-semibold">
-              {copy.changePassword}
-            </Link>
+
+            {passwordSuccess && (
+              <div className="alert alert-success small py-2 mt-3 mb-0" role="status">
+                {passwordSuccess}
+              </div>
+            )}
+
+            {showPasswordForm && (
+              <form className="row g-3 mt-2 pt-3 border-top" onSubmit={handlePasswordChangeSubmit}>
+                {passwordError && (
+                  <div className="col-12">
+                    <div className="alert alert-danger small py-2 mb-0" role="alert">
+                      {passwordError}
+                    </div>
+                  </div>
+                )}
+                <div className="col-12 col-md-4">
+                  <label className="form-label small fw-semibold" htmlFor="current-password">
+                    {am ? "የአሁኑ የይለፍ ቃል" : "Current password"}
+                  </label>
+                  <input
+                    id="current-password"
+                    type="password"
+                    className="form-control form-control-sm"
+                    value={passwordForm.currentPassword}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="col-12 col-md-4">
+                  <label className="form-label small fw-semibold" htmlFor="new-password">
+                    {am ? "አዲስ የይለፍ ቃል (8–64)" : "New password (8–64)"}
+                  </label>
+                  <input
+                    id="new-password"
+                    type="password"
+                    className="form-control form-control-sm"
+                    minLength={8}
+                    maxLength={64}
+                    value={passwordForm.newPassword}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="col-12 col-md-4">
+                  <label className="form-label small fw-semibold" htmlFor="confirm-new-password">
+                    {am ? "አዲስ የይለፍ ቃል ያረጋግጡ" : "Confirm new password"}
+                  </label>
+                  <input
+                    id="confirm-new-password"
+                    type="password"
+                    className="form-control form-control-sm"
+                    minLength={8}
+                    maxLength={64}
+                    value={passwordForm.confirmPassword}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="col-12 d-flex justify-content-end gap-2">
+                  <button type="submit" className="btn btn-success btn-sm" disabled={passwordBusy}>
+                    {passwordBusy ? copy.saving : copy.changePassword}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </section>
 
