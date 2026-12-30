@@ -235,7 +235,7 @@ export default function DashboardLayout({ children }) {
       <aside
         className={`offcanvas-lg offcanvas-start ${
           isAdmin ? "admin-surface" : isTenant ? "brand-surface" : isAgent ? "agent-surface" : "owner-surface"
-        } text-white sidebar-lg-fixed d-flex flex-column shadow${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
+        } text-white sidebar-lg-fixed d-lg-flex flex-lg-column shadow${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
         tabIndex="-1"
         id="dashboardSidebar"
         aria-labelledby="dashboardSidebarLabel"

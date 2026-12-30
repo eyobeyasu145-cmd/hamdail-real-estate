@@ -180,39 +180,43 @@ export default function AdminPayments() {
           </button>
         </div>
 
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-          <div className="d-flex flex-wrap gap-2" role="tablist" aria-label="Filter payment requests">
-            {[
-              ["all", am ? "ሁሉም" : "All", counts.all],
-              ["awaiting_approval", am ? "በመጠባበቅ ላይ" : "Pending", counts.awaiting_approval],
-              ["approved", am ? "የተፈቀዱ" : "Approved", counts.approved],
-              ["rejected", am ? "ውድቅ" : "Rejected", counts.rejected],
-            ].map(([key, label, count]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={filter === key}
-                className={`pill-filter${filter === key ? " active" : ""}`}
-                onClick={() => setFilter(key)}
-              >
-                <span>{label}</span>
-                <span className="pill-filter-count">{count}</span>
-              </button>
-            ))}
+        <div className="row g-2 align-items-center mb-4">
+          <div className="col-12 col-md">
+            <div className="d-flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Filter payment requests">
+              {[
+                ["all", am ? "ሁሉም" : "All", counts.all],
+                ["awaiting_approval", am ? "በመጠባበቅ ላይ" : "Pending", counts.awaiting_approval],
+                ["approved", am ? "የተፈቀዱ" : "Approved", counts.approved],
+                ["rejected", am ? "ውድቅ" : "Rejected", counts.rejected],
+              ].map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === key}
+                  className={`pill-filter text-nowrap flex-shrink-0${filter === key ? " active" : ""}`}
+                  onClick={() => setFilter(key)}
+                >
+                  <span>{label}</span>
+                  <span className="pill-filter-count">{count}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="input-group input-group-sm" style={{ maxWidth: 260 }}>
-            <span className="input-group-text bg-body border-end-0">
-              <HiOutlineMagnifyingGlass size={14} aria-hidden="true" />
-            </span>
-            <input
-              type="search"
-              className="form-control border-start-0"
-              placeholder={am ? "ንብረት፣ ደንበኛ ወይም ማጣቀሻ…" : "Search property, client, ref..."}
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-            />
+          <div className="col-12 col-md-auto">
+            <div className="input-group input-group-sm">
+              <span className="input-group-text bg-body border-end-0">
+                <HiOutlineMagnifyingGlass size={14} aria-hidden="true" />
+              </span>
+              <input
+                type="search"
+                className="form-control border-start-0"
+                placeholder={am ? "ንብረት፣ ደንበኛ ወይም ማጣቀሻ…" : "Search property, client, ref..."}
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+              />
+            </div>
           </div>
         </div>
 

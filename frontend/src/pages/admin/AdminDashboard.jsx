@@ -407,22 +407,22 @@ export default function AdminDashboard() {
                       <Link
                         key={item.id}
                         to={item.to}
-                        className="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-start gap-3 py-3"
+                        className="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-start gap-2 py-3"
                       >
-                        <div className="min-w-0">
-                          <div className="d-flex align-items-center gap-2 mb-1">
-                            <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
+                        <div className="min-w-0 flex-grow-1">
+                          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span className="badge rounded-pill bg-success-subtle text-success-emphasis flex-shrink-0">
                               {item.type === "payment"
                                 ? copy.paymentActivity
                                 : item.type === "contact"
                                   ? copy.contactActivity
                                   : copy.propertyActivity}
                             </span>
-                            <strong className="small text-truncate">{item.title}</strong>
+                            <strong className="small text-break">{item.title}</strong>
                           </div>
-                          <div className="small text-body-secondary text-truncate">{item.meta}</div>
+                          <div className="small text-body-secondary text-break">{item.meta}</div>
                         </div>
-                        <small className="text-body-secondary text-nowrap">
+                        <small className="text-body-secondary text-nowrap flex-shrink-0">
                           {item.date ? new Date(item.date).toLocaleDateString() : ""}
                         </small>
                       </Link>

@@ -94,6 +94,7 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
 .dashboard-shell {
   min-height: 100vh;
   min-height: 100dvh;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
@@ -104,12 +105,24 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
 }
 
 .dashboard-content {
   flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Fixed desktop sidebar inside Bootstrap offcanvas-lg */
