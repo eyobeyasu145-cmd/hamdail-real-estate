@@ -146,9 +146,8 @@ export default function ProfileDropdown({ variant = "auto" }) {
 
       {open && (
         <div
-          className="dropdown-menu dropdown-menu-end show shadow border rounded-3 p-2 position-absolute end-0 mt-2"
+          className="dropdown-menu show shadow border rounded-3 p-2 profile-popover"
           role="menu"
-          style={{ minWidth: 205, zIndex: 1080 }}
         >
           <Link
             to={dashboardPath}

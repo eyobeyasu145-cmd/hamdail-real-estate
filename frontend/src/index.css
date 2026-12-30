@@ -125,6 +125,52 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
   display: none;
 }
 
+/* Viewport-safe Notification Bell & Profile Dropdown popovers */
+.notification-popover {
+  position: absolute;
+  right: 0;
+  left: auto;
+  top: 100%;
+  margin-top: 0.5rem;
+  width: 320px;
+  max-width: calc(100vw - 1.5rem);
+  z-index: 1085;
+}
+
+.profile-popover {
+  position: absolute;
+  right: 0;
+  left: auto;
+  top: 100%;
+  margin-top: 0.5rem;
+  min-width: 205px;
+  max-width: calc(100vw - 1.5rem);
+  z-index: 1080;
+}
+
+@media (max-width: 575.98px) {
+  .notification-popover {
+    position: fixed !important;
+    top: 62px !important;
+    left: 12px !important;
+    right: 12px !important;
+    margin-top: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    width: auto !important;
+    max-width: 448px !important;
+  }
+
+  .profile-popover {
+    position: fixed !important;
+    top: 62px !important;
+    right: 12px !important;
+    left: auto !important;
+    margin-top: 0 !important;
+    max-width: calc(100vw - 1.5rem) !important;
+  }
+}
+
 /* Fixed desktop sidebar inside Bootstrap offcanvas-lg */
 @media (min-width: 992px) {
   .dashboard-shell {

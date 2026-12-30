@@ -190,8 +190,7 @@ export default function NotificationBell() {
 
       {open && (
         <div
-          className="dropdown-menu dropdown-menu-end show shadow border rounded-4 p-0 position-absolute end-0 mt-2 overflow-hidden"
-          style={{ width: 320, maxWidth: "90vw", zIndex: 1085 }}
+          className="dropdown-menu show shadow border rounded-4 p-0 overflow-hidden notification-popover"
         >
           <div className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-body-tertiary">
             <strong className="small">{titleLabel}</strong>
