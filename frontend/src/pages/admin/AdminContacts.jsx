@@ -13,14 +13,21 @@ export default function AdminContacts() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const authToken = token || localStorage.getItem("token");
+    if (!authToken) {
+      setError("Authentication required. Please sign in again.");
+      setLoading(false);
+      return;
+    }
+
     const loadMessages = async () => {
       try {
         const response = await fetch(`${API_URL}/api/admin/contacts`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${authToken}` },
         });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || "Unable to load contact messages.");
-        setMessages(result.messages || []);
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || `Unable to load contact messages (HTTP ${response.status}).`);
+        setMessages(Array.isArray(result.messages) ? result.messages : []);
       } catch (loadError) {
         setError(loadError.message || "Unable to connect to the contact inbox.");
       } finally {
