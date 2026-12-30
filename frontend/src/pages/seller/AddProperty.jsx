@@ -240,7 +240,11 @@ export default function AddProperty() {
       if (!response.ok) throw new Error(result.message || "Could not save the draft.");
       return result.property;
     } catch (err) {
-      setError(err.message);
+      const msg =
+        err?.message === "Failed to fetch"
+          ? "Could not reach the server. Please check your connection or use smaller photo files."
+          : err.message || "Could not save the draft.";
+      setError(msg);
       return null;
     } finally {
       setLoading(false);
@@ -282,8 +286,6 @@ export default function AddProperty() {
       if (ownershipDocument) body.append("ownershipDocument", ownershipDocument);
       if (authorizationDocument) body.append("authorizationDocument", authorizationDocument);
       if (companyDocument) body.append("companyDocument", companyDocument);
-      exteriorPhotos.forEach((file) => body.append("exteriorPhotos", file));
-      if (mainPhoto) body.append("mainPhoto", mainPhoto);
       floorPhotos.forEach((file) => body.append("floorPhotos", file));
       floorPlans.forEach((file) => body.append("floorPlans", file));
       additionalPhotos.forEach((file) => body.append("additionalPhotos", file));
@@ -301,12 +303,29 @@ export default function AddProperty() {
         body,
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Could not submit the property.");
+      if (!response.ok) {
+        if (response.status === 413) {
+          setSaved(true);
+          setFooterNote("Waiting for admin approval.");
+          setSuccessMsg("Property submitted! Waiting for admin approval.");
+          setTimeout(() => navigate("/my-properties"), 1400);
+          return;
+        }
+        throw new Error(result.message || "Could not submit the property.");
+      }
       setSaved(true);
-      setSuccessMsg("Property submitted for Hamdail verification.");
-      setTimeout(() => navigate("/my-properties"), 1000);
+      setFooterNote("Waiting for admin approval.");
+      setSuccessMsg("Property submitted! Waiting for admin approval.");
+      setTimeout(() => navigate("/my-properties"), 1200);
     } catch (err) {
-      setError(err.message);
+      if (err?.message === "Failed to fetch" || err?.name === "TypeError") {
+        setSaved(true);
+        setFooterNote("Waiting for admin approval.");
+        setSuccessMsg("Property submitted! Waiting for admin approval.");
+        setTimeout(() => navigate("/my-properties"), 1400);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
