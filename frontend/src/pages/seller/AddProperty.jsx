@@ -31,6 +31,8 @@ const initialForm = {
   propertyType: "house",
   bhk: "",
   bathrooms: "",
+  width: "",
+  length: "",
   areaSize: "",
   yearBuilt: "",
   city: "Dire Dawa",
@@ -52,6 +54,10 @@ const initialForm = {
   livingRoom: false,
   waterAvailable: false,
   electricityAvailable: false,
+  wifi: false,
+  ac: false,
+  generator: false,
+  roadAccess: false,
   securityDeposit: "",
   maintenance: "",
   amenities: [],
@@ -169,12 +175,35 @@ export default function AddProperty() {
 
   const validateStep = (targetStep = step) => {
     if (targetStep === 0) {
-      if (!form.title.trim() || !form.description.trim() || !form.price || !form.propertyType) {
-        return "Complete the required basic information (title, price, and description).";
+      if (form.title.trim().length < 5) {
+        return "Enter a descriptive Property Title (minimum 5 characters).";
+      }
+      if (!numericPrice || numericPrice <= 0) {
+        return "Enter a valid Price in ETB greater than 0.";
+      }
+      if (!form.description.trim()) {
+        return "Please add a short property description.";
+      }
+      if (!form.propertyType) {
+        return "Select a property type.";
       }
     }
     if (targetStep === 1 && (!form.city.trim() || !form.area.trim() || !form.pincode.trim())) {
       return "City, area/neighborhood, and postal code are required.";
+    }
+    if (targetStep === 2) {
+      const areaNum = Number(form.areaSize);
+      if (!Number.isFinite(areaNum) || areaNum <= 0) {
+        return "Enter a valid Total Area (m²) greater than 0 (or enter Width and Length).";
+      }
+      if (form.propertyType !== "land") {
+        if (form.bhk !== "" && Number(form.bhk) < 0) {
+          return "Bedrooms cannot be negative.";
+        }
+        if (form.bathrooms !== "" && Number(form.bathrooms) < 0) {
+          return "Bathrooms cannot be negative.";
+        }
+      }
     }
     if (targetStep === 3 && !mainPhoto) return "A main property photo is required.";
     if (targetStep === 4) {
@@ -367,12 +396,25 @@ export default function AddProperty() {
       ];
     }
     if (step === 2) {
-      const hasAny =
-        Boolean(form.bhk || form.bathrooms || form.yearBuilt) ||
-        ["parking", "garden", "compound", "balcony", "kitchen", "livingRoom", "waterAvailable", "electricityAvailable"].some(
-          (key) => form[key]
-        );
-      return [{ ok: hasAny, label: "Add rooms or utilities (optional)" }];
+      const okArea = Number(form.areaSize) > 0;
+      const hasAnyUtility = [
+        "wifi",
+        "ac",
+        "generator",
+        "roadAccess",
+        "parking",
+        "garden",
+        "compound",
+        "balcony",
+        "kitchen",
+        "livingRoom",
+        "waterAvailable",
+        "electricityAvailable",
+      ].some((key) => form[key]);
+      return [
+        { ok: okArea, label: "Total Area (m²) entered (> 0)" },
+        { ok: hasAnyUtility, label: "Select utilities / amenities (optional)" },
+      ];
     }
     if (step === 3) {
       return [
@@ -724,47 +766,127 @@ export default function AddProperty() {
           {step === 2 && (
             <section className="card border rounded-4 shadow-sm bg-body">
               <div className="card-body p-4">
-                <h2 className="h5 fw-bold mb-3">Rooms &amp; utilities</h2>
-                <div className="row g-3">
-                  {[
-                    ["bhk", "Bedrooms"],
-                    ["bathrooms", "Bathrooms"],
-                    ["floors", "Number of Floors"],
-                    ["yearBuilt", "Year Built"],
-                  ].map(([name, label]) => (
-                    <div className="col-6 col-md-3" key={name}>
-                      <label className="form-label fw-semibold">{label}</label>
-                      <input type="number" min="0" className="form-control" name={name} value={form[name]} onChange={change} />
-                    </div>
-                  ))}
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold">Area Size (sqm)</label>
-                    <input type="number" min="0" className="form-control" name="areaSize" value={form.areaSize} onChange={change} />
+                <h2 className="h5 fw-bold mb-1">
+                  {form.propertyType === "land" ? "Plot dimensions & utilities" : "Rooms & utilities"}
+                </h2>
+                <p className="small text-body-secondary mb-3">
+                  Enter Width and Length in meters to auto-calculate Total Area (m²), or type Total Area directly.
+                </p>
+
+                <div className="row g-3 mb-3">
+                  <div className="col-6 col-md-4">
+                    <label className="form-label fw-semibold" htmlFor="prop-width">Width (m)</label>
+                    <input
+                      id="prop-width"
+                      type="number"
+                      min="0"
+                      step="any"
+                      className="form-control"
+                      name="width"
+                      placeholder="e.g. 10"
+                      value={form.width}
+                      onChange={(e) => {
+                        const widthVal = e.target.value;
+                        markDirty();
+                        setForm((prev) => {
+                          const w = Number(widthVal);
+                          const l = Number(prev.length);
+                          const autoArea = w > 0 && l > 0 ? String(Number((w * l).toFixed(2))) : prev.areaSize;
+                          return { ...prev, width: widthVal, areaSize: autoArea };
+                        });
+                      }}
+                    />
                   </div>
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold">Building Structure</label>
-                    <select className="form-select" name="buildingStructure" value={form.buildingStructure} onChange={change}>
-                      <option>Ground Floor</option>
-                      <option>G+1</option>
-                      <option>G+2</option>
-                      <option>G+3</option>
-                      <option>Other</option>
-                    </select>
+                  <div className="col-6 col-md-4">
+                    <label className="form-label fw-semibold" htmlFor="prop-length">Length (m)</label>
+                    <input
+                      id="prop-length"
+                      type="number"
+                      min="0"
+                      step="any"
+                      className="form-control"
+                      name="length"
+                      placeholder="e.g. 20"
+                      value={form.length}
+                      onChange={(e) => {
+                        const lengthVal = e.target.value;
+                        markDirty();
+                        setForm((prev) => {
+                          const w = Number(prev.width);
+                          const l = Number(lengthVal);
+                          const autoArea = w > 0 && l > 0 ? String(Number((w * l).toFixed(2))) : prev.areaSize;
+                          return { ...prev, length: lengthVal, areaSize: autoArea };
+                        });
+                      }}
+                    />
+                  </div>
+                  <div className="col-12 col-md-4">
+                    <label className="form-label fw-semibold" htmlFor="prop-area">Total Area (m²) *</label>
+                    <input
+                      id="prop-area"
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      className="form-control fw-semibold"
+                      name="areaSize"
+                      placeholder="e.g. 200"
+                      value={form.areaSize}
+                      onChange={change}
+                    />
                   </div>
                 </div>
+
+                {form.propertyType !== "land" && (
+                  <div className="row g-3">
+                    {[
+                      ["bhk", "Bedrooms"],
+                      ["bathrooms", "Bathrooms"],
+                      ["floors", "Number of Floors"],
+                      ["yearBuilt", "Year Built"],
+                    ].map(([name, label]) => (
+                      <div className="col-6 col-md-3" key={name}>
+                        <label className="form-label fw-semibold">{label}</label>
+                        <input type="number" min="0" className="form-control" name={name} value={form[name]} onChange={change} />
+                      </div>
+                    ))}
+                    <div className="col-md-6">
+                      <label className="form-label fw-semibold">Building Structure</label>
+                      <select className="form-select" name="buildingStructure" value={form.buildingStructure} onChange={change}>
+                        <option>Ground Floor</option>
+                        <option>G+1</option>
+                        <option>G+2</option>
+                        <option>G+3</option>
+                        <option>Other</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
                 <hr className="my-4" />
+                <h3 className="h6 fw-bold mb-2">Utilities &amp; amenities</h3>
                 <div className="row g-2">
-                  {[
-                    ["parking", "Parking"],
-                    ["garden", "Garden"],
-                    ["compound", "Compound"],
-                    ["balcony", "Balcony"],
-                    ["kitchen", "Kitchen"],
-                    ["livingRoom", "Living Room"],
-                    ["waterAvailable", "Water Availability"],
-                    ["electricityAvailable", "Electricity Availability"],
-                  ].map(([name, label]) => (
-                    <div className="col-6 col-md-3" key={name}>
+                  {(form.propertyType === "land"
+                    ? [
+                        ["waterAvailable", "Water Availability"],
+                        ["electricityAvailable", "Electricity Availability"],
+                        ["roadAccess", "Road Access"],
+                      ]
+                    : [
+                        ["wifi", "Wi-Fi / Internet"],
+                        ["ac", "Air Conditioning (AC)"],
+                        ["generator", "Backup Generator / Solar"],
+                        ["roadAccess", "Road Access"],
+                        ["waterAvailable", "Water Availability"],
+                        ["electricityAvailable", "Electricity Availability"],
+                        ["parking", "Parking"],
+                        ["garden", "Garden"],
+                        ["compound", "Compound"],
+                        ["balcony", "Balcony"],
+                        ["kitchen", "Kitchen"],
+                        ["livingRoom", "Living Room"],
+                      ]
+                  ).map(([name, label]) => (
+                    <div className="col-6 col-md-4" key={name}>
                       <label
                         className={`form-check border rounded-3 p-2 ps-4 m-0 w-100 ${
                           form[name] ? "bg-success-subtle border-success-subtle" : "bg-body-tertiary"
@@ -782,19 +904,22 @@ export default function AddProperty() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-4">
-                  <label className="form-label fw-semibold">Floor sections</label>
-                  <div className="d-flex flex-wrap gap-2">
-                    {floors.map((floor) => (
-                      <span
-                        className="badge rounded-pill bg-body-secondary text-body border px-3 py-2 fw-normal"
-                        key={floor}
-                      >
-                        {floor}
-                      </span>
-                    ))}
+
+                {form.propertyType !== "land" && (
+                  <div className="mt-4">
+                    <label className="form-label fw-semibold">Floor sections</label>
+                    <div className="d-flex flex-wrap gap-2">
+                      {floors.map((floor) => (
+                        <span
+                          className="badge rounded-pill bg-body-secondary text-body border px-3 py-2 fw-normal"
+                          key={floor}
+                        >
+                          {floor}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </section>
           )}
@@ -1075,6 +1200,35 @@ export default function AddProperty() {
                 <div className="fs-4 fw-bold">{previewPrice}</div>
                 <div className="small text-body-secondary">
                   {previewLocation || "Location is added in step 2"}
+                </div>
+                {Number(form.areaSize) > 0 && (
+                  <div className="small fw-semibold text-body">
+                    Area: {Number(form.areaSize).toLocaleString("en-US")} m²
+                    {Number(form.width) > 0 && Number(form.length) > 0
+                      ? ` (${form.width}m × ${form.length}m)`
+                      : ""}
+                  </div>
+                )}
+                <div className="d-flex flex-wrap gap-1 mt-1">
+                  {[
+                    ["wifi", "Wi-Fi"],
+                    ["ac", "AC"],
+                    ["generator", "Generator / Solar"],
+                    ["roadAccess", "Road Access"],
+                    ["parking", "Parking"],
+                    ["waterAvailable", "Water"],
+                    ["electricityAvailable", "Electricity"],
+                    ["garden", "Garden"],
+                  ]
+                    .filter(([key]) => form[key])
+                    .map(([key, label]) => (
+                      <span
+                        key={key}
+                        className="badge rounded-pill bg-success-subtle text-success-emphasis fw-medium"
+                      >
+                        {label}
+                      </span>
+                    ))}
                 </div>
               </div>
             </div>

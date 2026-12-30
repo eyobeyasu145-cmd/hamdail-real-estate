@@ -74,8 +74,16 @@ function parsePropertyBody(body, { create = false } = {}) {
   if (body.bathrooms !== undefined) {
     data.bathrooms = parseOptionalNumber(body.bathrooms, "bathrooms", { integer: true });
   }
-  if (body.areaSize !== undefined) {
-    data.areaSize = parseOptionalNumber(body.areaSize, "areaSize");
+  if (body.areaSize !== undefined || body.areaSqm !== undefined) {
+    data.areaSize = parseOptionalNumber(
+      body.areaSize !== undefined && String(body.areaSize).trim() !== "" ? body.areaSize : body.areaSqm,
+      "areaSize",
+    );
+  }
+  const widthNum = body.width !== undefined ? parseOptionalNumber(body.width, "width") : null;
+  const lengthNum = body.length !== undefined ? parseOptionalNumber(body.length, "length") : null;
+  if (widthNum && lengthNum && (!data.areaSize || data.areaSize <= 0)) {
+    data.areaSize = Number((widthNum * lengthNum).toFixed(2));
   }
   for (const field of ["bhk", "furnishing"]) {
     if (body[field] !== undefined) data[field] = String(body[field]).trim() || null;
@@ -96,6 +104,22 @@ function parsePropertyBody(body, { create = false } = {}) {
   }
   if (body.amenities !== undefined) {
     data.amenities = parseStringArray(body.amenities, "amenities");
+  }
+  const extraAmenities = [];
+  for (const [field, label] of [
+    ["wifi", "Wi-Fi"],
+    ["ac", "Air Conditioning"],
+    ["generator", "Backup Generator / Solar"],
+    ["roadAccess", "Road Access"],
+  ]) {
+    if (String(body[field] || "").toLowerCase() === "true") extraAmenities.push(label);
+  }
+  if (widthNum && lengthNum) {
+    extraAmenities.push(`${widthNum}m × ${lengthNum}m`);
+  }
+  if (extraAmenities.length > 0) {
+    const base = Array.isArray(data.amenities) ? data.amenities : [];
+    data.amenities = Array.from(new Set([...base, ...extraAmenities]));
   }
   if (body.status !== undefined) {
     const status = String(body.status).toLowerCase();
