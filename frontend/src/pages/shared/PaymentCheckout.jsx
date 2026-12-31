@@ -44,7 +44,7 @@ export default function PaymentCheckout() {
 
         if (configRes.ok) {
           const configResult = await configRes.json();
-          const chapaEnabled = Boolean(configResult.chapaEnabled);
+          const chapaEnabled = Boolean(configResult.chapaEnabled ?? configResult.configured);
           setConfig({
             chapaEnabled,
             vatRatePercent: Number(configResult.vatRatePercent) || 15,

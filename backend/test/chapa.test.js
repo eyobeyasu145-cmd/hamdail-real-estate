@@ -144,10 +144,14 @@ test("detects invalid or placeholder CHAPA_SECRET_KEY formats", (t) => {
   assert.equal(hasValidChapaKeyFormat("CHAPA_TEST_PLACEHOLDER12345"), false);
   assert.equal(hasValidChapaKeyFormat("CHASECK_TEST-abc123456789"), true);
   assert.equal(hasValidChapaKeyFormat("CHASECK-abc123456789"), true);
+  assert.equal(hasValidChapaKeyFormat("CHAPA_TEST_PRIV_abc123456789"), true);
+  assert.equal(hasValidChapaKeyFormat("CHAPA_LIVE_PRIV_abc123456789"), true);
 
   process.env.CHAPA_SECRET_KEY = "CHAPA_TEST_PLACEHOLDER12345";
   assert.equal(isChapaConfigured(), false);
   process.env.CHAPA_SECRET_KEY = "CHASECK_TEST-validFormat12345";
+  assert.equal(isChapaConfigured(), true);
+  process.env.CHAPA_SECRET_KEY = "CHAPA_TEST_PRIV_validFormat12345";
   assert.equal(isChapaConfigured(), true);
 });
 

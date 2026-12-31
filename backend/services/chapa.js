@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-const CHAPA_API_URL = "https://api.chapa.co/v1";
-const CHAPA_SECRET_KEY_PATTERN = /^CHASECK(_TEST)?-[A-Za-z0-9]{10,}$/;
+const CHAPA_API_URL = (process.env.CHAPA_API_URL || "https://api.chapa.co/v1").replace(/\/+$/, "");
+const CHAPA_SECRET_KEY_PATTERN = /^(CHASECK(_TEST)?-|CHAPA_(TEST|LIVE)_PRIV_)[A-Za-z0-9]{10,}$/;
 
 export class ChapaApiError extends Error {
   constructor(message, status = 502, options = {}) {
@@ -78,7 +78,7 @@ async function chapaRequest(path, options = {}) {
   if (!response.ok || !result || typeof result !== "object") {
     if (response.status === 401) {
       throw new ChapaApiError(
-        "Chapa rejected the API key. Set a valid CHASECK_TEST-... or CHASECK-... key in backend/.env and restart the backend.",
+        "Chapa rejected the API key. Set a valid CHASECK_TEST-..., CHASECK-..., CHAPA_TEST_PRIV_..., or CHAPA_LIVE_PRIV_... key in backend/.env and restart the backend.",
         502,
       );
     }

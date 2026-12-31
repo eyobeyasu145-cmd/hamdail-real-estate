@@ -96,8 +96,10 @@ async function reconcileChapaPayment(payment) {
 }
 
 router.get("/config", (req, res) => {
+  const configured = isChapaConfigured();
   res.json({
-    chapaEnabled: isChapaConfigured(),
+    chapaEnabled: configured,
+    configured,
     vatRatePercent: VAT_RATE_PERCENT,
     currency: "ETB",
   });
