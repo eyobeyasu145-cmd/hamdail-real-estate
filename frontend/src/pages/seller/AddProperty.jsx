@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { API_URL } from "../../api";
+import PropertyMap from "../../components/common/PropertyMap";
 
 const steps = [
   { id: "basics", label: "Basics", subtitle: "Step 1 of 6: the basics. About the property, price and description." },
@@ -758,6 +759,26 @@ export default function AddProperty() {
                 <div className="col-md-6">
                   <label className="form-label fw-semibold">Longitude</label>
                   <input type="number" step="any" className="form-control" name="longitude" value={form.longitude} onChange={change} />
+                </div>
+                <div className="col-12 mt-2">
+                  <label className="form-label fw-semibold mb-2">Pin exact location on map (Dire Dawa)</label>
+                  <PropertyMap
+                    interactive
+                    latitude={form.latitude}
+                    longitude={form.longitude}
+                    area={form.area}
+                    city={form.city}
+                    label={form.title || form.area || "Property location"}
+                    onSelect={(lat, lng, neighborhood) => {
+                      markDirty();
+                      setForm((prev) => ({
+                        ...prev,
+                        latitude: String(lat),
+                        longitude: String(lng),
+                        ...(neighborhood && !prev.area ? { area: neighborhood, locality: neighborhood } : {}),
+                      }));
+                    }}
+                  />
                 </div>
               </div>
             </section>

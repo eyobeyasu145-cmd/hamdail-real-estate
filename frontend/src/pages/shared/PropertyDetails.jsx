@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { HiArrowLeft, HiLocationMarker } from "react-icons/hi";
 import { API_URL } from "../../api";
 import { useAuth } from "../../context/AuthContext";
+import PropertyMap from "../../components/common/PropertyMap";
 
 const formatPrice = (price) =>
   `ETB ${Number(price || 0).toLocaleString("en-ET")}`;
@@ -251,7 +252,9 @@ const PropertyDetails = () => {
                 <h1 className="h3 fw-bold mb-2">{property.title}</h1>
                 <p className="text-body-secondary d-flex align-items-center gap-1">
                   <HiLocationMarker className="text-success" />
-                  {[property.locality, property.city].filter(Boolean).join(", ")}
+                  <a href="#property-map-section" className="text-decoration-none text-body-secondary">
+                    {[property.locality || property.area, property.city].filter(Boolean).join(", ")}
+                  </a>
                 </p>
 
                 <hr />
@@ -294,6 +297,17 @@ const PropertyDetails = () => {
                     </div>
                   </>
                 )}
+
+                <hr id="property-map-section" />
+                <h2 className="h5 fw-bold mb-3">Location on Map</h2>
+                <PropertyMap
+                  latitude={property.latitude}
+                  longitude={property.longitude}
+                  area={property.area || property.locality}
+                  city={property.city}
+                  label={property.title}
+                  height={280}
+                />
               </div>
             </section>
           </div>
